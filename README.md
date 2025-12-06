@@ -36,11 +36,11 @@ neoc help                                         # print usage and flags
 
 ## Development Rules & Tooling
 
-- Every `.c` and `.h` file under `src/` is capped at **300 lines** (split into `src/<module>/` subdirectories when larger). Verified via `make check-lines`.
+- Every `.c` and `.h` file under `src/` is capped at **600 lines** (split into `src/<module>/` subdirectories when larger) and **80 characters per line**. Verified via `make check-lines`.
 - Commits follow `x.y.z - message/description` (`x = 0` until v1.0.0; `y` per feature/phase; `z` per retroactive patch/bugfix).
 - Build & check:
   ```sh
-  make check-lines   # enforce <= 300 lines per src/**/*.c and src/**/*.h
+  make check-lines   # enforce <= 600 lines/file and <= 80 chars/line under src/
   make               # build build/neoc (-std=c11 -Wall -Wextra -Werror)
   make test          # run line-limit checks + test suite
   ```

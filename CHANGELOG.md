@@ -2,6 +2,9 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.0.1
+- Updated `src/` style limits to **600 lines max per file** and **80 characters max per line** across `PLAN.md`, `README.md`, `SPEC.md`, and `scripts/check_lines.sh` (added per-line column enforcement with CRLF stripping).
+
 ## 0.0.0
 - Initialized git repository on `main`.
 - Finalized and froze NeoC v1.0 language specification & C11 lowering contract (`SPEC.md`).

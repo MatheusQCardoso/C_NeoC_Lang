@@ -532,7 +532,7 @@ The bootstrap compiler (`neoc`) is written in **clean ISO C11** built with `cc` 
 
 ### 9.2 Pipeline & Proposed Layout
 
-> See [PLAN.md](PLAN.md) for the phased roadmap (every `.c`/`.h` file under `src/` is capped at **300 lines** and split into `src/<module>/` subdirectories when larger, enforced by `scripts/check_lines.sh`).
+> See [PLAN.md](PLAN.md) for the phased roadmap (every `.c`/`.h` file under `src/` is capped at **600 lines** and **80 characters per line**, splitting oversized files into `src/<module>/` subdirectories, enforced by `scripts/check_lines.sh`).
 
 ```text
 source (.nc)
