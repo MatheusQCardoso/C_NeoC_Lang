@@ -2,6 +2,15 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.1.0
+- Implemented Phase 1.1 foundation:
+  - `src/arena.h`, `src/arena.c`: bump-pointer arena allocator with aligned allocations and zero-init / strdup helpers.
+  - `src/str.h`, `src/str.c`: `StrView`, arena-backed `InternTable` with automatic resizing, and growable `StrBuf`.
+  - `src/platform.h`, `src/platform.c`: POSIX/Win32 file I/O, temp dir, `.exe` ext, monotonic timer, subprocess exec, and FNV-1a hashing.
+  - `src/diag.h`, `src/diag.c`: source manager with CRLF/LF/CR line indexing and caret/hint diagnostic formatter.
+  - `src/cli.h`, `src/cli.c`, `src/main.c`: full CLI parser (`run`, `build`, `gen`, `test`, `help`, `version`).
+  - `tests/unit/test_foundation.c` and `tests/run_tests.sh`: unit tests and CLI smoke tests.
+
 ## 0.0.1
 - Updated `src/` style limits to **600 lines max per file** and **80 characters max per line** across `PLAN.md`, `README.md`, `SPEC.md`, and `scripts/check_lines.sh` (added per-line column enforcement with CRLF stripping).
 
