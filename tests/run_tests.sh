@@ -20,9 +20,21 @@ $CC $CFLAGS \
 
 ./build/test_foundation
 
+# Compile and run lexer unit tests
+$CC $CFLAGS \
+    tests/unit/test_lexer.c \
+    src/arena.c \
+    src/str.c \
+    src/diag.c \
+    src/lexer/lex_core.c \
+    src/lexer/lex_lit.c \
+    -o build/test_lexer
+
+./build/test_lexer
+
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.1\.0$"
+./build/neoc --version | grep -q "^neoc 0\.2\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1

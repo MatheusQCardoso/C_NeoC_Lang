@@ -2,6 +2,11 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.2.0
+- Implemented Phase 1.2 lexer under `src/lexer/`:
+  - `lexer.h`, `lex_core.c`, `lex_lit.c`: CRLF/LF/CR normalization, `#!` shebang skipping, C preprocessor preservation, interned keywords (`nil`/`EmptyError` kept shadowable as `TOK_IDENT`), all C11/NeoC operators (`...`, `..<`, `+%`, `+|`, `??`, `=>`, etc.), digit separators, binary/width suffixes, hex floats, raw/multiline/wide strings, `"${expr}"` / `L"${expr}"` interpolation, and optional-semicolon newline suppression.
+  - Added `tests/unit/test_lexer.c`.
+
 ## 0.1.0
 - Implemented Phase 1.1 foundation:
   - `src/arena.h`, `src/arena.c`: bump-pointer arena allocator with aligned allocations and zero-init / strdup helpers.
