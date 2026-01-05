@@ -32,9 +32,25 @@ $CC $CFLAGS \
 
 ./build/test_lexer
 
+# Compile and run parser unit tests
+$CC $CFLAGS \
+    tests/unit/test_parser.c \
+    src/arena.c \
+    src/str.c \
+    src/diag.c \
+    src/lexer/lex_core.c \
+    src/lexer/lex_lit.c \
+    src/parser/parse_type.c \
+    src/parser/parse_expr.c \
+    src/parser/parse_stmt.c \
+    src/parser/parse_decl.c \
+    -o build/test_parser
+
+./build/test_parser
+
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.2\.0$"
+./build/neoc --version | grep -q "^neoc 0\.3\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1

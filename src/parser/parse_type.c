@@ -1,0 +1,285 @@
+#include "parser/parser.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static TypeKind prim_kind(TokenKind k)
+{
+    switch (k) {
+        case TOK_KW_VOID: return TY_VOID;
+        case TOK_KW_BOOL: case TOK_KW_BOOL_C: return TY_BOOL;
+        case TOK_KW_CHAR: return TY_CHAR;
+        case TOK_KW_SHORT: return TY_SHORT;
+        case TOK_KW_INT: return TY_INT;
+        case TOK_KW_LONG: return TY_LONG;
+        case TOK_KW_FLOAT: return TY_F32;
+        case TOK_KW_DOUBLE: return TY_F64;
+        case TOK_KW_I8: return TY_I8;
+        case TOK_KW_I16: return TY_I16;
+        case TOK_KW_I32: return TY_I32;
+        case TOK_KW_I64: return TY_I64;
+        case TOK_KW_U8: return TY_U8;
+        case TOK_KW_U16: return TY_U16;
+        case TOK_KW_U32: return TY_U32;
+        case TOK_KW_U64: return TY_U64;
+        case TOK_KW_ISIZE: return TY_ISIZE;
+        case TOK_KW_USIZE: return TY_USIZE;
+        case TOK_KW_F32: return TY_F32;
+        case TOK_KW_F64: return TY_F64;
+        case TOK_KW_WCHAR: return TY_WCHAR;
+        case TOK_KW_STR: return TY_STR;
+        case TOK_KW_WSTR: return TY_WSTR;
+        case TOK_KW_ERROR_TYPE: return TY_ERROR;
+        default: return (TypeKind)-1;
+    }
+}
+
+static bool is_type_qual_or_spec(TokenKind k)
+{
+    switch (k) {
+        case TOK_KW_CONST: case TOK_KW_VOLATILE: case TOK_KW_RESTRICT:
+        case TOK_KW_ATOMIC: case TOK_KW_COMPLEX:
+        case TOK_KW_SIGNED: case TOK_KW_UNSIGNED:
+        case TOK_KW_STRUCT: case TOK_KW_UNION: case TOK_KW_ENUM:
+        case TOK_KW_FN:
+            return true;
+        default:
+            return (int)prim_kind(k) >= 0;
+    }
+}
+
+void p_register_type(Parser *p, const char *name)
+{
+    if (!name || p_is_type_name(p, name)) {
+        return;
+    }
+    if (p->type_names.count == p->type_names.cap) {
+        size_t ncap = p->type_names.cap ? p->type_names.cap * 2u : 64u;
+        const char **nn = (const char **)arena_alloc(
+            p->arena, ncap * sizeof(const char *));
+        if (p->type_names.count > 0u) {
+            memcpy(nn, p->type_names.names,
+                   p->type_names.count * sizeof(const char *));
+        }
+        p->type_names.names = nn;
+        p->type_names.cap = ncap;
+    }
+    p->type_names.names[p->type_names.count++] = name;
+}
+
+bool p_is_type_name(const Parser *p, const char *name)
+{
+    for (size_t i = 0; i < p->type_names.count; ++i) {
+        if (p->type_names.names[i] == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool p_is_type_start(const Parser *p, size_t offset)
+{
+    const Token *t = p_peek(p, offset);
+    if (is_type_qual_or_spec(t->kind)) {
+        return true;
+    }
+    if (t->kind == TOK_IDENT && p_is_type_name(p, t->text)) {
+        return true;
+    }
+    return false;
+}
+
+AstType *p_alloc_type(Parser *p, TypeKind kind, SourceLoc loc)
+{
+    AstType *t = (AstType *)arena_alloc_zero(p->arena, sizeof(AstType));
+    t->kind = kind;
+    t->loc = loc;
+    return t;
+}
+
+AstType *p_parse_fn_type(Parser *p, SourceLoc loc)
+{
+    AstType *fn = p_alloc_type(p, TY_FN, loc);
+    p_expect(p, TOK_LT, "'<' in fn<...> type");
+
+    AstType **params = NULL;
+    size_t count = 0u, cap = 0u;
+    if (!p_check(p, TOK_GT)) {
+        for (;;) {
+            AstType *pt = p_parse_type(p);
+            if (count == cap) {
+                size_t nc = cap ? cap * 2u : 4u;
+                AstType **np = (AstType **)arena_alloc(
+                    p->arena, nc * sizeof(AstType *));
+                if (count > 0u) {
+                    memcpy(np, params, count * sizeof(AstType *));
+                }
+                params = np;
+                cap = nc;
+            }
+            params[count++] = pt;
+            if (!p_match(p, TOK_COMMA)) {
+                break;
+            }
+        }
+    }
+    p_expect(p, TOK_GT, "'>' in fn<...> type");
+    fn->params = params;
+    fn->param_count = count;
+
+    if (p_is_type_start(p, 0u)) {
+        fn->base = p_parse_type(p);
+    } else {
+        fn->base = p_alloc_type(p, TY_VOID, loc);
+    }
+    return fn;
+}
+
+static AstType *parse_base_type(Parser *p)
+{
+    SourceLoc loc = p_cur(p)->loc;
+    bool is_const = false, is_vol = false, is_res = false;
+    bool is_atom = false, is_cplx = false;
+    bool has_signed = false, has_unsigned = false;
+    int long_count = 0;
+    bool has_short = false, has_int = false, has_char = false;
+    bool has_double = false, has_any_spec = false;
+    AstType *base = NULL;
+
+    for (;;) {
+        TokenKind k = p_cur(p)->kind;
+        if (k == TOK_KW_CONST) { is_const = true; p_advance(p); }
+        else if (k == TOK_KW_VOLATILE) { is_vol = true; p_advance(p); }
+        else if (k == TOK_KW_RESTRICT) { is_res = true; p_advance(p); }
+        else if (k == TOK_KW_ATOMIC) { is_atom = true; p_advance(p); }
+        else if (k == TOK_KW_COMPLEX) { is_cplx = true; p_advance(p); }
+        else if (k == TOK_KW_SIGNED) {
+            has_signed = true; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_UNSIGNED) {
+            has_unsigned = true; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_SHORT) {
+            has_short = true; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_LONG) {
+            long_count++; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_CHAR && !base) {
+            has_char = true; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_INT && !base) {
+            has_int = true; has_any_spec = true; p_advance(p);
+        } else if (k == TOK_KW_DOUBLE && !base) {
+            has_double = true; has_any_spec = true; p_advance(p);
+        } else if ((k == TOK_KW_STRUCT || k == TOK_KW_UNION ||
+                    k == TOK_KW_ENUM) && !base && !has_any_spec) {
+            p_advance(p);
+            const Token *nm = p_expect(p, TOK_IDENT, "type name");
+            base = p_alloc_type(p, TY_NAMED, loc);
+            base->name = nm->text;
+            break;
+        } else if (k == TOK_KW_FN && !base && !has_any_spec) {
+            p_advance(p);
+            base = p_parse_fn_type(p, loc);
+            break;
+        } else if (!base && !has_any_spec && (int)prim_kind(k) >= 0) {
+            base = p_alloc_type(p, prim_kind(k), loc);
+            p_advance(p);
+            break;
+        } else if (!base && !has_any_spec && k == TOK_IDENT &&
+                   p_is_type_name(p, p_cur(p)->text)) {
+            base = p_alloc_type(p, TY_NAMED, loc);
+            base->name = p_advance(p)->text;
+            break;
+        } else {
+            break;
+        }
+    }
+
+    if (!base) {
+        TypeKind tk = TY_INT;
+        if (has_char) {
+            tk = has_unsigned ? TY_UCHAR : (has_signed ? TY_SCHAR : TY_CHAR);
+        } else if (has_double) {
+            tk = (long_count > 0) ? TY_LDOUBLE : TY_F64;
+        } else if (has_short) {
+            tk = has_unsigned ? TY_USHORT : TY_SHORT;
+        } else if (long_count >= 2) {
+            tk = has_unsigned ? TY_ULLONG : TY_LLONG;
+        } else if (long_count == 1) {
+            tk = has_unsigned ? TY_ULONG : TY_LONG;
+        } else if (has_unsigned) {
+            tk = TY_UINT;
+        } else if (has_signed || has_int) {
+            tk = TY_INT;
+        } else {
+            diag_error(p->diag, loc, "expected type specifier");
+            tk = TY_INT;
+        }
+        base = p_alloc_type(p, tk, loc);
+    }
+
+    base->is_const = is_const;
+    base->is_volatile = is_vol;
+    base->is_restrict = is_res;
+    base->is_atomic = is_atom;
+    base->is_complex = is_cplx;
+    return base;
+}
+
+AstType *p_parse_type(Parser *p)
+{
+    AstType *t = parse_base_type(p);
+    for (;;) {
+        if (p_check(p, TOK_STAR)) {
+            SourceLoc loc = p_advance(p)->loc;
+            AstType *ptr = p_alloc_type(p, TY_PTR, loc);
+            ptr->base = t;
+            while (p_check(p, TOK_KW_CONST) || p_check(p, TOK_KW_VOLATILE) ||
+                   p_check(p, TOK_KW_RESTRICT)) {
+                TokenKind k = p_advance(p)->kind;
+                if (k == TOK_KW_CONST) ptr->is_const = true;
+                if (k == TOK_KW_VOLATILE) ptr->is_volatile = true;
+                if (k == TOK_KW_RESTRICT) ptr->is_restrict = true;
+            }
+            t = ptr;
+        } else if (p_check(p, TOK_LBRACKET)) {
+            SourceLoc loc = p_advance(p)->loc;
+            if (p_match(p, TOK_RBRACKET)) {
+                AstType *sl = p_alloc_type(p, TY_SLICE, loc);
+                sl->base = t;
+                t = sl;
+            } else {
+                AstExpr *len = p_parse_expr(p, 0);
+                p_expect(p, TOK_RBRACKET, "']'");
+                AstType *ar = p_alloc_type(p, TY_ARRAY, loc);
+                ar->base = t;
+                ar->array_len = len;
+                t = ar;
+            }
+        } else if (p_check(p, TOK_BANG)) {
+            SourceLoc loc = p_advance(p)->loc;
+            AstType *res = p_alloc_type(p, TY_RESULT, loc);
+            res->base = t;
+            t = res;
+        } else {
+            break;
+        }
+    }
+    return t;
+}
+
+AstType *p_parse_type_suffixes(Parser *p, AstType *base, const char **out_name)
+{
+    (void)out_name;
+    AstType *t = base;
+    while (p_check(p, TOK_LBRACKET)) {
+        SourceLoc loc = p_advance(p)->loc;
+        AstExpr *len = NULL;
+        if (!p_check(p, TOK_RBRACKET)) {
+            len = p_parse_expr(p, 0);
+        }
+        p_expect(p, TOK_RBRACKET, "']'");
+        AstType *ar = p_alloc_type(p, TY_ARRAY, loc);
+        ar->base = t;
+        ar->array_len = len;
+        t = ar;
+    }
+    return t;
+}

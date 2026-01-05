@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.3.0
+- Implemented Phase 1.3 unified C11 + NeoC AST and recursive-descent parser:
+  - `src/ast/ast.h`: arena-allocated AST types, expressions, statements, and declarations.
+  - `src/parser/parser.h`, `parse_type.c`, `parse_expr.c`, `parse_stmt.c`, `parse_decl.c`: order-independent type pre-scan, `fn<...>` types, `ReturnType!`, `include`, `struct`/`packed`/`alignas`/`enum : u8`/`error`/`typedef`, implicit-`self` methods, `guard`, `defer`, classic & pattern `switch`, typed `for` (`in` ranges/slices + C 3-clause), Pratt expressions, interpolation, `embed`, `todo`, `malloc<T>`/`calloc<T>`, and `test "..." { ... }`.
+  - Added `tests/unit/test_parser.c`.
+
 ## 0.2.0
 - Implemented Phase 1.2 lexer under `src/lexer/`:
   - `lexer.h`, `lex_core.c`, `lex_lit.c`: CRLF/LF/CR normalization, `#!` shebang skipping, C preprocessor preservation, interned keywords (`nil`/`EmptyError` kept shadowable as `TOK_IDENT`), all C11/NeoC operators (`...`, `..<`, `+%`, `+|`, `??`, `=>`, etc.), digit separators, binary/width suffixes, hex floats, raw/multiline/wide strings, `"${expr}"` / `L"${expr}"` interpolation, and optional-semicolon newline suppression.
