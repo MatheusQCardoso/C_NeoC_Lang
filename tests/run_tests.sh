@@ -48,9 +48,31 @@ $CC $CFLAGS \
 
 ./build/test_parser
 
+# Compile and run sema/loader/std_map unit tests
+$CC $CFLAGS \
+    tests/unit/test_sema.c \
+    src/arena.c \
+    src/str.c \
+    src/platform.c \
+    src/diag.c \
+    src/lexer/lex_core.c \
+    src/lexer/lex_lit.c \
+    src/parser/parse_type.c \
+    src/parser/parse_expr.c \
+    src/parser/parse_stmt.c \
+    src/parser/parse_decl.c \
+    src/std_map/std_map.c \
+    src/loader/loader.c \
+    src/sema/sema.c \
+    src/sema/sema_stmt.c \
+    src/sema/sema_expr.c \
+    -o build/test_sema
+
+./build/test_sema
+
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.3\.0$"
+./build/neoc --version | grep -q "^neoc 0\.4\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1

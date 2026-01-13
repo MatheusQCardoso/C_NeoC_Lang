@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.4.0
+- Implemented Phase 1.4 loader, on-demand STD registry, and semantic analyzer:
+  - `src/std_map/std_map.h`, `std_map.c`: bitmask STD header tracking, `-lm` flag, lazy runtime flags, concrete slice/result/error registries, and external `#include` list.
+  - `src/loader/loader.h`, `loader.c`: headerless `include "foo"` / `"foo.nc"` resolution, include-once deduplication, and C `.h`/`.c` forwarding.
+  - `src/sema/sema.h`, `sema.c`, `sema_stmt.c`, `sema_expr.c`: order-independent symbols, unity `static` mangling, implicit `self` const inference, target-typed `.Variant`, strict `.` vs `->`, no static `Type.method()` calls, `guard` exit checks, `fail`/`?`/unhandled `ReturnType!` checks, and standalone interpolation checks.
+  - Added `tests/unit/test_sema.c` covering multi-file loading, STD minimality, and 6 negative diagnostics.
+
 ## 0.3.0
 - Implemented Phase 1.3 unified C11 + NeoC AST and recursive-descent parser:
   - `src/ast/ast.h`: arena-allocated AST types, expressions, statements, and declarations.

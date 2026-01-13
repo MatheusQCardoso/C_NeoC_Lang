@@ -1,0 +1,296 @@
+#include "sema/sema.h"
+
+#include <string.h>
+
+void s_push_scope(Sema *s)
+{
+    Scope *sc = (Scope *)arena_alloc_zero(s->arena, sizeof(Scope));
+    sc->parent = s->scope;
+    s->scope = sc;
+}
+
+void s_pop_scope(Sema *s)
+{
+    if (s->scope && s->scope->parent) {
+        s->scope = s->scope->parent;
+    }
+}
+
+Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
+                  AstType *ty, AstDecl *decl)
+{
+    if (sc->count == sc->cap) {
+        size_t nc = sc->cap ? sc->cap * 2u : 32u;
+        Symbol *ns = (Symbol *)arena_alloc(s->arena, nc * sizeof(Symbol));
+        if (sc->count > 0u) {
+            memcpy(ns, sc->syms, sc->count * sizeof(Symbol));
+        }
+        sc->syms = ns;
+        sc->cap = nc;
+    }
+    Symbol *sym = &sc->syms[sc->count++];
+    memset(sym, 0, sizeof(*sym));
+    sym->kind = kind;
+    sym->name = name;
+    sym->ty = ty;
+    sym->decl = decl;
+    if (decl) {
+        sym->owner_type = decl->owner_type;
+        sym->c_name = decl->c_name;
+        sym->file_id = decl->file_id;
+        sym->is_static = decl->is_static;
+    }
+    if (ty) {
+        sym->is_const = ty->is_const;
+    }
+    return sym;
+}
+
+Symbol *s_lookup(Sema *s, const char *name)
+{
+    for (Scope *sc = s->scope; sc; sc = sc->parent) {
+        for (size_t i = sc->count; i > 0u; --i) {
+            Symbol *sym = &sc->syms[i - 1u];
+            if (!sym->owner_type && sym->name &&
+                strcmp(sym->name, name) == 0) {
+                return sym;
+            }
+        }
+    }
+    return NULL;
+}
+
+Symbol *s_lookup_method(Sema *s, const char *owner, const char *name)
+{
+    if (!owner || !name) return NULL;
+    for (size_t i = s->global->count; i > 0u; --i) {
+        Symbol *sym = &s->global->syms[i - 1u];
+        if (sym->kind == SYM_METHOD && sym->owner_type &&
+            strcmp(sym->owner_type, owner) == 0 &&
+            strcmp(sym->name, name) == 0) {
+            return sym;
+        }
+    }
+    return NULL;
+}
+
+Symbol *s_lookup_type(Sema *s, const char *name)
+{
+    if (!name) return NULL;
+    for (size_t i = s->global->count; i > 0u; --i) {
+        Symbol *sym = &s->global->syms[i - 1u];
+        if ((sym->kind == SYM_TYPE || sym->kind == SYM_ENUM ||
+             sym->kind == SYM_ERROR) &&
+            sym->name && strcmp(sym->name, name) == 0) {
+            return sym;
+        }
+    }
+    return NULL;
+}
+
+AstType *s_unwrap_typedef(Sema *s, AstType *ty)
+{
+    int guard = 0;
+    while (ty && ty->kind == TY_NAMED && guard++ < 16) {
+        Symbol *sym = s_lookup_type(s, ty->name);
+        if (!sym || sym->kind != SYM_TYPE || !sym->decl ||
+            sym->decl->kind != DK_TYPEDEF || !sym->decl->ty) {
+            break;
+        }
+        bool is_c = ty->is_const;
+        ty = sym->decl->ty;
+        if (is_c && !ty->is_const) {
+            AstType *copy = (AstType *)arena_alloc(s->arena, sizeof(AstType));
+            *copy = *ty;
+            copy->is_const = true;
+            ty = copy;
+        }
+    }
+    return ty;
+}
+
+AstDecl *s_resolve_type_decl(Sema *s, const AstType *ty)
+{
+    if (!ty) return NULL;
+    if (ty->kind == TY_NAMED) {
+        Symbol *sym = s_lookup_type(s, ty->name);
+        if (!sym) return NULL;
+        if (sym->decl && sym->decl->kind == DK_TYPEDEF && sym->decl->ty) {
+            return s_resolve_type_decl(s, sym->decl->ty);
+        }
+        return sym->decl;
+    }
+    return NULL;
+}
+
+AstType *s_make_type(Sema *s, TypeKind kind, SourceLoc loc)
+{
+    AstType *t = (AstType *)arena_alloc_zero(s->arena, sizeof(AstType));
+    t->kind = kind;
+    t->loc = loc;
+    return t;
+}
+
+bool s_is_numeric(const AstType *ty)
+{
+    if (!ty) return false;
+    return ty->kind >= TY_BOOL && ty->kind <= TY_WCHAR;
+}
+
+bool s_is_ptr(const AstType *ty)
+{
+    return ty && ty->kind == TY_PTR;
+}
+
+bool s_is_nil_expr(const AstExpr *e)
+{
+    if (!e || e->kind != EX_IDENT || !e->text) return false;
+    return strcmp(e->text, "nil") == 0 ||
+           strcmp(e->text, "NULL") == 0 ||
+           strcmp(e->text, "nullptr") == 0;
+}
+
+static bool is_main_str_args(const AstDecl *d)
+{
+    if (!d || d->kind != DK_FUNC || d->owner_type) return false;
+    if (strcmp(d->name, "main") != 0 || d->param_count != 1u) return false;
+    const AstType *pt = d->params[0].ty;
+    return pt && pt->kind == TY_SLICE && pt->base && pt->base->kind == TY_STR;
+}
+
+static const char *mangle_c_name(Sema *s, const AstDecl *d)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    if (d->owner_type) {
+        sb_printf(&sb, "%s__%s", d->owner_type, d->name);
+    } else if (d->is_static && s->unit->file_count > 1u) {
+        sb_printf(&sb, "__nc_f%u__%s", d->file_id, d->name);
+    } else if (is_main_str_args(d)) {
+        sb_append(&sb, "__nc_user_main");
+    } else {
+        sb_append(&sb, d->name);
+    }
+    char *copy = arena_strdup(s->arena, sb_cstr(&sb), sb.len);
+    sb_free(&sb);
+    return copy;
+}
+
+static void register_globals(Sema *s)
+{
+    for (size_t fi = 0; fi < s->unit->file_count; ++fi) {
+        AstFile *af = &s->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            AstDecl *d = af->decls[di];
+            if (d->kind == DK_STRUCT || d->kind == DK_UNION) {
+                if (d->is_packed) s->usage->rt_packed = true;
+                s_add_sym(s, s->global, SYM_TYPE, d->name, NULL, d);
+                for (size_t k = 0; k < d->field_count; ++k) {
+                    std_mark_type(s->usage, d->fields[k].ty);
+                }
+            } else if (d->kind == DK_ENUM) {
+                s_add_sym(s, s->global, SYM_ENUM, d->name, d->ty, d);
+                if (d->ty) std_mark_type(s->usage, d->ty);
+            } else if (d->kind == DK_ERROR) {
+                s_add_sym(s, s->global, SYM_ERROR, d->name, NULL, d);
+                for (size_t k = 0; k < d->item_count; ++k) {
+                    StrBuf cname, dname;
+                    sb_init(&cname); sb_init(&dname);
+                    sb_printf(&cname, "NC_ERR_%s_%s", d->name,
+                              d->items[k].name);
+                    sb_printf(&dname, "%s.%s", d->name, d->items[k].name);
+                    std_req_error(s->usage, s->arena,
+                                  sb_cstr(&cname), sb_cstr(&dname));
+                    sb_free(&cname); sb_free(&dname);
+                }
+            } else if (d->kind == DK_TYPEDEF) {
+                s_add_sym(s, s->global, SYM_TYPE, d->name, d->ty, d);
+                std_mark_type(s->usage, d->ty);
+            } else if (d->kind == DK_VAR) {
+                d->c_name = mangle_c_name(s, d);
+                s_add_sym(s, s->global, SYM_VAR, d->name, d->ty, d);
+                std_mark_type(s->usage, d->ty);
+                if (d->ty && d->ty->kind == TY_SLICE) {
+                    std_req_slice(s->usage, s->arena, d->ty->base);
+                }
+            } else if (d->kind == DK_FUNC) {
+                if (is_main_str_args(d)) {
+                    s->usage->has_str_args_main = true;
+                    s->usage->headers |= STD_STRING;
+                    AstType *str_t = s_make_type(s, TY_STR, d->loc);
+                    str_t->is_const = true;
+                    std_req_slice(s->usage, s->arena, str_t);
+                }
+                d->c_name = mangle_c_name(s, d);
+                SymKind sk = d->owner_type ? SYM_METHOD : SYM_FUNC;
+                s_add_sym(s, s->global, sk, d->name, d->ty, d);
+                std_mark_type(s->usage, d->ty);
+                if (d->ty && d->ty->kind == TY_RESULT) {
+                    std_req_result(s->usage, s->arena, d->ty->base);
+                }
+                for (size_t k = 0; k < d->param_count; ++k) {
+                    AstType *pt = d->params[k].ty;
+                    std_mark_type(s->usage, pt);
+                    if (pt && pt->kind == TY_SLICE) {
+                        std_req_slice(s->usage, s->arena, pt->base);
+                    }
+                }
+            }
+        }
+    }
+}
+
+bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
+                     DiagEngine *diag, StdUsage *usage, LoadedUnit *unit)
+{
+    memset(s, 0, sizeof(*s));
+    s->arena = arena;
+    s->intern = intern;
+    s->diag = diag;
+    s->usage = usage;
+    s->unit = unit;
+    s->global = (Scope *)arena_alloc_zero(arena, sizeof(Scope));
+    s->scope = s->global;
+
+    size_t errs_before = diag->error_count;
+    register_globals(s);
+
+    for (size_t fi = 0; fi < unit->file_count; ++fi) {
+        AstFile *af = &unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            AstDecl *d = af->decls[di];
+            if (d->kind == DK_VAR && d->init_expr) {
+                s_check_expr(s, d->init_expr, d->ty);
+            } else if (d->kind == DK_FUNC && d->body) {
+                s->cur_fn = d;
+                s->saw_self_mut = false;
+                s_push_scope(s);
+                if (d->owner_type) {
+                    AstType *st = s_make_type(s, TY_NAMED, d->loc);
+                    st->name = d->owner_type;
+                    AstType *pt = s_make_type(s, TY_PTR, d->loc);
+                    pt->base = st;
+                    s_add_sym(s, s->scope, SYM_VAR, "self", pt, NULL);
+                }
+                for (size_t k = 0; k < d->param_count; ++k) {
+                    s_add_sym(s, s->scope, SYM_VAR,
+                              d->params[k].name, d->params[k].ty, NULL);
+                }
+                s_check_stmt(s, d->body);
+                if (d->owner_type && !s->saw_self_mut) {
+                    d->is_method_const = true;
+                }
+                s_pop_scope(s);
+                s->cur_fn = NULL;
+            } else if (d->kind == DK_TEST && d->body) {
+                s->cur_fn = d;
+                s_push_scope(s);
+                s_check_stmt(s, d->body);
+                s_pop_scope(s);
+                s->cur_fn = NULL;
+            }
+        }
+    }
+
+    return diag->error_count == errs_before;
+}

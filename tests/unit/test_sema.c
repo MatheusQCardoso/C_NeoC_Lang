@@ -1,0 +1,100 @@
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include "loader/loader.h"
+#include "platform.h"
+#include "sema/sema.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static bool analyze_file(const char *path, Arena *a, InternTable *it,
+                         DiagEngine *d, StdUsage *u, LoadedUnit *lu, Sema *s)
+{
+    std_usage_init(u);
+    loader_init(lu);
+    if (!loader_load_file(lu, a, it, d, u, path)) {
+        return false;
+    }
+    return sema_check_unit(s, a, it, d, u, lu);
+}
+
+static void test_multifile_and_std_minimality(void)
+{
+    const char *h = "tests/tmp/sema_helpers.nc";
+    const char *m = "tests/tmp/sema_main.nc";
+    const char *h_src =
+        "static i32 secret() => 7\n"
+        "i32 add_secret(i32 x) => x + secret()\n"
+        "struct Rect { f64 w; f64 h }\n"
+        "f64 Rect.area() => self.w * self.h\n"
+        "void Rect.scale(f64 f) { self.w *= f }\n";
+    const char *m_src =
+        "include \"sema_helpers\"\n"
+        "i32 main() { return add_secret(1) }\n";
+
+    assert(plat_write_file(h, h_src, strlen(h_src)));
+    assert(plat_write_file(m, m_src, strlen(m_src)));
+
+    Arena a; InternTable it; DiagEngine d; StdUsage u; LoadedUnit lu; Sema s;
+    arena_init(&a, 0u); intern_init(&it, &a); diag_init(&d, stderr);
+    d.use_color = false;
+
+    assert(analyze_file(m, &a, &it, &d, &u, &lu, &s));
+    assert(lu.file_count == 2u);
+    /* Only stdint.h is referenced! No stdio/stdlib/math/wchar! */
+    assert((u.headers & STD_STDINT) != 0u);
+    assert((u.headers & STD_STDIO) == 0u);
+    assert((u.headers & STD_STDLIB) == 0u);
+    assert((u.headers & STD_MATH) == 0u);
+    assert((u.headers & STD_WCHAR) == 0u);
+    assert(!u.needs_libm);
+
+    /* Verify implicit self const inference */
+    Symbol *area = s_lookup_method(&s, "Rect", "area");
+    Symbol *scale = s_lookup_method(&s, "Rect", "scale");
+    assert(area && area->decl->is_method_const);
+    assert(scale && !scale->decl->is_method_const);
+
+    /* Verify unity static mangling */
+    Symbol *sec = s_lookup(&s, "secret");
+    assert(sec && strstr(sec->c_name, "__nc_f") != NULL);
+
+    loader_free(&lu); diag_free(&d); intern_free(&it); arena_free(&a);
+}
+
+static void test_negative_diagnostics(void)
+{
+    const char *bad_files[] = {
+        "void f() { guard (1) else { i32 x = 0 } }\n",
+        "enum Color { Red }\nvoid f() { println(\"${.Red}\") }\n",
+        "struct R { f64 w }\nvoid R.a() {}\nvoid f() { R.a() }\n",
+        "struct R { f64 w }\nvoid f(R *p) { f64 x = p.w }\n",
+        "void f(i32 x) { const str s = \"hi ${x}\" }\n",
+        "void f() { fail EmptyError }\n"
+    };
+    const char *path = "tests/tmp/sema_bad.nc";
+
+    for (size_t i = 0; i < sizeof(bad_files) / sizeof(bad_files[0]); ++i) {
+        assert(plat_write_file(path, bad_files[i], strlen(bad_files[i])));
+        FILE *sink = tmpfile();
+        Arena a; InternTable it; DiagEngine d; StdUsage u;
+        LoadedUnit lu; Sema s;
+        arena_init(&a, 0u); intern_init(&it, &a); diag_init(&d, sink);
+        d.use_color = false;
+        assert(!analyze_file(path, &a, &it, &d, &u, &lu, &s));
+        assert(d.error_count > 0u);
+        loader_free(&lu); diag_free(&d); intern_free(&it); arena_free(&a);
+        fclose(sink);
+    }
+}
+
+int main(void)
+{
+    test_multifile_and_std_minimality();
+    test_negative_diagnostics();
+    printf("test_sema: all 2 suites passed\n");
+    return 0;
+}
