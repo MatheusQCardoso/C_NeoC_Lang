@@ -1,0 +1,300 @@
+#include "emit/emit.h"
+
+#include <string.h>
+
+void em_line(Emitter *e, SourceLoc loc)
+{
+    if (!e->emit_lines || loc.line == 0u) return;
+    const char *path = (loc.file_id < e->diag->file_count)
+                           ? e->diag->files[loc.file_id].path
+                           : e->cur_file_path;
+    if (loc.file_id == e->cur_file_id && loc.line == e->cur_line) return;
+    e->cur_file_id = loc.file_id;
+    e->cur_line = loc.line;
+    sb_printf(&e->out, "#line %u \"%s\"\n", loc.line, path ? path : "");
+}
+
+void em_indent(Emitter *e, StrBuf *sb)
+{
+    for (int i = 0; i < e->indent; ++i) {
+        sb_append(sb, "    ");
+    }
+}
+
+const char *em_tmp(Emitter *e, const char *prefix)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "__nc_%s_%d", prefix, e->tmp_id++);
+    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
+    sb_free(&sb);
+    return copy;
+}
+
+static void emit_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
+{
+    if (d->is_static && !d->owner_type) sb_append(o, "static ");
+    if (d->is_extern) sb_append(o, "extern ");
+    if (d->is_inline) sb_append(o, "inline ");
+    if (d->ty && d->ty->kind == TY_RESULT) {
+        sb_append(o, em_res_name(e, d->ty->base));
+    } else if (strcmp(d->name, "main") == 0 && !d->owner_type &&
+               !e->usage->has_str_args_main) {
+        sb_append(o, "int");
+    } else {
+        em_type_plain(e, o, d->ty);
+    }
+    sb_printf(o, " %s(", d->c_name ? d->c_name : d->name);
+
+    bool any_p = false;
+    if (d->owner_type) {
+        if (d->is_method_const) sb_append(o, "const ");
+        sb_printf(o, "%s *self", d->owner_type);
+        any_p = true;
+    }
+    for (size_t i = 0; i < d->param_count; ++i) {
+        if (any_p) sb_append(o, ", ");
+        em_type(e, o, d->params[i].ty, d->params[i].name);
+        any_p = true;
+    }
+    if (d->is_c_varargs) {
+        if (any_p) sb_append(o, ", ");
+        sb_append(o, "...");
+        any_p = true;
+    }
+    if (!any_p) sb_append(o, "void");
+    sb_append_c(o, ')');
+}
+
+void em_decl_types(Emitter *e)
+{
+    StrBuf *o = &e->out;
+    for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
+        const AstFile *af = &e->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->kind == DK_STRUCT || d->kind == DK_UNION) {
+                const char *kw = (d->kind == DK_UNION) ? "union" : "struct";
+                sb_printf(o, "typedef %s %s %s;\n", kw, d->name, d->name);
+            } else if (d->kind == DK_ENUM) {
+                sb_append(o, "typedef ");
+                if (d->ty) em_type_plain(e, o, d->ty);
+                else sb_append(o, "int");
+                sb_printf(o, " %s;\n", d->name);
+            } else if (d->kind == DK_TYPEDEF) {
+                sb_append(o, "typedef ");
+                em_type(e, o, d->ty, d->name);
+                sb_append(o, ";\n");
+            }
+        }
+    }
+
+    for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
+        const AstFile *af = &e->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->kind == DK_STRUCT || d->kind == DK_UNION) {
+                if (d->is_opaque) continue;
+                const char *kw = (d->kind == DK_UNION) ? "union" : "struct";
+                sb_printf(o, "%s %s%s {\n", kw,
+                          d->is_packed ? "NC_PACKED " : "", d->name);
+                for (size_t k = 0; k < d->field_count; ++k) {
+                    sb_append(o, "    ");
+                    em_type(e, o, d->fields[k].ty, d->fields[k].name);
+                    if (d->fields[k].bit_width) {
+                        sb_append(o, " : ");
+                        em_expr(e, o, d->fields[k].bit_width, NULL);
+                    }
+                    sb_append(o, ";\n");
+                }
+                sb_append(o, "};\n\n");
+            } else if (d->kind == DK_ENUM) {
+                sb_append(o, "enum {\n");
+                for (size_t k = 0; k < d->item_count; ++k) {
+                    sb_printf(o, "    %s__%s", d->name, d->items[k].name);
+                    if (d->items[k].val) {
+                        sb_append(o, " = ");
+                        em_expr(e, o, d->items[k].val, NULL);
+                    }
+                    sb_append(o, ",\n");
+                }
+                sb_append(o, "};\n\n");
+            }
+        }
+    }
+}
+
+void em_errors(Emitter *e)
+{
+    for (size_t i = 0; i < e->usage->err_count; ++i) {
+        sb_printf(&e->out, "static const nc_error_info %s = { \"%s\" };\n",
+                  e->usage->errors[i].c_name,
+                  e->usage->errors[i].display_name);
+    }
+    if (e->usage->err_count > 0u) sb_append_c(&e->out, '\n');
+}
+
+void em_prototypes(Emitter *e)
+{
+    StrBuf *o = &e->out;
+    for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
+        const AstFile *af = &e->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->kind == DK_FUNC) {
+                if (e->is_test_mode && strcmp(d->name, "main") == 0 &&
+                    !d->owner_type) {
+                    continue;
+                }
+                emit_fn_sig(e, o, d);
+                sb_append(o, ";\n");
+            } else if (d->kind == DK_VAR) {
+                if (d->is_static) sb_append(o, "static ");
+                if (d->is_extern) sb_append(o, "extern ");
+                em_type(e, o, d->ty, d->c_name ? d->c_name : d->name);
+                if (!d->is_extern) {
+                    if (!d->is_uninit) {
+                        sb_append(o, " = ");
+                        if (d->init_expr) {
+                            em_expr(e, o, d->init_expr, d->ty);
+                        } else {
+                            em_zero_init(e, o, d->ty);
+                        }
+                    }
+                }
+                sb_append(o, ";\n");
+            } else if (d->kind == DK_STATIC_ASSERT) {
+                sb_append(o, "_Static_assert(");
+                em_expr(e, o, d->init_expr, NULL);
+                sb_printf(o, ", \"%s\");\n", d->msg ? d->msg : "assertion");
+            }
+        }
+    }
+    sb_append_c(o, '\n');
+}
+
+bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
+                 LoadedUnit *unit, Sema *sema, bool is_test_mode,
+                 bool no_bounds_check, StrBuf *out)
+{
+    Emitter e;
+    memset(&e, 0, sizeof(e));
+    e.arena = arena;
+    e.diag = diag;
+    e.usage = usage;
+    e.unit = unit;
+    e.sema = sema;
+    e.is_test_mode = is_test_mode;
+    e.no_bounds_check = no_bounds_check;
+    e.emit_lines = true;
+    e.cur_file_id = (uint32_t)-1;
+    sb_init(&e.out);
+    sb_init(&e.pre);
+
+    if (usage->rt_trap || usage->rt_bounds) {
+        usage->headers |= STD_STDIO | STD_STDLIB;
+    }
+    if (usage->rt_str || usage->rt_wstr) {
+        usage->headers |= STD_STRING | STD_STDBOOL;
+    }
+    if (usage->rt_utf8) {
+        usage->headers |= STD_STDINT | STD_WCHAR | STD_STDDEF;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *stt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *wst = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        wct->kind = TY_WCHAR;
+        stt->kind = TY_STR;
+        wst->kind = TY_WSTR;
+        std_req_slice(usage, arena, u8t);
+        std_req_slice(usage, arena, wct);
+        std_req_result(usage, arena, stt);
+        std_req_result(usage, arena, wst);
+        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
+    }
+    if (usage->rt_fmt) {
+        usage->headers |= STD_STDIO | STD_STDINT | STD_STDDEF;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        std_req_slice(usage, arena, u8t);
+    }
+    if (usage->rt_wfmt) {
+        usage->headers |= STD_WCHAR | STD_STDDEF;
+        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        wct->kind = TY_WCHAR;
+        std_req_slice(usage, arena, wct);
+    }
+    if (usage->rt_sat) {
+        usage->headers |= STD_STDINT;
+    }
+    if (usage->rt_sort) {
+        usage->headers |= STD_STDLIB;
+    }
+
+    sb_append(&e.out, "/* Generated by neoc — ISO C11 */\n");
+    for (uint32_t b = 1u; b <= (1u << 16); b <<= 1) {
+        if (usage->headers & b) {
+            sb_printf(&e.out, "#include <%s>\n", std_header_name(b));
+        }
+    }
+    for (size_t i = 0; i < usage->ext_count; ++i) {
+        const ExtInclude *inc = &usage->ext_includes[i];
+        sb_printf(&e.out, "#include %c%s%c\n",
+                  inc->is_angle ? '<' : '"', inc->path,
+                  inc->is_angle ? '>' : '"');
+    }
+    for (size_t fi = 0; fi < unit->file_count; ++fi) {
+        const AstFile *af = &unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            if (af->decls[di]->kind == DK_PREPROC) {
+                sb_printf(&e.out, "%s\n", af->decls[di]->text);
+            }
+        }
+    }
+    sb_append_c(&e.out, '\n');
+
+    em_runtime(&e);
+    em_decl_types(&e);
+    em_prototypes(&e);
+
+    for (size_t fi = 0; fi < unit->file_count; ++fi) {
+        const AstFile *af = &unit->files[fi];
+        e.cur_file_path = af->path;
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            AstDecl *d = af->decls[di];
+            if (d->kind != DK_FUNC || !d->body) continue;
+            if (is_test_mode && strcmp(d->name, "main") == 0 &&
+                !d->owner_type) {
+                continue;
+            }
+            e.cur_fn = d;
+            e.defer_top = NULL;
+            em_line(&e, d->loc);
+            emit_fn_sig(&e, &e.out, d);
+            sb_append(&e.out, "\n");
+            em_stmt(&e, d->body);
+            sb_append_c(&e.out, '\n');
+            e.cur_fn = NULL;
+        }
+    }
+
+    if (is_test_mode) {
+        em_emit_test_runner(&e);
+    } else if (usage->has_str_args_main) {
+        sb_append(&e.out,
+            "int main(int argc, char **argv) {\n"
+            "    nc_str args_buf[argc > 0 ? argc : 1];\n"
+            "    for (int i = 0; i < argc; ++i) {\n"
+            "        args_buf[i].ptr = (const uint8_t *)argv[i];\n"
+            "        args_buf[i].len = strlen(argv[i]);\n"
+            "    }\n"
+            "    return __nc_user_main((nc_slice_c_str){ args_buf, "
+            "(size_t)argc });\n"
+            "}\n");
+    }
+
+    *out = e.out;
+    sb_free(&e.pre);
+    return diag->error_count == 0u;
+}

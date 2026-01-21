@@ -66,7 +66,9 @@ static AstType *check_member(Sema *s, AstExpr *e, bool is_callee)
     /* Check Type.variant / Type.method (static ref, enum, error) */
     if (e->a && e->a->kind == EX_IDENT && e->a->text) {
         Symbol *ts = s_lookup_type(s, e->a->text);
-        if (ts && !s_lookup(s, e->a->text)) {
+        Symbol *ls = s_lookup(s, e->a->text);
+        if (ts && (!ls || ls->kind == SYM_TYPE || ls->kind == SYM_ENUM ||
+                   ls->kind == SYM_ERROR)) {
             if (e->is_arrow) {
                 diag_error(s->diag, e->loc,
                            "cannot use '->' on type name '%s'", e->a->text);

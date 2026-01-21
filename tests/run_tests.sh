@@ -72,11 +72,23 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.4\.0$"
+./build/neoc --version | grep -q "^neoc 0\.5\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
 fi
+
+# Milestone 1 end-to-end tests: gen + header audit + run + build
+./build/neoc gen tests/m1/hello_interp.nc -o tests/tmp/hello_interp.c
+grep -q "#include <stdio.h>" tests/tmp/hello_interp.c
+if grep -qE "#include <(math|wchar|stdlib)\.h>" tests/tmp/hello_interp.c; then
+    echo "FAIL: hello_interp.c included unused STD header" >&2
+    exit 1
+fi
+./build/neoc tests/m1/hello_interp.nc foo bar | grep -q "^answer=42, argc=3$"
+
+./build/neoc build tests/m1/core_features.nc -o tests/tmp/core_features
+./tests/tmp/core_features | grep -q "^core_features: OK$"
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

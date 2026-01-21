@@ -1,0 +1,207 @@
+#include "emit/emit.h"
+
+#include <string.h>
+
+static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
+                                 const char *st, const SwitchArm *arms,
+                                 size_t arm_count, const char *res,
+                                 const AstType *rty, bool trap_unmatched,
+                                 SourceLoc loc)
+{
+    bool has_def = false;
+    for (size_t i = 0; i < arm_count; ++i) {
+        const SwitchArm *arm = &arms[i];
+        em_indent(e, &e->pre);
+        if (i > 0u) sb_append(&e->pre, "else ");
+        if (arm->is_default) {
+            has_def = true;
+            sb_append(&e->pre, "{\n");
+        } else {
+            sb_append(&e->pre, "if (");
+            for (size_t j = 0; j < arm->pat_count; ++j) {
+                const SwitchArmPat *pt = &arm->pats[j];
+                if (j > 0u) sb_append(&e->pre, " || ");
+                if (pt->is_range && pt->is_open_low) {
+                    sb_printf(&e->pre, "(%s < ", st);
+                    em_expr(e, &e->pre, pt->hi, scrut->ty);
+                    sb_append_c(&e->pre, ')');
+                } else if (pt->is_range) {
+                    sb_printf(&e->pre, "(%s >= ", st);
+                    em_expr(e, &e->pre, pt->lo, scrut->ty);
+                    sb_printf(&e->pre, " && %s %s ", st,
+                              pt->is_inclusive ? "<=" : "<");
+                    em_expr(e, &e->pre, pt->hi, scrut->ty);
+                    sb_append_c(&e->pre, ')');
+                } else {
+                    sb_printf(&e->pre, "%s == ", st);
+                    em_expr(e, &e->pre, pt->lo, scrut->ty);
+                }
+            }
+            sb_append(&e->pre, ") {\n");
+        }
+        e->indent++;
+        if (arm->body_expr) {
+            StrBuf bbuf;
+            sb_init(&bbuf);
+            em_expr(e, &bbuf, arm->body_expr, rty);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "%s = %s;\n", res, sb_cstr(&bbuf));
+            sb_free(&bbuf);
+        } else if (arm->body_stmt && arm->body_stmt->kind == ST_EXPR &&
+                   rty && rty->kind != TY_VOID) {
+            StrBuf bbuf;
+            sb_init(&bbuf);
+            em_expr(e, &bbuf, arm->body_stmt->expr, rty);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "%s = %s;\n", res, sb_cstr(&bbuf));
+            sb_free(&bbuf);
+        } else if (arm->body_stmt) {
+            em_stmt_into(e, &e->pre, arm->body_stmt);
+        }
+        e->indent--;
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "}\n");
+    }
+    if (trap_unmatched && !has_def) {
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre,
+                  "else { nc_trap(\"unmatched switch expression\", "
+                  "\"%s\", %u); }\n",
+                  e->cur_file_path ? e->cur_file_path : "", loc.line);
+    }
+}
+
+void em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                    const AstType *expected)
+{
+    const char *st = em_tmp(e, "sw");
+    const char *res = em_tmp(e, "swr");
+    const AstType *rty = ex->ty ? ex->ty : expected;
+
+    StrBuf sbuf;
+    sb_init(&sbuf);
+    em_expr(e, &sbuf, ex->a, NULL);
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, ex->a->ty, st);
+    sb_printf(&e->pre, " = %s;\n", sb_cstr(&sbuf));
+    sb_free(&sbuf);
+
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, rty, res);
+    sb_append(&e->pre, " = ");
+    em_zero_init(e, &e->pre, rty);
+    sb_append(&e->pre, ";\n");
+
+    emit_switch_arms_pre(e, ex->a, st, ex->arms, ex->arm_count,
+                         res, rty, true, ex->loc);
+    sb_append(sb, res);
+}
+
+void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
+{
+    const char *rt = em_tmp(e, "ct");
+    const CatchClause *cc = &ex->catch_clause;
+    bool has_val = (ex->ty && ex->ty->kind != TY_VOID);
+
+    StrBuf abuf;
+    sb_init(&abuf);
+    em_expr(e, &abuf, ex->a, NULL);
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, ex->a->ty, rt);
+    sb_printf(&e->pre, " = %s;\n", sb_cstr(&abuf));
+    sb_free(&abuf);
+
+    if (cc->is_discard) {
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "(void)%s;\n", rt);
+    } else if (cc->is_return) {
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "if (%s.err != NULL) {\n", rt);
+        e->indent++;
+        em_defers_into(e, &e->pre, false, NULL);
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "return");
+        if (cc->fallback_expr) {
+            sb_append_c(&e->pre, ' ');
+            em_expr(e, &e->pre, cc->fallback_expr,
+                    e->cur_fn ? e->cur_fn->ty : NULL);
+        }
+        sb_append(&e->pre, ";\n");
+        e->indent--;
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "}\n");
+    } else if (cc->is_fail) {
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "if (%s.err != NULL) {\n", rt);
+        e->indent++;
+        em_defers_into(e, &e->pre, false, NULL);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "return (%s){ .err = ",
+                  em_res_name(e, e->cur_fn->ty->base));
+        em_expr(e, &e->pre, cc->fallback_expr, NULL);
+        sb_append(&e->pre, " };\n");
+        e->indent--;
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "}\n");
+    } else if (cc->handler_stmt) {
+        const char *res = NULL;
+        if (has_val) {
+            res = em_tmp(e, "cr");
+            em_indent(e, &e->pre);
+            em_type(e, &e->pre, ex->ty, res);
+            sb_append(&e->pre, " = ");
+            em_zero_init(e, &e->pre, ex->ty);
+            sb_append(&e->pre, ";\n");
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "if (%s.err == NULL) { %s = %s.val; }\n",
+                      rt, res, rt);
+            em_indent(e, &e->pre);
+            sb_append(&e->pre, "else {\n");
+        } else {
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "if (%s.err != NULL) {\n", rt);
+        }
+        e->indent++;
+        if (cc->err_name) {
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "nc_error %s = %s.err;\n", cc->err_name, rt);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "(void)%s;\n", cc->err_name);
+        }
+        if (cc->handler_stmt->kind == ST_SWITCH_PAT && has_val) {
+            const char *sw = em_tmp(e, "ce");
+            StrBuf ebuf;
+            sb_init(&ebuf);
+            em_expr(e, &ebuf, cc->handler_stmt->expr, NULL);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "nc_error %s = %s;\n", sw, sb_cstr(&ebuf));
+            sb_free(&ebuf);
+            emit_switch_arms_pre(e, cc->handler_stmt->expr, sw,
+                                 cc->handler_stmt->arms,
+                                 cc->handler_stmt->arm_count,
+                                 res, ex->ty, false, cc->handler_stmt->loc);
+        } else {
+            em_stmt_into(e, &e->pre, cc->handler_stmt);
+        }
+        e->indent--;
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "}\n");
+        if (has_val) {
+            sb_append(sb, res);
+        } else {
+            sb_printf(sb, "(void)%s", rt);
+        }
+        return;
+    } else if (cc->fallback_expr) {
+        sb_printf(sb, "(%s.err == NULL ? %s.val : (", rt, rt);
+        em_expr(e, sb, cc->fallback_expr, ex->ty);
+        sb_append(sb, "))");
+        return;
+    }
+
+    if (has_val) {
+        sb_printf(sb, "%s.val", rt);
+    } else {
+        sb_printf(sb, "(void)%s", rt);
+    }
+}

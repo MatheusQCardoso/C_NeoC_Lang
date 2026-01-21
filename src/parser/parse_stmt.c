@@ -82,7 +82,9 @@ SwitchArm *p_parse_switch_arms(Parser *p, bool is_expr, size_t *out_count)
 
         p_expect(p, TOK_FATARROW, "'=>' in switch arm");
         p_skip_nl(p);
-        if (is_expr && !p_check(p, TOK_LBRACE)) {
+        if (is_expr && !p_check(p, TOK_LBRACE) &&
+            !p_check(p, TOK_KW_RETURN) && !p_check(p, TOK_KW_FAIL) &&
+            !p_check(p, TOK_KW_BREAK) && !p_check(p, TOK_KW_CONTINUE)) {
             arm.body_expr = p_parse_assign_expr(p);
         } else {
             arm.body_stmt = p_parse_stmt(p);

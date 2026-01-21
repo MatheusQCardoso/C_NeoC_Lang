@@ -248,7 +248,7 @@ static AstExpr *parse_primary(Parser *p)
                 return e;
             }
             AstExpr *e = p_alloc_expr(p, EX_SIZEOF_EXPR, loc);
-            e->a = p_parse_expr(p, 15);
+            e->a = p_parse_expr(p, 17);
             return e;
         }
         case TOK_KW_ALIGNOF:
@@ -312,7 +312,7 @@ static AstExpr *parse_primary(Parser *p)
                     AstExpr *e = p_alloc_expr(p, EX_CAST, loc);
                     e->target_type = ty;
                     e->is_c_cast = true;
-                    e->a = p_parse_expr(p, 15);
+                    e->a = p_parse_expr(p, 17);
                     return e;
                 }
                 p->pos = save;
@@ -327,7 +327,7 @@ static AstExpr *parse_primary(Parser *p)
             p_advance(p);
             AstExpr *e = p_alloc_expr(p, EX_UNARY, loc);
             e->op = t->kind;
-            e->a = p_parse_expr(p, 15);
+            e->a = p_parse_expr(p, 17);
             return e;
         }
         default:
@@ -460,7 +460,18 @@ static AstExpr *parse_catch_rhs(Parser *p, AstExpr *lhs, SourceLoc loc)
             p_expect(p, TOK_IDENT, "error variable name")->text;
         p_expect(p, TOK_RPAREN, "')'");
         p_skip_nl(p);
-        e->catch_clause.handler_stmt = p_parse_stmt(p);
+        if (p_check(p, TOK_KW_SWITCH)) {
+            SourceLoc sloc = p_advance(p)->loc;
+            AstStmt *sw = p_alloc_stmt(p, ST_SWITCH_PAT, sloc);
+            p_expect(p, TOK_LPAREN, "'(' after switch");
+            sw->expr = p_parse_expr(p, 0);
+            p_expect(p, TOK_RPAREN, "')'");
+            p_skip_nl(p);
+            sw->arms = p_parse_switch_arms(p, true, &sw->arm_count);
+            e->catch_clause.handler_stmt = sw;
+        } else {
+            e->catch_clause.handler_stmt = p_parse_stmt(p);
+        }
     } else {
         e->catch_clause.fallback_expr = p_parse_assign_expr(p);
     }

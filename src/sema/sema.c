@@ -51,6 +51,10 @@ Symbol *s_lookup(Sema *s, const char *name)
     for (Scope *sc = s->scope; sc; sc = sc->parent) {
         for (size_t i = sc->count; i > 0u; --i) {
             Symbol *sym = &sc->syms[i - 1u];
+            if (sc == s->global && sym->is_static &&
+                sym->file_id != s->cur_file_id) {
+                continue;
+            }
             if (!sym->owner_type && sym->name &&
                 strcmp(sym->name, name) == 0) {
                 return sym;
@@ -257,6 +261,7 @@ bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
 
     for (size_t fi = 0; fi < unit->file_count; ++fi) {
         AstFile *af = &unit->files[fi];
+        s->cur_file_id = af->file_id;
         for (size_t di = 0; di < af->decl_count; ++di) {
             AstDecl *d = af->decls[di];
             if (d->kind == DK_VAR && d->init_expr) {

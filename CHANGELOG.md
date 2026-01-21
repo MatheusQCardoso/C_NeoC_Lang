@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.5.0
+- Implemented Phase 1.5 C11 emitter, lazy runtime lowering, and `neoc` run/build/gen driver:
+  - `src/emit/{emit.h,emit_rt.c,emit_type.c,emit_expr.c,emit_builtin.c,emit_ctrl.c,emit_stmt.c,emit_unit.c,emit_test.c}`: strict ISO C11 emission with `#line` directives, lazy `static inline` runtime helpers (`nc_trap`, `nc_trap_err`, `nc_bounds_check`, `nc_str`, `nc_wstr`, UTF-8 conversions, saturating ops, `qsort`/insertion `sort_by`), binary (`0b...`) and width-suffixed literal lowering, `ReturnType!`/`?`/`catch`/`catch (Error err) switch (err)`/auto-trap, LIFO `defer` with `return expr` eval ordering, `guard`, `fmt_buf`/`wfmt_buf`/`println` interpolation, `embed()`, and `todo()`.
+  - `src/driver/{driver.h,driver.c}` and `src/main.c`: wired `neoc <file.nc>`, `neoc build`, `neoc gen`, and single-file `neoc test` with temp caching and `-fwrapv`.
+  - Fixed `sema` per-file `static` symbol isolation, unary operator precedence (`*log * 10`), error-enum static member lookup (`MathErr.Neg`), `em_stmt_into` aliasing, `pre` hoist ordering, `catch (Error err) switch (err)` parsing, and `waitpid` `EINTR` retry.
+  - Added end-to-end Milestone 1 tests in `tests/m1/` (`hello_interp.nc`, `math_helper.nc`, `core_features.nc`) and generated-C STD header minimality audit in `tests/run_tests.sh`.
+
 ## 0.4.0
 - Implemented Phase 1.4 loader, on-demand STD registry, and semantic analyzer:
   - `src/std_map/std_map.h`, `std_map.c`: bitmask STD header tracking, `-lm` flag, lazy runtime flags, concrete slice/result/error registries, and external `#include` list.

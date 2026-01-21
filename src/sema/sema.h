@@ -48,6 +48,7 @@ typedef struct Sema {
     Scope *global;
     Scope *scope;
     AstDecl *cur_fn;
+    uint32_t cur_file_id;
     int loop_depth;
     bool in_interp_call;
     bool saw_self_mut;

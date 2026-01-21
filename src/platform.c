@@ -13,6 +13,7 @@
 #include <process.h>
 #include <windows.h>
 #else
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -142,7 +143,9 @@ int plat_run_cmd(const char *const *argv)
     }
     int status = 0;
     while (waitpid(pid, &status, 0) < 0) {
-        /* waitpid retry omitted unless interrupted */
+        if (errno == EINTR) {
+            continue;
+        }
         return -1;
     }
     if (WIFEXITED(status)) {
