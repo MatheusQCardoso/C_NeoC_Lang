@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.6.0
+- Implemented Phase 1.6 `neoc test` streaming runner, directory discovery, `embed()`, `todo()`, and Milestone 1 golden suite:
+  - `src/platform.h`, `src/platform.c`: added portable POSIX/Win32 recursive `plat_find_nc_tests` and `plat_file_list_free` (sorted lexicographically, matching `*_test.nc` or files containing `test "`).
+  - `src/driver/driver.c`: `compile_to_c` now loads multiple entry files into a single `LoadedUnit` (deduplicating shared `include`s); `driver_test` discovers and runs directory test suites.
+  - `src/emit/emit_test.c`: zero-test safety under strict `-std=c11` (dummy entry with `total = 0`).
+  - Added `tests/m1/suite_test.nc` (`embed()` PNG magic check, `guard`/errors, LIFO `defer` after `return` eval, `switch` range expressions).
+  - Extended `tests/run_tests.sh` to verify single-file/filtered/exact/directory `neoc test`, zero `__nc_test_` emission in `neoc gen`, failing test isolation, runtime traps (`todo()`, unhandled `ReturnType!`, unmatched expr `switch`), and negative compile-time diagnostics via `neoc build`.
+
 ## 0.5.0
 - Implemented Phase 1.5 C11 emitter, lazy runtime lowering, and `neoc` run/build/gen driver:
   - `src/emit/{emit.h,emit_rt.c,emit_type.c,emit_expr.c,emit_builtin.c,emit_ctrl.c,emit_stmt.c,emit_unit.c,emit_test.c}`: strict ISO C11 emission with `#line` directives, lazy `static inline` runtime helpers (`nc_trap`, `nc_trap_err`, `nc_bounds_check`, `nc_str`, `nc_wstr`, UTF-8 conversions, saturating ops, `qsort`/insertion `sort_by`), binary (`0b...`) and width-suffixed literal lowering, `ReturnType!`/`?`/`catch`/`catch (Error err) switch (err)`/auto-trap, LIFO `defer` with `return expr` eval ordering, `guard`, `fmt_buf`/`wfmt_buf`/`println` interpolation, `embed()`, and `todo()`.

@@ -13,6 +13,7 @@
 #include <process.h>
 #include <windows.h>
 #else
+#include <dirent.h>
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -167,4 +168,136 @@ uint64_t plat_hash64(const void *data, size_t len)
         h *= 1099511628211ull;
     }
     return h;
+}
+
+static bool has_suffix(const char *s, const char *suf)
+{
+    size_t sl = strlen(s);
+    size_t tl = strlen(suf);
+    return sl >= tl && strcmp(s + (sl - tl), suf) == 0;
+}
+
+static bool file_looks_like_test(const char *path)
+{
+    if (has_suffix(path, "_test.nc")) {
+        return true;
+    }
+    size_t len = 0u;
+    char *data = plat_read_file(path, &len);
+    if (!data) {
+        return false;
+    }
+    bool found = (strstr(data, "test \"") != NULL);
+    free(data);
+    return found;
+}
+
+static void push_file(PlatFileList *list, const char *path)
+{
+    if (list->count == list->cap) {
+        size_t nc = list->cap ? list->cap * 2u : 8u;
+        char **ni = (char **)realloc(list->items, nc * sizeof(char *));
+        if (!ni) {
+            return;
+        }
+        list->items = ni;
+        list->cap = nc;
+    }
+    size_t n = strlen(path);
+    char *copy = (char *)malloc(n + 1u);
+    if (!copy) {
+        return;
+    }
+    memcpy(copy, path, n + 1u);
+    list->items[list->count++] = copy;
+}
+
+static int cmp_str_ptr(const void *a, const void *b)
+{
+    const char *sa = *(const char *const *)a;
+    const char *sb = *(const char *const *)b;
+    return strcmp(sa, sb);
+}
+
+static bool find_nc_tests_rec(const char *dir, PlatFileList *out)
+{
+#ifdef _WIN32
+    StrBuf pat;
+    sb_init(&pat);
+    sb_printf(&pat, "%s\\*", dir);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(sb_cstr(&pat), &fd);
+    sb_free(&pat);
+    if (h == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    do {
+        const char *name = fd.cFileName;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
+            continue;
+        }
+        StrBuf full;
+        sb_init(&full);
+        sb_printf(&full, "%s/%s", dir, name);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            find_nc_tests_rec(sb_cstr(&full), out);
+        } else if (has_suffix(name, ".nc") &&
+                   file_looks_like_test(sb_cstr(&full))) {
+            push_file(out, sb_cstr(&full));
+        }
+        sb_free(&full);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return true;
+#else
+    DIR *d = opendir(dir);
+    if (!d) {
+        return false;
+    }
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        const char *name = ent->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
+            continue;
+        }
+        StrBuf full;
+        sb_init(&full);
+        size_t dlen = strlen(dir);
+        if (dlen > 0u && dir[dlen - 1u] == '/') {
+            sb_printf(&full, "%s%s", dir, name);
+        } else {
+            sb_printf(&full, "%s/%s", dir, name);
+        }
+        if (plat_is_dir(sb_cstr(&full))) {
+            find_nc_tests_rec(sb_cstr(&full), out);
+        } else if (has_suffix(name, ".nc") &&
+                   file_looks_like_test(sb_cstr(&full))) {
+            push_file(out, sb_cstr(&full));
+        }
+        sb_free(&full);
+    }
+    closedir(d);
+    return true;
+#endif
+}
+
+bool plat_find_nc_tests(const char *dir, PlatFileList *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (!find_nc_tests_rec(dir, out)) {
+        return false;
+    }
+    if (out->count > 1u) {
+        qsort(out->items, out->count, sizeof(char *), cmp_str_ptr);
+    }
+    return true;
+}
+
+void plat_file_list_free(PlatFileList *list)
+{
+    for (size_t i = 0; i < list->count; ++i) {
+        free(list->items[i]);
+    }
+    free(list->items);
+    memset(list, 0, sizeof(*list));
 }

@@ -72,7 +72,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.5\.0$"
+./build/neoc --version | grep -q "^neoc 0\.6\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -89,6 +89,105 @@ fi
 
 ./build/neoc build tests/m1/core_features.nc -o tests/tmp/core_features
 ./tests/tmp/core_features | grep -q "^core_features: OK$"
+
+# Phase 1.6: neoc test runner, filters, directory discovery, zero test code in gen
+./build/neoc test tests/m1/suite_test.nc > tests/tmp/suite.out
+grep -q "\[PASS\].*embed loads png magic bytes" tests/tmp/suite.out
+grep -q "Summary: 4 passed, 0 failed, 4 total" tests/tmp/suite.out
+
+./build/neoc test tests/m1/suite_test.nc -f "embed" > tests/tmp/filt.out
+grep -q "Summary: 1 passed, 0 failed, 1 total" tests/tmp/filt.out
+
+./build/neoc test tests/m1/suite_test.nc -f "embed" --exact > tests/tmp/exact.out
+grep -q "Summary: 0 passed, 0 failed, 0 total" tests/tmp/exact.out
+
+./build/neoc test tests/m1/ > tests/tmp/dir.out
+grep -q "Summary: 4 passed, 0 failed, 4 total" tests/tmp/dir.out
+
+./build/neoc gen tests/m1/suite_test.nc -o tests/tmp/no_tests.c
+if grep -q "__nc_test_" tests/tmp/no_tests.c; then
+    echo "FAIL: neoc gen emitted test code" >&2
+    exit 1
+fi
+
+# Failing test isolation: first fails, second still runs and passes
+cat > tests/tmp/fail_test.nc <<'EOF'
+test "failing case" {
+    assert(0)
+}
+test "passing case" {
+    assert(1)
+}
+EOF
+if ./build/neoc test tests/tmp/fail_test.nc > tests/tmp/fail.out 2>&1; then
+    echo "FAIL: expected non-zero exit for failing test suite" >&2
+    exit 1
+fi
+grep -q "\[FAIL\].*failing case" tests/tmp/fail.out
+grep -q "\[PASS\].*passing case" tests/tmp/fail.out
+grep -q "Summary: 1 passed, 1 failed, 2 total" tests/tmp/fail.out
+
+# Negative runtime trap: todo()
+cat > tests/tmp/trap_todo.nc <<'EOF'
+i32 main(void) {
+    todo()
+    return 0
+}
+EOF
+if ./build/neoc tests/tmp/trap_todo.nc 2> tests/tmp/todo.err; then
+    echo "FAIL: expected non-zero exit for todo()" >&2
+    exit 1
+fi
+grep -q "trap_todo.nc:2: fatal: not yet implemented" tests/tmp/todo.err
+
+# Negative runtime trap: unhandled ReturnType!
+cat > tests/tmp/trap_err.nc <<'EOF'
+error DemoErr { Boom }
+i32! explode() {
+    fail DemoErr.Boom
+}
+i32 main(void) {
+    const i32 v = explode()
+    return v
+}
+EOF
+if ./build/neoc tests/tmp/trap_err.nc 2> tests/tmp/err.err; then
+    echo "FAIL: expected non-zero exit for unhandled error" >&2
+    exit 1
+fi
+grep -q "trap_err.nc:6: fatal: unhandled error DemoErr.Boom" tests/tmp/err.err
+
+# Negative runtime trap: unmatched expression switch
+cat > tests/tmp/trap_sw.nc <<'EOF'
+i32 main(void) {
+    const i32 x = 99
+    const i32 y = switch (x) {
+        1 => 10,
+        2 => 20,
+    }
+    return y
+}
+EOF
+if ./build/neoc tests/tmp/trap_sw.nc 2> tests/tmp/sw.err; then
+    echo "FAIL: expected non-zero exit for unmatched switch" >&2
+    exit 1
+fi
+grep -q "trap_sw.nc:3: fatal: unmatched switch expression" tests/tmp/sw.err
+
+# Negative compile-time diagnostic via neoc build
+cat > tests/tmp/bad_diag.nc <<'EOF'
+i32 main(void) {
+    const i32 x = 1
+    const str s = "hi ${x}"
+    return 0
+}
+EOF
+if ./build/neoc build tests/tmp/bad_diag.nc -o tests/tmp/bad_diag 2> tests/tmp/diag.err; then
+    echo "FAIL: expected compile error for standalone interpolation" >&2
+    exit 1
+fi
+grep -q "error:" tests/tmp/diag.err
+grep -q "hint:" tests/tmp/diag.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

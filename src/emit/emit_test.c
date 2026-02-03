@@ -38,6 +38,9 @@ void em_emit_test_runner(Emitter *e)
                       af->path, d->text ? d->text : "unnamed", idx++);
         }
     }
+    if (tcount == 0u) {
+        sb_append(o, "    { NULL, NULL, NULL }\n");
+    }
     sb_append(o, "};\n\n");
 
     sb_append(o,
@@ -62,8 +65,10 @@ void em_emit_test_runner(Emitter *e)
         "        if (strcmp(argv[i], \"-f\") == 0 && i + 1 < argc)\n"
         "            filter = argv[++i];\n"
         "        else if (strcmp(argv[i], \"--exact\") == 0) exact = 1;\n"
-        "    }\n"
-        "    size_t total = sizeof(__nc_tests) / sizeof(__nc_tests[0]);\n"
+        "    }\n");
+    sb_printf(o,
+        "    size_t total = %zu;\n", tcount);
+    sb_append(o,
         "    size_t ran = 0, passed = 0, failed = 0;\n"
         "    double t_all0 = __nc_now_sec();\n"
         "    for (size_t i = 0; i < total; ++i) {\n"

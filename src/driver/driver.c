@@ -16,7 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static bool compile_to_c(const CliOptions *opts, const char *entry_path,
+static bool compile_to_c(const CliOptions *opts,
+                         const char *const *entries, size_t entry_count,
                          bool is_test_mode, StrBuf *c_out, StdUsage *u_out)
 {
     Arena arena;
@@ -32,8 +33,11 @@ static bool compile_to_c(const CliOptions *opts, const char *entry_path,
     loader_init(&unit);
     std_usage_init(&usage);
 
-    bool ok = loader_load_file(&unit, &arena, &intern, &diag, &usage,
-                               entry_path);
+    bool ok = (entry_count > 0u);
+    for (size_t i = 0; i < entry_count && ok; ++i) {
+        ok = loader_load_file(&unit, &arena, &intern, &diag, &usage,
+                              entries[i]);
+    }
     if (ok) {
         ok = sema_check_unit(&sema, &arena, &intern, &diag, &usage, &unit);
     }
@@ -122,7 +126,7 @@ int driver_gen(const CliOptions *opts)
     }
     StrBuf c_out;
     sb_init(&c_out);
-    if (!compile_to_c(opts, opts->input_path, false, &c_out, NULL)) {
+    if (!compile_to_c(opts, &opts->input_path, 1u, false, &c_out, NULL)) {
         sb_free(&c_out);
         return 1;
     }
@@ -150,7 +154,7 @@ int driver_build(const CliOptions *opts)
     StdUsage usage;
     sb_init(&c_out);
     std_usage_init(&usage);
-    if (!compile_to_c(opts, opts->input_path, false, &c_out, &usage)) {
+    if (!compile_to_c(opts, &opts->input_path, 1u, false, &c_out, &usage)) {
         sb_free(&c_out);
         return 1;
     }
@@ -187,7 +191,7 @@ int driver_run(const CliOptions *opts)
     StdUsage usage;
     sb_init(&c_out);
     std_usage_init(&usage);
-    if (!compile_to_c(opts, opts->input_path, false, &c_out, &usage)) {
+    if (!compile_to_c(opts, &opts->input_path, 1u, false, &c_out, &usage)) {
         sb_free(&c_out);
         return 1;
     }
@@ -235,19 +239,39 @@ int driver_run(const CliOptions *opts)
 int driver_test(const CliOptions *opts)
 {
     const char *target = opts->input_path ? opts->input_path : ".";
+    PlatFileList files;
+    memset(&files, 0, sizeof(files));
+
+    const char *single = target;
+    const char *const *entries = &single;
+    size_t entry_count = 1u;
+
     if (plat_is_dir(target)) {
-        fprintf(stderr, "neoc: directory test discovery coming in 0.6.0\n");
-        return 1;
+        if (!plat_find_nc_tests(target, &files)) {
+            fprintf(stderr, "neoc: error: cannot read directory '%s'\n",
+                    target);
+            return 1;
+        }
+        if (files.count == 0u) {
+            fprintf(stderr, "neoc test: no test files found in '%s'\n",
+                    target);
+            plat_file_list_free(&files);
+            return 0;
+        }
+        entries = (const char *const *)files.items;
+        entry_count = files.count;
     }
 
     StrBuf c_out;
     StdUsage usage;
     sb_init(&c_out);
     std_usage_init(&usage);
-    if (!compile_to_c(opts, target, true, &c_out, &usage)) {
+    if (!compile_to_c(opts, entries, entry_count, true, &c_out, &usage)) {
+        plat_file_list_free(&files);
         sb_free(&c_out);
         return 1;
     }
+    plat_file_list_free(&files);
 
     StrBuf tmp_c, tmp_bin;
     sb_init(&tmp_c);
