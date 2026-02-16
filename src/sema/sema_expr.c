@@ -61,153 +61,6 @@ void s_check_interp(Sema *s, AstExpr *e)
     }
 }
 
-static AstType *check_member(Sema *s, AstExpr *e, bool is_callee)
-{
-    /* Check Type.variant / Type.method (static ref, enum, error) */
-    if (e->a && e->a->kind == EX_IDENT && e->a->text) {
-        Symbol *ts = s_lookup_type(s, e->a->text);
-        Symbol *ls = s_lookup(s, e->a->text);
-        if (ts && (!ls || ls->kind == SYM_TYPE || ls->kind == SYM_ENUM ||
-                   ls->kind == SYM_ERROR)) {
-            if (e->is_arrow) {
-                diag_error(s->diag, e->loc,
-                           "cannot use '->' on type name '%s'", e->a->text);
-            }
-            if (ts->kind == SYM_ENUM || ts->kind == SYM_ERROR) {
-                e->is_static_ref = true;
-                if (ts->kind == SYM_ERROR) {
-                    s->usage->rt_error = true;
-                    return s_make_type(s, TY_ERROR, e->loc);
-                }
-                AstType *et = s_make_type(s, TY_NAMED, e->loc);
-                et->name = ts->name;
-                return et;
-            }
-            Symbol *m = s_lookup_method(s, ts->name, e->text);
-            if (m) {
-                if (is_callee) {
-                    diag_error_hint(s->diag, e->loc,
-                                    "use a plain free function instead",
-                                    "static Type.method() is disallowed");
-                }
-                e->is_static_ref = true;
-                e->resolved_fn = m->c_name;
-                return m->ty;
-            }
-        }
-    }
-
-    AstType *bt = s_check_expr(s, e->a, NULL);
-    if (!bt) return NULL;
-    AstType *ub = s_unwrap_typedef(s, bt);
-
-    bool is_implicit_self = (s->cur_fn && s->cur_fn->owner_type &&
-                             e->a && e->a->kind == EX_IDENT && e->a->text &&
-                             strcmp(e->a->text, "self") == 0);
-    if (e->is_arrow && ub->kind != TY_PTR) {
-        diag_error_hint(s->diag, e->loc, "use '.' on non-pointer values",
-                        "cannot use '->' on non-pointer expression");
-        return NULL;
-    }
-    if (!e->is_arrow && ub->kind == TY_PTR && !is_implicit_self) {
-        diag_error_hint(s->diag, e->loc, "use '->' on pointers",
-                        "cannot use '.' on pointer expression");
-        return NULL;
-    }
-
-    AstType *target = (ub->kind == TY_PTR) ? s_unwrap_typedef(s, ub->base) : ub;
-    if (target && target->kind == TY_STR && e->text &&
-        strcmp(e->text, "len") == 0) {
-        return s_make_type(s, TY_USIZE, e->loc);
-    }
-    if (target && target->kind == TY_WSTR) {
-        if (strcmp(e->text, "len") == 0) {
-            return s_make_type(s, TY_USIZE, e->loc);
-        }
-        if (strcmp(e->text, "ptr") == 0) {
-            AstType *wp = s_make_type(s, TY_PTR, e->loc);
-            wp->base = s_make_type(s, TY_WCHAR, e->loc);
-            wp->base->is_const = true;
-            return wp;
-        }
-        if (strcmp(e->text, "starts_with") == 0) {
-            s->usage->rt_wstr = true;
-            return s_make_type(s, TY_BOOL, e->loc);
-        }
-        if (strcmp(e->text, "to_utf8") == 0) {
-            s->usage->rt_utf8 = true;
-            AstType *rt = s_make_type(s, TY_RESULT, e->loc);
-            rt->base = s_make_type(s, TY_STR, e->loc);
-            std_req_result(s->usage, s->arena, rt->base);
-            return rt;
-        }
-    }
-    if (target && target->kind == TY_STR) {
-        if (strcmp(e->text, "ptr") == 0) {
-            AstType *bp = s_make_type(s, TY_PTR, e->loc);
-            bp->base = s_make_type(s, TY_U8, e->loc);
-            bp->base->is_const = true;
-            return bp;
-        }
-        if (strcmp(e->text, "to_wstr") == 0) {
-            s->usage->rt_utf8 = true;
-            AstType *rt = s_make_type(s, TY_RESULT, e->loc);
-            rt->base = s_make_type(s, TY_WSTR, e->loc);
-            std_req_result(s->usage, s->arena, rt->base);
-            return rt;
-        }
-    }
-    if (target && target->kind == TY_WCHAR) {
-        if (strcmp(e->text, "is_alpha") == 0) {
-            s->usage->headers |= STD_WCTYPE;
-            return s_make_type(s, TY_BOOL, e->loc);
-        }
-        if (strcmp(e->text, "to_upper") == 0) {
-            s->usage->headers |= STD_WCTYPE;
-            return s_make_type(s, TY_WCHAR, e->loc);
-        }
-    }
-    if (target && (target->kind == TY_SLICE || target->kind == TY_ARRAY)) {
-        if (strcmp(e->text, "len") == 0) {
-            return s_make_type(s, TY_USIZE, e->loc);
-        }
-        if (strcmp(e->text, "ptr") == 0) {
-            AstType *pp = s_make_type(s, TY_PTR, e->loc);
-            pp->base = target->base;
-            return pp;
-        }
-        if (strcmp(e->text, "sort") == 0 || strcmp(e->text, "sort_by") == 0) {
-            s->usage->rt_sort = true;
-            s->usage->headers |= STD_STDLIB;
-            return s_make_type(s, TY_VOID, e->loc);
-        }
-    }
-    if (target && target->kind == TY_ERROR && strcmp(e->text, "name") == 0) {
-        AstType *cp = s_make_type(s, TY_PTR, e->loc);
-        cp->base = s_make_type(s, TY_CHAR, e->loc);
-        cp->base->is_const = true;
-        return cp;
-    }
-
-    if (target && target->kind == TY_NAMED) {
-        Symbol *m = s_lookup_method(s, target->name, e->text);
-        if (m) {
-            e->is_method_call = true;
-            e->resolved_fn = m->c_name;
-            return m->ty;
-        }
-        AstDecl *sd = s_resolve_type_decl(s, target);
-        if (sd && (sd->kind == DK_STRUCT || sd->kind == DK_UNION)) {
-            for (size_t i = 0; i < sd->field_count; ++i) {
-                if (strcmp(sd->fields[i].name, e->text) == 0) {
-                    return sd->fields[i].ty;
-                }
-            }
-        }
-    }
-    return NULL;
-}
-
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
 {
     if (!e) return NULL;
@@ -292,7 +145,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             break;
         }
         case EX_MEMBER:
-            res = check_member(s, e, false);
+            res = s_check_member(s, e, false);
             break;
         case EX_CALL: {
             bool host = is_interp_host(e->a);
@@ -319,7 +172,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             AstType *ct = NULL;
             if (e->a && e->a->kind == EX_MEMBER) {
-                ct = check_member(s, e->a, true);
+                ct = s_check_member(s, e->a, true);
             } else if (!host) {
                 ct = s_check_expr(s, e->a, NULL);
             }
@@ -334,6 +187,37 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             if (e->a && e->a->kind == EX_IDENT) {
                 Symbol *fs = s_lookup(s, e->a->text);
                 if (fs && fs->kind == SYM_FUNC) fdecl = fs->decl;
+            }
+            if (fdecl && fdecl->type_param_count > 0u) {
+                AstType **targs = e->type_args;
+                size_t tcount = e->type_arg_count;
+                for (size_t i = 0; i < e->arg_count; ++i) {
+                    s_check_expr(s, e->args[i], NULL);
+                }
+                if (tcount > 0u) {
+                    for (size_t i = 0; i < tcount; ++i) {
+                        targs[i] = s_resolve_type(s, targs[i]);
+                    }
+                } else {
+                    if (!s_infer_type_args(s, fdecl, e->args, e->arg_count,
+                                           &targs)) {
+                        diag_error_hint(s->diag, e->loc,
+                                        "specify explicit type arguments "
+                                        "as fn<T>(...)",
+                                        "cannot infer type argument for '%s'",
+                                        fdecl->name);
+                        break;
+                    }
+                    tcount = fdecl->type_param_count;
+                }
+                AstDecl *inst = s_instantiate_fn(s, fdecl, targs, tcount,
+                                                 e->loc);
+                if (inst) {
+                    e->resolved_fn = inst->c_name;
+                    res = inst->ty;
+                }
+                s->in_interp_call = prev_ic;
+                break;
             }
             for (size_t i = 0; i < e->arg_count; ++i) {
                 AstType *ep = (fdecl && i < fdecl->param_count)
@@ -374,6 +258,48 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             s->usage->rt_trap = true;
             res = s_make_type(s, TY_VOID, e->loc);
             break;
+        case EX_NAMEOF:
+            s->usage->headers |= STD_STDINT | STD_STDDEF;
+            s->usage->rt_str = true;
+            res = s_make_type(s, TY_STR, e->loc);
+            break;
+        case EX_TYPEINFO:
+            e->target_type = s_resolve_type(s, e->target_type);
+            std_mark_type(s->usage, e->target_type);
+            s->usage->rt_typeinfo = true;
+            s->usage->rt_str = true;
+            res = s_make_type(s, TY_NAMED, e->loc);
+            res->name = intern_cstr(s->intern, "nc_type_info");
+            break;
+        case EX_COMPTIME_SWITCH: {
+            AstType *scrut = s_resolve_type(s, e->target_type);
+            AstExpr *chosen = NULL;
+            AstExpr *def_ex = NULL;
+            for (size_t i = 0; i < e->arm_count; ++i) {
+                SwitchArm *arm = &e->arms[i];
+                if (arm->is_default) {
+                    def_ex = arm->body_expr;
+                    continue;
+                }
+                for (size_t j = 0; j < arm->pat_count; ++j) {
+                    AstType *pt = s_resolve_type(s, arm->pats[j].pat_type);
+                    if (s_type_eq(s, scrut, pt)) {
+                        chosen = arm->body_expr;
+                        break;
+                    }
+                }
+                if (chosen) break;
+            }
+            if (!chosen) chosen = def_ex;
+            if (!chosen) {
+                diag_error(s->diag, e->loc,
+                           "no matching arm in comptime switch");
+                break;
+            }
+            e->a = chosen;
+            res = s_check_expr(s, chosen, expected);
+            break;
+        }
         case EX_BINARY: {
             AstType *lt = s_check_expr(s, e->a, NULL);
             AstType *rt = s_check_expr(s, e->b, lt);

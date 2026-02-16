@@ -41,7 +41,7 @@ static bool is_type_qual_or_spec(TokenKind k)
         case TOK_KW_ATOMIC: case TOK_KW_COMPLEX:
         case TOK_KW_SIGNED: case TOK_KW_UNSIGNED:
         case TOK_KW_STRUCT: case TOK_KW_UNION: case TOK_KW_ENUM:
-        case TOK_KW_FN:
+        case TOK_KW_FN: case TOK_KW_TYPEOF:
             return true;
         default:
             return (int)prim_kind(k) >= 0;
@@ -135,6 +135,56 @@ AstType *p_parse_fn_type(Parser *p, SourceLoc loc)
     return fn;
 }
 
+bool p_try_parse_type_args(Parser *p, AstType ***out_args, size_t *out_count,
+                           bool require_lparen)
+{
+    if (!p_check(p, TOK_LT) || !p_is_type_start(p, 1u)) {
+        return false;
+    }
+    size_t save_pos = p->pos;
+    size_t save_err = p->diag->error_count;
+    p_advance(p); /* '<' */
+
+    AstType **args = NULL;
+    size_t count = 0u, cap = 0u;
+    for (;;) {
+        if (!p_is_type_start(p, 0u)) {
+            p->pos = save_pos;
+            p->diag->error_count = save_err;
+            return false;
+        }
+        AstType *t = p_parse_type(p);
+        if (p->diag->error_count != save_err) {
+            p->pos = save_pos;
+            p->diag->error_count = save_err;
+            return false;
+        }
+        if (count == cap) {
+            size_t nc = cap ? cap * 2u : 4u;
+            AstType **na = (AstType **)arena_alloc(
+                p->arena, nc * sizeof(AstType *));
+            if (count > 0u) memcpy(na, args, count * sizeof(AstType *));
+            args = na;
+            cap = nc;
+        }
+        args[count++] = t;
+        if (!p_match(p, TOK_COMMA)) break;
+    }
+    if (!p_match(p, TOK_GT)) {
+        p->pos = save_pos;
+        p->diag->error_count = save_err;
+        return false;
+    }
+    if (require_lparen && !p_check(p, TOK_LPAREN)) {
+        p->pos = save_pos;
+        p->diag->error_count = save_err;
+        return false;
+    }
+    *out_args = args;
+    *out_count = count;
+    return true;
+}
+
 static AstType *parse_base_type(Parser *p)
 {
     SourceLoc loc = p_cur(p)->loc;
@@ -178,6 +228,13 @@ static AstType *parse_base_type(Parser *p)
             p_advance(p);
             base = p_parse_fn_type(p, loc);
             break;
+        } else if (k == TOK_KW_TYPEOF && !base && !has_any_spec) {
+            p_advance(p);
+            p_expect(p, TOK_LPAREN, "'(' after typeof");
+            base = p_alloc_type(p, TY_TYPEOF, loc);
+            base->typeof_expr = p_parse_expr(p, 0);
+            p_expect(p, TOK_RPAREN, "')'");
+            break;
         } else if (!base && !has_any_spec && (int)prim_kind(k) >= 0) {
             base = p_alloc_type(p, prim_kind(k), loc);
             p_advance(p);
@@ -186,6 +243,8 @@ static AstType *parse_base_type(Parser *p)
                    p_is_type_name(p, p_cur(p)->text)) {
             base = p_alloc_type(p, TY_NAMED, loc);
             base->name = p_advance(p)->text;
+            p_try_parse_type_args(p, &base->type_args,
+                                  &base->type_arg_count, false);
             break;
         } else {
             break;

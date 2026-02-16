@@ -52,6 +52,12 @@ typedef struct Sema {
     int loop_depth;
     bool in_interp_call;
     bool saw_self_mut;
+    AstDecl **mono_structs;
+    size_t mono_struct_count;
+    size_t mono_struct_cap;
+    AstDecl **mono_funcs;
+    size_t mono_func_count;
+    size_t mono_func_cap;
 } Sema;
 
 bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
@@ -75,6 +81,20 @@ bool s_stmt_always_exits(const AstStmt *st);
 
 void s_check_stmt(Sema *s, AstStmt *st);
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
+AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
 void s_check_interp(Sema *s, AstExpr *e);
+
+/* Lazy generics & comptime helpers (sema_gen.c) */
+bool s_type_eq(Sema *s, const AstType *a, const AstType *b);
+AstType *s_resolve_type(Sema *s, AstType *ty);
+AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
+                              AstType *const *targs, size_t n);
+AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
+                          AstType *const *targs, size_t n, SourceLoc call_loc);
+bool s_infer_type_args(Sema *s, const AstDecl *recipe,
+                       AstExpr *const *args, size_t arg_count,
+                       AstType ***out_targs);
+const char *s_pretty_type_name(Sema *s, const AstType *ty);
+int s_typeinfo_kind(const AstType *ty);
 
 #endif

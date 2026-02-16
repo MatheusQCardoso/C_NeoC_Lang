@@ -56,6 +56,7 @@ void s_check_stmt(Sema *s, AstStmt *st)
             s_pop_scope(s);
             break;
         case ST_VAR:
+            if (st->var_type) st->var_type = s_resolve_type(s, st->var_type);
             std_mark_type(s->usage, st->var_type);
             if (st->var_type && st->var_type->kind == TY_SLICE) {
                 std_req_slice(s->usage, s->arena, st->var_type->base);

@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.7.0
+- Implemented Phase 2.1 unconstrained lazy generics, `comptime switch (T)`, `typeof`, `nameof`, and lean `typeinfo(T)`:
+  - `src/ast/ast.h`, `src/parser/{parser.h,parse_type.c,parse_decl.c,parse_expr.c,parse_expr_ext.c,parse_common.c}`: parsed generic structs/functions/methods (`<T>`), uniform call-site `<T>` type arguments, `comptime switch (T)`, `typeof(expr)`, `nameof(expr)`, and `typeinfo(T)` (split `parse_common.c` and `parse_expr_ext.c` to stay under 600 lines).
+  - `src/sema/{sema.h,sema.c,sema_stmt.c,sema_expr.c,sema_gen.c,sema_member.c}`: lazy monomorphizer deduplicating `(recipe, type_args)` into `static inline` C instantiations, call-site type inference, compile-time branch pruning for `comptime switch`, `typeof` resolution, and `nc_type_info` descriptor support (split `sema_member.c` to stay under 600 lines).
+  - `src/emit/{emit_rt.c,emit_type.c,emit_unit.c,emit_expr.c}`: lazy `nc_type_info` typedef, omission of uninstantiated generic recipes, and emission of concrete monomorphized structs/functions.
+  - Added `tests/m2/generics_comptime.nc` and verified unused generic recipes emit zero bytes into generated C.
+
 ## 0.6.0
 - Implemented Phase 1.6 `neoc test` streaming runner, directory discovery, `embed()`, `todo()`, and Milestone 1 golden suite:
   - `src/platform.h`, `src/platform.c`: added portable POSIX/Win32 recursive `plat_find_nc_tests` and `plat_file_list_free` (sorted lexicographically, matching `*_test.nc` or files containing `test "`).

@@ -49,7 +49,8 @@ typedef enum TypeKind {
     TY_SLICE,
     TY_ARRAY,
     TY_FN,
-    TY_RESULT
+    TY_RESULT,
+    TY_TYPEOF
 } TypeKind;
 
 struct AstType {
@@ -61,10 +62,13 @@ struct AstType {
     bool is_atomic;
     bool is_complex;
     const char *name;        /* TY_NAMED */
-    AstType *base;           /* PTR, SLICE, ARRAY, RESULT, FN ret */
+    AstType *base;           /* PTR, SLICE, ARRAY, RESULT, FN ret, TYPEOF */
     AstExpr *array_len;      /* TY_ARRAY (NULL for flexible []) */
+    AstExpr *typeof_expr;    /* TY_TYPEOF */
     AstType **params;        /* TY_FN */
     size_t param_count;
+    AstType **type_args;     /* TY_NAMED<T...> */
+    size_t type_arg_count;
 };
 
 typedef enum ExprKind {
@@ -97,7 +101,10 @@ typedef enum ExprKind {
     EX_EMBED,         /* embed("path") */
     EX_TODO,          /* todo() */
     EX_CATCH,         /* expr catch ... */
-    EX_SWITCH         /* expr switch */
+    EX_SWITCH,        /* expr switch */
+    EX_NAMEOF,        /* nameof(expr) */
+    EX_TYPEINFO,      /* typeinfo(T) */
+    EX_COMPTIME_SWITCH/* comptime switch (T) { ... } */
 } ExprKind;
 
 typedef struct InitItem {
@@ -123,6 +130,7 @@ typedef struct SwitchArmPat {
     AstExpr *hi;
     const char *bind_name;
     AstType *bind_type;
+    AstType *pat_type;    /* comptime switch (T) arm type */
     AstExpr *guard;
 } SwitchArmPat;
 
@@ -163,6 +171,8 @@ struct AstExpr {
     AstExpr *c;           /* else / hi */
     AstExpr **args;
     size_t arg_count;
+    AstType **type_args;  /* EX_CALL explicit <T...> */
+    size_t type_arg_count;
     InitItem *inits;
     size_t init_count;
     InterpPart *parts;
@@ -290,6 +300,9 @@ struct AstDecl {
     bool is_uninit;
     bool is_method_const;    /* bodyless prototype or inferred by sema */
     bool is_c_varargs;
+    bool is_comptime;
+    const char **type_params;
+    size_t type_param_count;
     AstExpr *align_expr;
     AstType *ty;             /* DK_TYPEDEF, DK_VAR, DK_ENUM base, DK_FUNC ret */
     Field *fields;

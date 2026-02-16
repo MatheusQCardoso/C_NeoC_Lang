@@ -40,8 +40,10 @@ $CC $CFLAGS \
     src/diag.c \
     src/lexer/lex_core.c \
     src/lexer/lex_lit.c \
+    src/parser/parse_common.c \
     src/parser/parse_type.c \
     src/parser/parse_expr.c \
+    src/parser/parse_expr_ext.c \
     src/parser/parse_stmt.c \
     src/parser/parse_decl.c \
     -o build/test_parser
@@ -57,8 +59,10 @@ $CC $CFLAGS \
     src/diag.c \
     src/lexer/lex_core.c \
     src/lexer/lex_lit.c \
+    src/parser/parse_common.c \
     src/parser/parse_type.c \
     src/parser/parse_expr.c \
+    src/parser/parse_expr_ext.c \
     src/parser/parse_stmt.c \
     src/parser/parse_decl.c \
     src/std_map/std_map.c \
@@ -66,13 +70,15 @@ $CC $CFLAGS \
     src/sema/sema.c \
     src/sema/sema_stmt.c \
     src/sema/sema_expr.c \
+    src/sema/sema_gen.c \
+    src/sema/sema_member.c \
     -o build/test_sema
 
 ./build/test_sema
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.6\.0$"
+./build/neoc --version | grep -q "^neoc 0\.7\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -188,6 +194,14 @@ if ./build/neoc build tests/tmp/bad_diag.nc -o tests/tmp/bad_diag 2> tests/tmp/d
 fi
 grep -q "error:" tests/tmp/diag.err
 grep -q "hint:" tests/tmp/diag.err
+
+# Phase 2.1: lazy generics, comptime switch, typeof, nameof, typeinfo
+./build/neoc tests/m2/generics_comptime.nc | grep -q "^generics_comptime: OK$"
+./build/neoc gen tests/m2/generics_comptime.nc -o tests/tmp/gc.c
+if grep -q "unused_generic" tests/tmp/gc.c; then
+    echo "FAIL: unused generic recipe was emitted" >&2
+    exit 1
+fi
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

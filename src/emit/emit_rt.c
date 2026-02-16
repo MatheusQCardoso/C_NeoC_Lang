@@ -193,6 +193,16 @@ void em_runtime(Emitter *e)
             "}\n\n");
     }
 
+    if (u->rt_typeinfo) {
+        sb_append(o,
+            "typedef struct {\n"
+            "    nc_str name;\n"
+            "    size_t size;\n"
+            "    size_t align;\n"
+            "    int32_t kind;\n"
+            "} nc_type_info;\n\n");
+    }
+
     if (u->rt_wstr) {
         sb_append(o,
             "typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;\n"

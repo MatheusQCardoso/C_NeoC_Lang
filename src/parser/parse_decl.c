@@ -3,124 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *BUILTIN_C_TYPES[] = {
-    "size_t", "ptrdiff_t", "time_t", "FILE", "wchar_t", "sig_atomic_t",
-    "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t", "int64_t",
-    "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t", "uintptr_t"
-};
-
-const Token *p_peek(const Parser *p, size_t ahead)
-{
-    size_t idx = p->pos + ahead;
-    if (idx >= p->count) {
-        return &p->toks[p->count - 1u];
-    }
-    return &p->toks[idx];
-}
-
-const Token *p_cur(const Parser *p) { return p_peek(p, 0u); }
-
-const Token *p_advance(Parser *p)
-{
-    const Token *t = p_cur(p);
-    if (p->pos + 1u < p->count) {
-        p->pos++;
-    }
-    return t;
-}
-
-bool p_check(const Parser *p, TokenKind k) { return p_cur(p)->kind == k; }
-
-bool p_match(Parser *p, TokenKind k)
-{
-    if (p_check(p, k)) {
-        p_advance(p);
-        return true;
-    }
-    return false;
-}
-
-const Token *p_expect(Parser *p, TokenKind k, const char *what)
-{
-    if (p_check(p, k)) {
-        return p_advance(p);
-    }
-    diag_error(p->diag, p_cur(p)->loc, "expected %s", what);
-    return p_cur(p);
-}
-
-void p_skip_nl(Parser *p)
-{
-    while (p_check(p, TOK_NEWLINE)) {
-        p_advance(p);
-    }
-}
-
-bool p_at_term(const Parser *p)
-{
-    TokenKind k = p_cur(p)->kind;
-    return k == TOK_NEWLINE || k == TOK_SEMI || k == TOK_RBRACE ||
-           k == TOK_EOF;
-}
-
-void p_expect_term(Parser *p)
-{
-    if (p_match(p, TOK_SEMI) || p_match(p, TOK_NEWLINE)) {
-        return;
-    }
-    if (p_check(p, TOK_RBRACE) || p_check(p, TOK_EOF)) {
-        return;
-    }
-    diag_error(p->diag, p_cur(p)->loc, "expected ';' or newline");
-}
-
-AstDecl *p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc)
-{
-    AstDecl *d = (AstDecl *)arena_alloc_zero(p->arena, sizeof(AstDecl));
-    d->kind = kind;
-    d->loc = loc;
-    d->file_id = p->file_id;
-    return d;
-}
-
-void p_prescan_types(Parser *p)
-{
-    size_t n = sizeof(BUILTIN_C_TYPES) / sizeof(BUILTIN_C_TYPES[0]);
-    for (size_t i = 0; i < n; ++i) {
-        p_register_type(p, intern_cstr(p->intern, BUILTIN_C_TYPES[i]));
-    }
-    for (size_t i = 0; i + 1u < p->count; ++i) {
-        TokenKind k = p->toks[i].kind;
-        if ((k == TOK_KW_STRUCT || k == TOK_KW_UNION ||
-             k == TOK_KW_ENUM || k == TOK_KW_ERROR) &&
-            p->toks[i + 1u].kind == TOK_IDENT) {
-            p_register_type(p, p->toks[i + 1u].text);
-        } else if (k == TOK_KW_TYPEDEF) {
-            size_t j = i + 1u;
-            const char *last = NULL;
-            while (j < p->count && p->toks[j].kind != TOK_SEMI &&
-                   p->toks[j].kind != TOK_NEWLINE &&
-                   p->toks[j].kind != TOK_EOF) {
-                if (p->toks[j].kind == TOK_IDENT) {
-                    last = p->toks[j].text;
-                }
-                if (p->toks[j].kind == TOK_LBRACE) {
-                    int dep = 1;
-                    j++;
-                    while (j < p->count && dep > 0) {
-                        if (p->toks[j].kind == TOK_LBRACE) dep++;
-                        else if (p->toks[j].kind == TOK_RBRACE) dep--;
-                        j++;
-                    }
-                    continue;
-                }
-                j++;
-            }
-            if (last) p_register_type(p, last);
-        }
-    }
-}
-
 static AstDecl *parse_include(Parser *p, SourceLoc loc)
 {
     AstDecl *d = p_alloc_decl(p, DK_INCLUDE, loc);
@@ -155,6 +37,73 @@ static AstDecl *parse_include(Parser *p, SourceLoc loc)
     return d;
 }
 
+static const char **parse_type_param_list(Parser *p, size_t *out_count)
+{
+    *out_count = 0u;
+    if (!p_match(p, TOK_LT)) return NULL;
+    const char **tps = NULL;
+    size_t tc = 0u, tcap = 0u;
+    if (!p_check(p, TOK_GT)) {
+        for (;;) {
+            const char *nm = p_expect(p, TOK_IDENT, "type parameter")->text;
+            if (tc == tcap) {
+                size_t nc = tcap ? tcap * 2u : 4u;
+                const char **nt = (const char **)arena_alloc(
+                    p->arena, nc * sizeof(const char *));
+                if (tc > 0u) memcpy(nt, tps, tc * sizeof(const char *));
+                tps = nt;
+                tcap = nc;
+            }
+            tps[tc++] = nm;
+            if (!p_match(p, TOK_COMMA)) break;
+        }
+    }
+    p_expect(p, TOK_GT, "'>'");
+    *out_count = tc;
+    return tps;
+}
+
+static size_t push_temp_type_params(Parser *p, size_t start_off)
+{
+    size_t saved = p->type_names.count;
+    size_t i = start_off;
+    while (i < p->count) {
+        TokenKind k = p->toks[i].kind;
+        if (k == TOK_LBRACE || k == TOK_SEMI || k == TOK_NEWLINE ||
+            k == TOK_FATARROW || k == TOK_EQ || k == TOK_EOF) {
+            break;
+        }
+        if (k == TOK_LT && i + 2u < p->count &&
+            p->toks[i + 1u].kind == TOK_IDENT) {
+            size_t j = i + 1u;
+            bool ok = true;
+            while (j < p->count) {
+                if (p->toks[j].kind != TOK_IDENT) { ok = false; break; }
+                j++;
+                if (j < p->count && p->toks[j].kind == TOK_COMMA) {
+                    j++;
+                    continue;
+                }
+                break;
+            }
+            if (ok && j + 1u < p->count && p->toks[j].kind == TOK_GT &&
+                (p->toks[j + 1u].kind == TOK_LPAREN ||
+                 p->toks[j + 1u].kind == TOK_DOT)) {
+                size_t m = i + 1u;
+                while (m < j) {
+                    if (p->toks[m].kind == TOK_IDENT) {
+                        p_register_type(p, p->toks[m].text);
+                    }
+                    m++;
+                }
+                break;
+            }
+        }
+        i++;
+    }
+    return saved;
+}
+
 static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
                                       bool is_union, bool is_packed,
                                       AstExpr *align_expr)
@@ -166,9 +115,16 @@ static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
     d->name = nm->text;
     p_register_type(p, d->name);
 
+    size_t saved_tn = p->type_names.count;
+    d->type_params = parse_type_param_list(p, &d->type_param_count);
+    for (size_t i = 0; i < d->type_param_count; ++i) {
+        p_register_type(p, d->type_params[i]);
+    }
+
     p_skip_nl(p);
     if (!p_check(p, TOK_LBRACE)) {
         d->is_opaque = true;
+        p->type_names.count = saved_tn;
         p_match(p, TOK_SEMI);
         return d;
     }
@@ -202,6 +158,7 @@ static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
         fields[fc++] = f;
     }
     p_expect(p, TOK_RBRACE, "'}'");
+    p->type_names.count = saved_tn;
     p_match(p, TOK_SEMI);
     d->fields = fields;
     d->field_count = fc;
@@ -380,13 +337,14 @@ AstDecl *p_parse_decl(Parser *p)
     }
 
     bool is_static = false, is_extern = false, is_inline = false;
-    bool is_packed = false;
+    bool is_packed = false, is_comptime = false;
     AstExpr *align_expr = NULL;
     for (;;) {
         if (p_match(p, TOK_KW_STATIC)) is_static = true;
         else if (p_match(p, TOK_KW_EXTERN)) is_extern = true;
         else if (p_match(p, TOK_KW_INLINE)) is_inline = true;
         else if (p_match(p, TOK_KW_PACKED)) is_packed = true;
+        else if (p_match(p, TOK_KW_COMPTIME)) is_comptime = true;
         else if (p_match(p, TOK_KW_ALIGNAS) || p_match(p, TOK_KW_ALIGNAS_C)) {
             p_expect(p, TOK_LPAREN, "'('");
             align_expr = p_parse_expr(p, 0);
@@ -416,13 +374,22 @@ AstDecl *p_parse_decl(Parser *p)
         return parse_typedef(p, loc);
     }
 
+    size_t saved_tn = push_temp_type_params(p, p->pos);
     AstType *ty = p_parse_type(p);
     const char *first = p_expect(p, TOK_IDENT, "declaration name")->text;
     const char *owner = NULL;
     const char *name = first;
+    const char **tparams = NULL;
+    size_t tpcount = 0u;
+    if (p_check(p, TOK_LT)) {
+        tparams = parse_type_param_list(p, &tpcount);
+    }
     if (p_match(p, TOK_DOT)) {
         owner = first;
         name = p_expect(p, TOK_IDENT, "method name")->text;
+        if (!tparams && p_check(p, TOK_LT)) {
+            tparams = parse_type_param_list(p, &tpcount);
+        }
     }
 
     if (p_check(p, TOK_LPAREN)) {
@@ -433,6 +400,9 @@ AstDecl *p_parse_decl(Parser *p)
         d->is_static = is_static;
         d->is_extern = is_extern;
         d->is_inline = is_inline;
+        d->is_comptime = is_comptime;
+        d->type_params = tparams;
+        d->type_param_count = tpcount;
         d->params = parse_params(p, &d->param_count, &d->is_c_varargs);
         if (owner && p_match(p, TOK_KW_CONST)) {
             d->is_method_const = true;
@@ -452,8 +422,10 @@ AstDecl *p_parse_decl(Parser *p)
         } else {
             p_expect_term(p);
         }
+        p->type_names.count = saved_tn;
         return d;
     }
+    p->type_names.count = saved_tn;
 
     AstDecl *d = p_alloc_decl(p, DK_VAR, loc);
     d->name = name;

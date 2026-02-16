@@ -418,7 +418,44 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             }
             break;
         case EX_CALL:
-            emit_call_expr(e, sb, ex);
+            if (ex->resolved_fn) {
+                sb_append(sb, ex->resolved_fn);
+                sb_append_c(sb, '(');
+                for (size_t i = 0; i < ex->arg_count; ++i) {
+                    if (i > 0u) sb_append(sb, ", ");
+                    em_expr(e, sb, ex->args[i], NULL);
+                }
+                sb_append_c(sb, ')');
+            } else {
+                emit_call_expr(e, sb, ex);
+            }
+            break;
+        case EX_NAMEOF: {
+            const char *nm = (ex->a && ex->a->text) ? ex->a->text : "";
+            size_t nlen = strlen(nm);
+            if (expected && expected->kind == TY_PTR && expected->base &&
+                expected->base->kind == TY_CHAR) {
+                em_c_str_lit(sb, nm, nlen, false);
+            } else {
+                sb_append(sb, "(nc_str){ (const uint8_t *)");
+                em_c_str_lit(sb, nm, nlen, false);
+                sb_printf(sb, ", %zu }", nlen);
+            }
+            break;
+        }
+        case EX_TYPEINFO: {
+            const char *pn = s_pretty_type_name(e->sema, ex->target_type);
+            sb_printf(sb,
+                      "(nc_type_info){ { (const uint8_t *)\"%s\", %zu }, "
+                      "sizeof(", pn, strlen(pn));
+            em_type_plain(e, sb, ex->target_type);
+            sb_append(sb, "), _Alignof(");
+            em_type_plain(e, sb, ex->target_type);
+            sb_printf(sb, "), %d }", s_typeinfo_kind(ex->target_type));
+            break;
+        }
+        case EX_COMPTIME_SWITCH:
+            em_expr(e, sb, ex->a, expected);
             break;
         case EX_INDEX:
             if (ex->a->ty && (ex->a->ty->kind == TY_SLICE ||

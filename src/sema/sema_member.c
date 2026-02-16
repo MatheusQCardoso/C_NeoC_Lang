@@ -1,0 +1,162 @@
+#include "sema/sema.h"
+
+#include <string.h>
+
+AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
+{
+    /* Check Type.variant / Type.method (static ref, enum, error) */
+    if (e->a && e->a->kind == EX_IDENT && e->a->text) {
+        Symbol *ts = s_lookup_type(s, e->a->text);
+        Symbol *ls = s_lookup(s, e->a->text);
+        if (ts && (!ls || ls->kind == SYM_TYPE || ls->kind == SYM_ENUM ||
+                   ls->kind == SYM_ERROR)) {
+            if (e->is_arrow) {
+                diag_error(s->diag, e->loc,
+                           "cannot use '->' on type name '%s'", e->a->text);
+            }
+            if (ts->kind == SYM_ENUM || ts->kind == SYM_ERROR) {
+                e->is_static_ref = true;
+                if (ts->kind == SYM_ERROR) {
+                    s->usage->rt_error = true;
+                    return s_make_type(s, TY_ERROR, e->loc);
+                }
+                AstType *et = s_make_type(s, TY_NAMED, e->loc);
+                et->name = ts->name;
+                return et;
+            }
+            Symbol *m = s_lookup_method(s, ts->name, e->text);
+            if (m) {
+                if (is_callee) {
+                    diag_error_hint(s->diag, e->loc,
+                                    "use a plain free function instead",
+                                    "static Type.method() is disallowed");
+                }
+                e->is_static_ref = true;
+                e->resolved_fn = m->c_name;
+                return m->ty;
+            }
+        }
+    }
+
+    AstType *bt = s_check_expr(s, e->a, NULL);
+    if (!bt) return NULL;
+    AstType *ub = s_unwrap_typedef(s, bt);
+
+    bool is_implicit_self = (s->cur_fn && s->cur_fn->owner_type &&
+                             e->a && e->a->kind == EX_IDENT && e->a->text &&
+                             strcmp(e->a->text, "self") == 0);
+    if (e->is_arrow && ub->kind != TY_PTR) {
+        diag_error_hint(s->diag, e->loc, "use '.' on non-pointer values",
+                        "cannot use '->' on non-pointer expression");
+        return NULL;
+    }
+    if (!e->is_arrow && ub->kind == TY_PTR && !is_implicit_self) {
+        diag_error_hint(s->diag, e->loc, "use '->' on pointers",
+                        "cannot use '.' on pointer expression");
+        return NULL;
+    }
+
+    AstType *target = (ub->kind == TY_PTR) ? s_unwrap_typedef(s, ub->base) : ub;
+    if (target && target->kind == TY_STR && e->text &&
+        strcmp(e->text, "len") == 0) {
+        return s_make_type(s, TY_USIZE, e->loc);
+    }
+    if (target && target->kind == TY_WSTR) {
+        if (strcmp(e->text, "len") == 0) {
+            return s_make_type(s, TY_USIZE, e->loc);
+        }
+        if (strcmp(e->text, "ptr") == 0) {
+            AstType *wp = s_make_type(s, TY_PTR, e->loc);
+            wp->base = s_make_type(s, TY_WCHAR, e->loc);
+            wp->base->is_const = true;
+            return wp;
+        }
+        if (strcmp(e->text, "starts_with") == 0) {
+            s->usage->rt_wstr = true;
+            return s_make_type(s, TY_BOOL, e->loc);
+        }
+        if (strcmp(e->text, "to_utf8") == 0) {
+            s->usage->rt_utf8 = true;
+            AstType *rt = s_make_type(s, TY_RESULT, e->loc);
+            rt->base = s_make_type(s, TY_STR, e->loc);
+            std_req_result(s->usage, s->arena, rt->base);
+            return rt;
+        }
+    }
+    if (target && target->kind == TY_STR) {
+        if (strcmp(e->text, "ptr") == 0) {
+            AstType *bp = s_make_type(s, TY_PTR, e->loc);
+            bp->base = s_make_type(s, TY_U8, e->loc);
+            bp->base->is_const = true;
+            return bp;
+        }
+        if (strcmp(e->text, "to_wstr") == 0) {
+            s->usage->rt_utf8 = true;
+            AstType *rt = s_make_type(s, TY_RESULT, e->loc);
+            rt->base = s_make_type(s, TY_WSTR, e->loc);
+            std_req_result(s->usage, s->arena, rt->base);
+            return rt;
+        }
+    }
+    if (target && target->kind == TY_WCHAR) {
+        if (strcmp(e->text, "is_alpha") == 0) {
+            s->usage->headers |= STD_WCTYPE;
+            return s_make_type(s, TY_BOOL, e->loc);
+        }
+        if (strcmp(e->text, "to_upper") == 0) {
+            s->usage->headers |= STD_WCTYPE;
+            return s_make_type(s, TY_WCHAR, e->loc);
+        }
+    }
+    if (target && (target->kind == TY_SLICE || target->kind == TY_ARRAY)) {
+        if (strcmp(e->text, "len") == 0) {
+            return s_make_type(s, TY_USIZE, e->loc);
+        }
+        if (strcmp(e->text, "ptr") == 0) {
+            AstType *pp = s_make_type(s, TY_PTR, e->loc);
+            pp->base = target->base;
+            return pp;
+        }
+        if (strcmp(e->text, "sort") == 0 || strcmp(e->text, "sort_by") == 0) {
+            s->usage->rt_sort = true;
+            s->usage->headers |= STD_STDLIB;
+            return s_make_type(s, TY_VOID, e->loc);
+        }
+    }
+    if (target && target->kind == TY_ERROR && strcmp(e->text, "name") == 0) {
+        AstType *cp = s_make_type(s, TY_PTR, e->loc);
+        cp->base = s_make_type(s, TY_CHAR, e->loc);
+        cp->base->is_const = true;
+        return cp;
+    }
+    if (target && target->kind == TY_NAMED && target->name &&
+        strcmp(target->name, "nc_type_info") == 0) {
+        if (strcmp(e->text, "name") == 0) {
+            return s_make_type(s, TY_STR, e->loc);
+        }
+        if (strcmp(e->text, "size") == 0 || strcmp(e->text, "align") == 0) {
+            return s_make_type(s, TY_USIZE, e->loc);
+        }
+        if (strcmp(e->text, "kind") == 0) {
+            return s_make_type(s, TY_I32, e->loc);
+        }
+    }
+
+    if (target && target->kind == TY_NAMED) {
+        Symbol *m = s_lookup_method(s, target->name, e->text);
+        if (m) {
+            e->is_method_call = true;
+            e->resolved_fn = m->c_name;
+            return m->ty;
+        }
+        AstDecl *sd = s_resolve_type_decl(s, target);
+        if (sd && (sd->kind == DK_STRUCT || sd->kind == DK_UNION)) {
+            for (size_t i = 0; i < sd->field_count; ++i) {
+                if (strcmp(sd->fields[i].name, e->text) == 0) {
+                    return sd->fields[i].ty;
+                }
+            }
+        }
+    }
+    return NULL;
+}

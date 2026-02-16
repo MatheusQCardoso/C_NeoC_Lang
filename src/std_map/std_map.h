@@ -64,6 +64,7 @@ typedef struct StdUsage {
     bool rt_packed;
     bool rt_empty_err;
     bool rt_oom_err;
+    bool rt_typeinfo;
     bool has_str_args_main;
     ExtInclude *ext_includes;
     size_t ext_count;

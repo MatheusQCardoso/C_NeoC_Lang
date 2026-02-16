@@ -77,62 +77,6 @@ AstExpr *p_parse_compound_lit(Parser *p, AstType *ty, SourceLoc loc)
     return e;
 }
 
-static AstExpr *parse_interp(Parser *p, bool is_wide)
-{
-    const Token *start = p_advance(p);
-    AstExpr *e = p_alloc_expr(p, EX_INTERP, start->loc);
-    e->is_wide = is_wide;
-
-    InterpPart *parts = NULL;
-    size_t count = 0u, cap = 0u;
-    TokenKind mid_k = is_wide ? TOK_WINTERP_MID : TOK_INTERP_MID;
-    TokenKind end_k = is_wide ? TOK_WINTERP_END : TOK_INTERP_END;
-
-    const char *cur_txt = start->text;
-    size_t cur_len = start->len;
-    for (;;) {
-        AstExpr *sub = p_parse_expr(p, 0);
-        if (count == cap) {
-            size_t nc = cap ? cap * 2u : 4u;
-            InterpPart *np = (InterpPart *)arena_alloc(
-                p->arena, nc * sizeof(InterpPart));
-            if (count > 0u) {
-                memcpy(np, parts, count * sizeof(InterpPart));
-            }
-            parts = np;
-            cap = nc;
-        }
-        parts[count].text = cur_txt;
-        parts[count].text_len = cur_len;
-        parts[count].expr = sub;
-        count++;
-
-        if (p_check(p, mid_k)) {
-            const Token *m = p_advance(p);
-            cur_txt = m->text;
-            cur_len = m->len;
-            continue;
-        }
-        const Token *end = p_expect(p, end_k, "closing quote in interpolation");
-        if (count == cap) {
-            size_t nc = cap ? cap * 2u : 4u;
-            InterpPart *np = (InterpPart *)arena_alloc(
-                p->arena, nc * sizeof(InterpPart));
-            memcpy(np, parts, count * sizeof(InterpPart));
-            parts = np;
-            cap = nc;
-        }
-        parts[count].text = end->text;
-        parts[count].text_len = end->len;
-        parts[count].expr = NULL;
-        count++;
-        break;
-    }
-
-    e->parts = parts;
-    e->part_count = count;
-    return e;
-}
 
 AstExpr *p_parse_switch_expr(Parser *p, SourceLoc loc)
 {
@@ -195,9 +139,9 @@ static AstExpr *parse_primary(Parser *p)
             return e;
         }
         case TOK_INTERP_START:
-            return parse_interp(p, false);
+            return p_parse_interp(p, false);
         case TOK_WINTERP_START:
-            return parse_interp(p, true);
+            return p_parse_interp(p, true);
         case TOK_DOT:
             p_advance(p);
             {
@@ -216,6 +160,25 @@ static AstExpr *parse_primary(Parser *p)
             p_expect(p, TOK_RPAREN, "')'");
             return p_alloc_expr(p, EX_TODO, loc);
         }
+        case TOK_KW_NAMEOF: {
+            p_advance(p);
+            p_expect(p, TOK_LPAREN, "'(' after nameof");
+            AstExpr *e = p_alloc_expr(p, EX_NAMEOF, loc);
+            e->a = p_parse_expr(p, 0);
+            p_expect(p, TOK_RPAREN, "')'");
+            return e;
+        }
+        case TOK_KW_TYPEINFO: {
+            p_advance(p);
+            p_expect(p, TOK_LPAREN, "'(' after typeinfo");
+            AstExpr *e = p_alloc_expr(p, EX_TYPEINFO, loc);
+            e->target_type = p_parse_type(p);
+            p_expect(p, TOK_RPAREN, "')'");
+            return e;
+        }
+        case TOK_KW_COMPTIME:
+            p_advance(p);
+            return p_parse_comptime_switch(p, loc);
         case TOK_KW_EMBED: {
             p_advance(p);
             p_expect(p, TOK_LPAREN, "'(' after embed");
@@ -392,6 +355,29 @@ static AstExpr *parse_postfix(Parser *p, AstExpr *lhs)
             }
             p_expect(p, TOK_RPAREN, "')'");
             lhs = call;
+        } else if (t->kind == TOK_LT &&
+                   (lhs->kind == EX_IDENT || lhs->kind == EX_MEMBER)) {
+            AstType **targs = NULL;
+            size_t tcount = 0u;
+            if (p_try_parse_type_args(p, &targs, &tcount, true)) {
+                SourceLoc cloc = p_advance(p)->loc;
+                AstExpr *call = p_alloc_expr(p, EX_CALL, cloc);
+                call->a = lhs;
+                call->type_args = targs;
+                call->type_arg_count = tcount;
+                size_t cap = 0u;
+                if (!p_check(p, TOK_RPAREN)) {
+                    for (;;) {
+                        AstExpr *arg = p_parse_assign_expr(p);
+                        push_expr(p, &call->args, &call->arg_count, &cap, arg);
+                        if (!p_match(p, TOK_COMMA)) break;
+                    }
+                }
+                p_expect(p, TOK_RPAREN, "')'");
+                lhs = call;
+            } else {
+                break;
+            }
         } else if (t->kind == TOK_LBRACKET) {
             p_advance(p);
             AstExpr *lo = p_parse_expr(p, 0);

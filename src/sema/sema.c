@@ -189,8 +189,10 @@ static void register_globals(Sema *s)
             if (d->kind == DK_STRUCT || d->kind == DK_UNION) {
                 if (d->is_packed) s->usage->rt_packed = true;
                 s_add_sym(s, s->global, SYM_TYPE, d->name, NULL, d);
-                for (size_t k = 0; k < d->field_count; ++k) {
-                    std_mark_type(s->usage, d->fields[k].ty);
+                if (d->type_param_count == 0u) {
+                    for (size_t k = 0; k < d->field_count; ++k) {
+                        std_mark_type(s->usage, d->fields[k].ty);
+                    }
                 }
             } else if (d->kind == DK_ENUM) {
                 s_add_sym(s, s->global, SYM_ENUM, d->name, d->ty, d);
@@ -218,6 +220,13 @@ static void register_globals(Sema *s)
                     std_req_slice(s->usage, s->arena, d->ty->base);
                 }
             } else if (d->kind == DK_FUNC) {
+                if (d->type_param_count > 0u) {
+                    d->c_name = mangle_c_name(s, d);
+                    s_add_sym(s, s->global,
+                              d->owner_type ? SYM_METHOD : SYM_FUNC,
+                              d->name, d->ty, d);
+                    continue;
+                }
                 if (is_main_str_args(d)) {
                     s->usage->has_str_args_main = true;
                     s->usage->headers |= STD_STRING;
@@ -265,8 +274,10 @@ bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
         for (size_t di = 0; di < af->decl_count; ++di) {
             AstDecl *d = af->decls[di];
             if (d->kind == DK_VAR && d->init_expr) {
+                if (d->ty) d->ty = s_resolve_type(s, d->ty);
                 s_check_expr(s, d->init_expr, d->ty);
-            } else if (d->kind == DK_FUNC && d->body) {
+            } else if (d->kind == DK_FUNC && d->body &&
+                       d->type_param_count == 0u) {
                 s->cur_fn = d;
                 s->saw_self_mut = false;
                 s_push_scope(s);

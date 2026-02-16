@@ -56,11 +56,15 @@ AstDecl *p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc);
 AstType *p_parse_type(Parser *p);
 AstType *p_parse_type_suffixes(Parser *p, AstType *base, const char **out_name);
 AstType *p_parse_fn_type(Parser *p, SourceLoc loc);
+bool p_try_parse_type_args(Parser *p, AstType ***out_args, size_t *out_count,
+                           bool require_lparen);
 
 AstExpr *p_parse_expr(Parser *p, int min_prec);
 AstExpr *p_parse_assign_expr(Parser *p);
 AstExpr *p_parse_compound_lit(Parser *p, AstType *ty, SourceLoc loc);
 AstExpr *p_parse_switch_expr(Parser *p, SourceLoc loc);
+AstExpr *p_parse_interp(Parser *p, bool is_wide);
+AstExpr *p_parse_comptime_switch(Parser *p, SourceLoc loc);
 
 AstStmt *p_parse_stmt(Parser *p);
 AstStmt *p_parse_block(Parser *p);
