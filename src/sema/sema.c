@@ -194,6 +194,13 @@ static void register_globals(Sema *s)
                         std_mark_type(s->usage, d->fields[k].ty);
                     }
                 }
+            } else if (d->kind == DK_TAGGED_UNION) {
+                s_add_sym(s, s->global, SYM_TYPE, d->name, NULL, d);
+                for (size_t k = 0; k < d->item_count; ++k) {
+                    if (d->items[k].payload_ty) {
+                        std_mark_type(s->usage, d->items[k].payload_ty);
+                    }
+                }
             } else if (d->kind == DK_ENUM) {
                 s_add_sym(s, s->global, SYM_ENUM, d->name, d->ty, d);
                 if (d->ty) std_mark_type(s->usage, d->ty);
@@ -219,6 +226,10 @@ static void register_globals(Sema *s)
                 if (d->ty && d->ty->kind == TY_SLICE) {
                     std_req_slice(s->usage, s->arena, d->ty->base);
                 }
+                if (d->ty && d->ty->kind == TY_MAP) {
+                    std_req_map(s->usage, s->arena, d->ty->base,
+                                d->ty->val_ty);
+                }
             } else if (d->kind == DK_FUNC) {
                 if (d->type_param_count > 0u) {
                     d->c_name = mangle_c_name(s, d);
@@ -242,6 +253,13 @@ static void register_globals(Sema *s)
                     std_req_result(s->usage, s->arena, d->ty->base);
                 }
                 for (size_t k = 0; k < d->param_count; ++k) {
+                    if (d->params[k].is_variadic && d->params[k].ty &&
+                        d->params[k].ty->kind != TY_SLICE) {
+                        AstType *sl = s_make_type(s, TY_SLICE,
+                                                  d->params[k].loc);
+                        sl->base = d->params[k].ty;
+                        d->params[k].ty = sl;
+                    }
                     AstType *pt = d->params[k].ty;
                     std_mark_type(s->usage, pt);
                     if (pt && pt->kind == TY_SLICE) {

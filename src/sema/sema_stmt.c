@@ -64,8 +64,21 @@ void s_check_stmt(Sema *s, AstStmt *st)
             if (st->var_type && st->var_type->kind == TY_RESULT) {
                 std_req_result(s->usage, s->arena, st->var_type->base);
             }
+            if (st->var_type && st->var_type->kind == TY_MAP) {
+                std_req_map(s->usage, s->arena, st->var_type->base,
+                            st->var_type->val_ty);
+                if (!st->var_type->is_const && !st->is_const) {
+                    st->is_map_local = true;
+                }
+            }
             if (st->init_expr) {
                 AstType *rt = s_check_expr(s, st->init_expr, st->var_type);
+                if (st->var_type && st->var_type->kind == TY_MAP && rt &&
+                    rt->kind == TY_MAP && st->init_expr->kind != EX_MAP_LIT &&
+                    st->init_expr->kind != EX_COMPOUND &&
+                    st->init_expr->kind != EX_CALL) {
+                    st->is_map_clone = true;
+                }
                 if (rt && rt->kind == TY_RESULT &&
                     (!st->var_type || st->var_type->kind != TY_RESULT)) {
                     s->usage->rt_trap = true;
@@ -186,6 +199,7 @@ void s_check_stmt(Sema *s, AstStmt *st)
             AstType *st_ty = s_check_expr(s, st->expr, NULL);
             for (size_t i = 0; i < st->arm_count; ++i) {
                 SwitchArm *arm = &st->arms[i];
+                s_push_scope(s);
                 for (size_t j = 0; j < arm->pat_count; ++j) {
                     if (arm->pats[j].lo) {
                         s_check_expr(s, arm->pats[j].lo, st_ty);
@@ -193,10 +207,16 @@ void s_check_stmt(Sema *s, AstStmt *st)
                     if (arm->pats[j].hi) {
                         s_check_expr(s, arm->pats[j].hi, st_ty);
                     }
+                    if (arm->pats[j].bind_name) {
+                        s_add_sym(s, s->scope, SYM_VAR,
+                                  arm->pats[j].bind_name,
+                                  arm->pats[j].bind_type, NULL);
+                    }
                 }
                 if (arm->guard) s_check_expr(s, arm->guard, NULL);
                 if (arm->body_stmt) s_check_stmt(s, arm->body_stmt);
                 if (arm->body_expr) s_check_expr(s, arm->body_expr, NULL);
+                s_pop_scope(s);
             }
             break;
         }

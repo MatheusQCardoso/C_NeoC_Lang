@@ -95,6 +95,19 @@ static void emit_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
         em_interp_call(e, sb, ex);
         return;
     }
+    if (ex->tagged_ctor) {
+        sb_append(sb, ex->tagged_ctor);
+        sb_append_c(sb, '(');
+        for (size_t i = 0; i < ex->arg_count; ++i) {
+            if (i > 0u) sb_append(sb, ", ");
+            em_expr(e, sb, ex->args[i], NULL);
+        }
+        sb_append_c(sb, ')');
+        return;
+    }
+    if (em_map_call(e, sb, ex)) {
+        return;
+    }
     if (em_sort_call(e, sb, ex)) {
         return;
     }
@@ -161,6 +174,31 @@ static void emit_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (ex->a && ex->a->kind == EX_IDENT) {
         Symbol *fs = s_lookup(e->sema, ex->a->text);
         if (fs && fs->kind == SYM_FUNC) fdecl = fs->decl;
+    }
+    if (ex->has_variadic_pack) {
+        for (size_t i = 0; i < ex->variadic_start; ++i) {
+            if (i > 0u) sb_append(sb, ", ");
+            AstType *ep = (fdecl && i < fdecl->param_count)
+                              ? fdecl->params[i].ty : NULL;
+            em_arg_maybe_slice(e, sb, ex->args[i], ep);
+        }
+        if (ex->variadic_start > 0u) sb_append(sb, ", ");
+        size_t vc = ex->arg_count - ex->variadic_start;
+        const char *sl = em_slice_name(e, ex->variadic_elem);
+        if (vc == 0u) {
+            sb_printf(sb, "(%s){ NULL, 0 }", sl);
+        } else {
+            sb_printf(sb, "(%s){ (", sl);
+            em_type_plain(e, sb, ex->variadic_elem);
+            sb_append(sb, "[]){ ");
+            for (size_t i = ex->variadic_start; i < ex->arg_count; ++i) {
+                if (i > ex->variadic_start) sb_append(sb, ", ");
+                em_expr(e, sb, ex->args[i], ex->variadic_elem);
+            }
+            sb_printf(sb, " }, %zu }", vc);
+        }
+        sb_append_c(sb, ')');
+        return;
     }
     for (size_t i = 0; i < ex->arg_count; ++i) {
         if (i > 0u) sb_append(sb, ", ");
@@ -236,7 +274,9 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             }
             break;
         case EX_ENUM_LIT:
-            if (ex->target_type && ex->target_type->kind == TY_NAMED) {
+            if (ex->tagged_ctor) {
+                sb_printf(sb, "%s()", ex->tagged_ctor);
+            } else if (ex->target_type && ex->target_type->kind == TY_NAMED) {
                 sb_printf(sb, "%s__%s", ex->target_type->name, ex->text);
             } else {
                 sb_append(sb, ex->text);
@@ -285,7 +325,17 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             }
             break;
         case EX_BINARY:
-            if (ex->op == TOK_QQUESTION) {
+            if (ex->is_map_set) {
+                const AstType *mt = ex->a->a->ty;
+                const char *mname = em_map_name(e, mt);
+                sb_printf(sb, "%s_put(&", mname);
+                em_expr(e, sb, ex->a->a, NULL);
+                sb_append(sb, ", ");
+                em_expr(e, sb, ex->a->b, mt->base);
+                sb_append(sb, ", ");
+                em_expr(e, sb, ex->b, mt->val_ty);
+                sb_append_c(sb, ')');
+            } else if (ex->op == TOK_QQUESTION) {
                 const char *qt = em_tmp(e, "qq");
                 StrBuf abuf;
                 sb_init(&abuf);
@@ -458,7 +508,16 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             em_expr(e, sb, ex->a, expected);
             break;
         case EX_INDEX:
-            if (ex->a->ty && (ex->a->ty->kind == TY_SLICE ||
+            if (ex->a->ty && ex->a->ty->kind == TY_MAP) {
+                const char *mname = em_map_name(e, ex->a->ty);
+                sb_printf(sb, "%s_at(&", mname);
+                em_expr(e, sb, ex->a, NULL);
+                sb_append(sb, ", ");
+                em_expr(e, sb, ex->b, ex->a->ty->base);
+                sb_printf(sb, ", \"%s\", %u)",
+                          e->cur_file_path ? e->cur_file_path : "",
+                          ex->loc.line);
+            } else if (ex->a->ty && (ex->a->ty->kind == TY_SLICE ||
                               ex->a->ty->kind == TY_STR ||
                               ex->a->ty->kind == TY_WSTR)) {
                 em_expr(e, sb, ex->a, NULL);
@@ -494,7 +553,14 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             sb_append(sb, ex->is_inclusive ? " + 1) }" : ") }");
             break;
         }
+        case EX_MAP_LIT:
+            em_map_lit(e, sb, ex);
+            break;
         case EX_COMPOUND:
+            if (ex->ty && ex->ty->kind == TY_MAP && ex->init_count == 0u) {
+                sb_append(sb, "{0}");
+                break;
+            }
             if (ex->target_type) {
                 sb_append_c(sb, '(');
                 em_type_plain(e, sb, ex->target_type);

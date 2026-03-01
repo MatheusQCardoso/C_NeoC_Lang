@@ -8,6 +8,8 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                                  const AstType *rty, bool trap_unmatched,
                                  SourceLoc loc)
 {
+    AstDecl *tu = s_resolve_type_decl(e->sema, scrut->ty);
+    bool is_tu = (tu && tu->kind == DK_TAGGED_UNION);
     bool has_def = false;
     for (size_t i = 0; i < arm_count; ++i) {
         const SwitchArm *arm = &arms[i];
@@ -21,7 +23,10 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
             for (size_t j = 0; j < arm->pat_count; ++j) {
                 const SwitchArmPat *pt = &arm->pats[j];
                 if (j > 0u) sb_append(&e->pre, " || ");
-                if (pt->is_range && pt->is_open_low) {
+                if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
+                    sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
+                              st, tu->name, pt->lo->text);
+                } else if (pt->is_range && pt->is_open_low) {
                     sb_printf(&e->pre, "(%s < ", st);
                     em_expr(e, &e->pre, pt->hi, scrut->ty);
                     sb_append_c(&e->pre, ')');
@@ -40,6 +45,14 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
             sb_append(&e->pre, ") {\n");
         }
         e->indent++;
+        if (is_tu && arm->pat_count == 1u && arm->pats[0].bind_name &&
+            arm->pats[0].lo && arm->pats[0].lo->kind == EX_ENUM_LIT) {
+            em_indent(e, &e->pre);
+            em_type(e, &e->pre, arm->pats[0].bind_type,
+                    arm->pats[0].bind_name);
+            sb_printf(&e->pre, " = %s.data.%s;\n", st,
+                      arm->pats[0].lo->text);
+        }
         if (arm->body_expr) {
             StrBuf bbuf;
             sb_init(&bbuf);

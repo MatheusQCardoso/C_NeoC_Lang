@@ -165,6 +165,46 @@ static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
     return d;
 }
 
+static AstDecl *parse_tagged_union(Parser *p, SourceLoc loc)
+{
+    AstDecl *d = p_alloc_decl(p, DK_TAGGED_UNION, loc);
+    d->name = p_expect(p, TOK_IDENT, "tagged union name")->text;
+    p_register_type(p, d->name);
+    p_skip_nl(p);
+    p_expect(p, TOK_LBRACE, "'{'");
+
+    EnumItem *items = NULL;
+    size_t ic = 0u, icap = 0u;
+    p_skip_nl(p);
+    while (!p_check(p, TOK_RBRACE) && !p_check(p, TOK_EOF)) {
+        EnumItem it;
+        memset(&it, 0, sizeof(it));
+        it.loc = p_cur(p)->loc;
+        it.name = p_expect(p, TOK_IDENT, "variant name")->text;
+        if (p_match(p, TOK_LPAREN)) {
+            it.payload_ty = p_parse_type(p);
+            p_expect(p, TOK_RPAREN, "')'");
+        }
+        if (ic == icap) {
+            size_t nc = icap ? icap * 2u : 8u;
+            EnumItem *ni = (EnumItem *)arena_alloc(
+                p->arena, nc * sizeof(EnumItem));
+            if (ic > 0u) memcpy(ni, items, ic * sizeof(EnumItem));
+            items = ni;
+            icap = nc;
+        }
+        items[ic++] = it;
+        p_skip_nl(p);
+        if (!p_match(p, TOK_COMMA)) break;
+        p_skip_nl(p);
+    }
+    p_expect(p, TOK_RBRACE, "'}'");
+    p_match(p, TOK_SEMI);
+    d->items = items;
+    d->item_count = ic;
+    return d;
+}
+
 static AstDecl *parse_enum_or_error(Parser *p, SourceLoc loc, bool is_error)
 {
     AstDecl *d = p_alloc_decl(p, is_error ? DK_ERROR : DK_ENUM, loc);
@@ -358,6 +398,10 @@ AstDecl *p_parse_decl(Parser *p)
         }
     }
 
+    if (p_match(p, TOK_KW_TAGGED)) {
+        p_expect(p, TOK_KW_UNION, "'union' after tagged");
+        return parse_tagged_union(p, loc);
+    }
     if (p_match(p, TOK_KW_STRUCT)) {
         return parse_struct_or_union(p, loc, false, is_packed, align_expr);
     }

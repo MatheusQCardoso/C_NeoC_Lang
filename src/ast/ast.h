@@ -50,7 +50,8 @@ typedef enum TypeKind {
     TY_ARRAY,
     TY_FN,
     TY_RESULT,
-    TY_TYPEOF
+    TY_TYPEOF,
+    TY_MAP
 } TypeKind;
 
 struct AstType {
@@ -62,7 +63,8 @@ struct AstType {
     bool is_atomic;
     bool is_complex;
     const char *name;        /* TY_NAMED */
-    AstType *base;           /* PTR, SLICE, ARRAY, RESULT, FN ret, TYPEOF */
+    AstType *base;           /* PTR, SLICE, ARRAY, RESULT, FN, TYPEOF, MAP K */
+    AstType *val_ty;         /* TY_MAP V */
     AstExpr *array_len;      /* TY_ARRAY (NULL for flexible []) */
     AstExpr *typeof_expr;    /* TY_TYPEOF */
     AstType **params;        /* TY_FN */
@@ -104,7 +106,8 @@ typedef enum ExprKind {
     EX_SWITCH,        /* expr switch */
     EX_NAMEOF,        /* nameof(expr) */
     EX_TYPEINFO,      /* typeinfo(T) */
-    EX_COMPTIME_SWITCH/* comptime switch (T) { ... } */
+    EX_COMPTIME_SWITCH,/* comptime switch (T) { ... } */
+    EX_MAP_LIT        /* { "a": 1, "b": 2 } */
 } ExprKind;
 
 typedef struct InitItem {
@@ -171,6 +174,7 @@ struct AstExpr {
     AstExpr *c;           /* else / hi */
     AstExpr **args;
     size_t arg_count;
+    const char **arg_names; /* optional named call args (.name = val) */
     AstType **type_args;  /* EX_CALL explicit <T...> */
     size_t type_arg_count;
     InitItem *inits;
@@ -187,6 +191,11 @@ struct AstExpr {
     uint32_t owner_file_id;
     bool is_c_array_decay;
     bool is_slice_coerce;
+    bool is_map_set;
+    bool has_variadic_pack;
+    size_t variadic_start;
+    AstType *variadic_elem;
+    const char *tagged_ctor; /* Type__Variant */
 };
 
 typedef enum StmtKind {
@@ -246,6 +255,8 @@ struct AstStmt {
     size_t case_count;
     const char *msg;      /* ST_STATIC_ASSERT */
     bool is_unhandled_res;/* ST_EXPR returning ReturnType! */
+    bool is_map_local;    /* auto-free local mutable map value */
+    bool is_map_clone;    /* deep clone from another map value */
 };
 
 typedef enum DeclKind {
@@ -253,6 +264,7 @@ typedef enum DeclKind {
     DK_PREPROC,
     DK_STRUCT,
     DK_UNION,
+    DK_TAGGED_UNION,
     DK_ENUM,
     DK_ERROR,
     DK_TYPEDEF,
@@ -274,6 +286,7 @@ typedef struct EnumItem {
     SourceLoc loc;
     const char *name;
     AstExpr *val;
+    AstType *payload_ty;  /* DK_TAGGED_UNION variant payload */
 } EnumItem;
 
 typedef struct Param {

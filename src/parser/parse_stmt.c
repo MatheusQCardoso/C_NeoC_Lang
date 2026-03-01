@@ -49,6 +49,21 @@ SwitchArm *p_parse_switch_arms(Parser *p, bool is_expr, size_t *out_count)
                     pat.is_range = true;
                     pat.is_open_low = true;
                     pat.hi = p_parse_expr(p, 12);
+                } else if (p_check(p, TOK_DOT) &&
+                           p_peek(p, 1u)->kind == TOK_IDENT &&
+                           p_peek(p, 2u)->kind == TOK_LPAREN &&
+                           p_is_type_start(p, 3u)) {
+                    SourceLoc vloc = p_advance(p)->loc;
+                    const Token *vn = p_advance(p);
+                    AstExpr *ve = p_alloc_expr(p, EX_ENUM_LIT, vloc);
+                    ve->text = vn->text;
+                    ve->text_len = vn->len;
+                    pat.lo = ve;
+                    p_advance(p); /* '(' */
+                    pat.bind_type = p_parse_type(p);
+                    pat.bind_name = p_expect(p, TOK_IDENT,
+                                             "binding variable name")->text;
+                    p_expect(p, TOK_RPAREN, "')'");
                 } else {
                     AstExpr *lo = p_parse_expr(p, 12);
                     if (p_check(p, TOK_DOTDOTLT) || p_check(p, TOK_ELLIPSIS)) {

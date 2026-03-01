@@ -2,16 +2,6 @@
 
 #include <string.h>
 
-static bool is_interp_host(const AstExpr *callee)
-{
-    if (!callee || callee->kind != EX_IDENT || !callee->text) return false;
-    return strcmp(callee->text, "println") == 0 ||
-           strcmp(callee->text, "eprintln") == 0 ||
-           strcmp(callee->text, "wprintln") == 0 ||
-           strcmp(callee->text, "fmt_buf") == 0 ||
-           strcmp(callee->text, "wfmt_buf") == 0;
-}
-
 static bool expr_touches_self_root(const AstExpr *e)
 {
     while (e) {
@@ -111,12 +101,21 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             break;
         case EX_ENUM_LIT: {
             AstDecl *ed = s_resolve_type_decl(s, expected);
-            if (!ed || (ed->kind != DK_ENUM && ed->kind != DK_ERROR)) {
+            if (!ed || (ed->kind != DK_ENUM && ed->kind != DK_ERROR &&
+                        ed->kind != DK_TAGGED_UNION)) {
                 diag_error_hint(s->diag, e->loc,
                                 "qualify explicitly as EnumType.Variant",
                                 "cannot infer enum type for '.%s'", e->text);
             } else {
                 e->target_type = expected;
+                if (ed->kind == DK_TAGGED_UNION) {
+                    StrBuf cb;
+                    sb_init(&cb);
+                    sb_printf(&cb, "%s__%s", ed->name, e->text);
+                    e->tagged_ctor = arena_strdup(s->arena,
+                                                  sb_cstr(&cb), cb.len);
+                    sb_free(&cb);
+                }
                 res = expected;
             }
             break;
@@ -147,87 +146,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         case EX_MEMBER:
             res = s_check_member(s, e, false);
             break;
-        case EX_CALL: {
-            bool host = is_interp_host(e->a);
-            if (host) {
-                const char *fn = e->a->text;
-                if (strcmp(fn, "println") == 0 ||
-                    strcmp(fn, "eprintln") == 0) {
-                    s->usage->headers |= STD_STDIO;
-                    s->usage->rt_str = true;
-                } else if (strcmp(fn, "fmt_buf") == 0) {
-                    s->usage->headers |= STD_STDIO | STD_STRING;
-                    s->usage->rt_str = true;
-                    s->usage->rt_fmt = true;
-                    res = s_make_type(s, TY_STR, e->loc);
-                } else if (strcmp(fn, "wprintln") == 0) {
-                    s->usage->headers |= STD_WCHAR;
-                    s->usage->rt_wstr = true;
-                } else if (strcmp(fn, "wfmt_buf") == 0) {
-                    s->usage->headers |= STD_WCHAR;
-                    s->usage->rt_wstr = true;
-                    s->usage->rt_wfmt = true;
-                    res = s_make_type(s, TY_WSTR, e->loc);
-                }
-            }
-            AstType *ct = NULL;
-            if (e->a && e->a->kind == EX_MEMBER) {
-                ct = s_check_member(s, e->a, true);
-            } else if (!host) {
-                ct = s_check_expr(s, e->a, NULL);
-            }
-            if (!res) res = ct;
-            if (e->a && e->a->kind == EX_IDENT && e->a->text &&
-                strcmp(e->a->text, "exit") == 0) {
-                s->usage->headers |= STD_STDLIB;
-            }
-            bool prev_ic = s->in_interp_call;
-            if (host) s->in_interp_call = true;
-            AstDecl *fdecl = NULL;
-            if (e->a && e->a->kind == EX_IDENT) {
-                Symbol *fs = s_lookup(s, e->a->text);
-                if (fs && fs->kind == SYM_FUNC) fdecl = fs->decl;
-            }
-            if (fdecl && fdecl->type_param_count > 0u) {
-                AstType **targs = e->type_args;
-                size_t tcount = e->type_arg_count;
-                for (size_t i = 0; i < e->arg_count; ++i) {
-                    s_check_expr(s, e->args[i], NULL);
-                }
-                if (tcount > 0u) {
-                    for (size_t i = 0; i < tcount; ++i) {
-                        targs[i] = s_resolve_type(s, targs[i]);
-                    }
-                } else {
-                    if (!s_infer_type_args(s, fdecl, e->args, e->arg_count,
-                                           &targs)) {
-                        diag_error_hint(s->diag, e->loc,
-                                        "specify explicit type arguments "
-                                        "as fn<T>(...)",
-                                        "cannot infer type argument for '%s'",
-                                        fdecl->name);
-                        break;
-                    }
-                    tcount = fdecl->type_param_count;
-                }
-                AstDecl *inst = s_instantiate_fn(s, fdecl, targs, tcount,
-                                                 e->loc);
-                if (inst) {
-                    e->resolved_fn = inst->c_name;
-                    res = inst->ty;
-                }
-                s->in_interp_call = prev_ic;
-                break;
-            }
-            for (size_t i = 0; i < e->arg_count; ++i) {
-                AstType *ep = (fdecl && i < fdecl->param_count)
-                                  ? fdecl->params[i].ty
-                                  : NULL;
-                s_check_expr(s, e->args[i], ep);
-            }
-            s->in_interp_call = prev_ic;
+        case EX_CALL:
+            res = s_check_call(s, e, expected);
             break;
-        }
         case EX_ALLOC: {
             s->usage->headers |= STD_STDLIB;
             s->usage->rt_oom_err = true;
@@ -306,6 +227,19 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             if (is_assign_op(e->op) && expr_touches_self_root(e->a)) {
                 s->saw_self_mut = true;
             }
+            if (e->op == TOK_EQ && e->a && e->a->kind == EX_INDEX &&
+                e->a->a && e->a->a->ty && e->a->a->ty->kind == TY_MAP) {
+                AstType *mt = e->a->a->ty;
+                AstType *kt = e->a->b->ty;
+                if (kt && !s_type_eq(s, kt, mt->base)) {
+                    diag_error_hint(s->diag, e->a->b->loc,
+                                    "pass a key of exact map key type",
+                                    "map key type mismatch");
+                }
+                e->is_map_set = true;
+                res = mt->val_ty;
+                break;
+            }
             if ((e->op == TOK_EQEQ || e->op == TOK_BANGEQ) &&
                 lt && (lt->kind == TY_STR || lt->kind == TY_WSTR)) {
                 s->usage->headers |= STD_STRING;
@@ -383,6 +317,15 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             if (bt && bt->kind == TY_SLICE) {
                 s->usage->rt_bounds = true;
                 res = bt->base;
+            } else if (bt && bt->kind == TY_MAP) {
+                AstType *kt = e->b->ty;
+                if (kt && !s_type_eq(s, kt, bt->base)) {
+                    diag_error_hint(s->diag, e->b->loc,
+                                    "pass a key of exact map key type",
+                                    "map key type mismatch");
+                }
+                s->usage->rt_trap = true;
+                res = bt->val_ty;
             } else if (bt && (bt->kind == TY_ARRAY || bt->kind == TY_PTR)) {
                 res = bt->base;
             } else if (bt && bt->kind == TY_STR) {
@@ -406,12 +349,64 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             break;
         }
+        case EX_MAP_LIT:
+            if (expected && expected->kind == TY_MAP) {
+                std_req_map(s->usage, s->arena, expected->base,
+                            expected->val_ty);
+                for (size_t i = 0; i < e->init_count; ++i) {
+                    AstType *kt = s_check_expr(s, e->inits[i].index_expr,
+                                               expected->base);
+                    if (kt && !s_type_eq(s, kt, expected->base)) {
+                        diag_error_hint(s->diag, e->inits[i].index_expr->loc,
+                                        "pass a key of exact map key type",
+                                        "map key type mismatch");
+                    }
+                    s_check_expr(s, e->inits[i].value, expected->val_ty);
+                }
+                e->target_type = expected;
+                res = expected;
+            } else {
+                diag_error(s->diag, e->loc,
+                           "cannot infer map type for map literal");
+            }
+            break;
         case EX_COMPOUND:
             if (e->target_type) std_mark_type(s->usage, e->target_type);
             for (size_t i = 0; i < e->init_count; ++i) {
                 s_check_expr(s, e->inits[i].value, NULL);
             }
             res = e->target_type ? e->target_type : expected;
+            if (res && res->kind == TY_NAMED) {
+                AstDecl *sd = s_resolve_type_decl(s, res);
+                if (sd && sd->kind == DK_STRUCT && e->init_count > 0u &&
+                    e->inits[0].is_designator_field) {
+                    for (size_t fi = 0; fi < sd->field_count; ++fi) {
+                        if (!sd->fields[fi].def_val) continue;
+                        bool present = false;
+                        for (size_t i = 0; i < e->init_count; ++i) {
+                            if (e->inits[i].is_designator_field &&
+                                strcmp(e->inits[i].field_name,
+                                       sd->fields[fi].name) == 0) {
+                                present = true;
+                                break;
+                            }
+                        }
+                        if (!present) {
+                            size_t nc = e->init_count + 1u;
+                            InitItem *ni = (InitItem *)arena_alloc(
+                                s->arena, nc * sizeof(InitItem));
+                            memcpy(ni, e->inits,
+                                   e->init_count * sizeof(InitItem));
+                            memset(&ni[e->init_count], 0, sizeof(InitItem));
+                            ni[e->init_count].is_designator_field = true;
+                            ni[e->init_count].field_name = sd->fields[fi].name;
+                            ni[e->init_count].value = sd->fields[fi].def_val;
+                            e->inits = ni;
+                            e->init_count = nc;
+                        }
+                    }
+                }
+            }
             break;
         case EX_CATCH: {
             AstType *bt = s_check_expr(s, e->a, NULL);
@@ -438,12 +433,18 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             for (size_t i = 0; i < e->arm_count; ++i) {
                 SwitchArm *arm = &e->arms[i];
                 if (arm->is_default) has_def = true;
+                s_push_scope(s);
                 for (size_t j = 0; j < arm->pat_count; ++j) {
                     if (arm->pats[j].lo) {
                         s_check_expr(s, arm->pats[j].lo, st_ty);
                     }
                     if (arm->pats[j].hi) {
                         s_check_expr(s, arm->pats[j].hi, st_ty);
+                    }
+                    if (arm->pats[j].bind_name) {
+                        s_add_sym(s, s->scope, SYM_VAR,
+                                  arm->pats[j].bind_name,
+                                  arm->pats[j].bind_type, NULL);
                     }
                 }
                 if (arm->guard) s_check_expr(s, arm->guard, NULL);
@@ -452,6 +453,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                                   : NULL;
                 if (!res && bt) res = bt;
                 if (arm->body_stmt) s_check_stmt(s, arm->body_stmt);
+                s_pop_scope(s);
             }
             if (!has_def) {
                 s->usage->rt_trap = true;

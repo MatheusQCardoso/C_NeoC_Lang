@@ -90,7 +90,11 @@ void p_prescan_types(Parser *p)
     }
     for (size_t i = 0; i + 1u < p->count; ++i) {
         TokenKind k = p->toks[i].kind;
-        if ((k == TOK_KW_STRUCT || k == TOK_KW_UNION ||
+        if (k == TOK_KW_TAGGED && i + 2u < p->count &&
+            p->toks[i + 1u].kind == TOK_KW_UNION &&
+            p->toks[i + 2u].kind == TOK_IDENT) {
+            p_register_type(p, p->toks[i + 2u].text);
+        } else if ((k == TOK_KW_STRUCT || k == TOK_KW_UNION ||
              k == TOK_KW_ENUM || k == TOK_KW_ERROR) &&
             p->toks[i + 1u].kind == TOK_IDENT) {
             p_register_type(p, p->toks[i + 1u].text);

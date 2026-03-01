@@ -41,7 +41,7 @@ static bool is_type_qual_or_spec(TokenKind k)
         case TOK_KW_ATOMIC: case TOK_KW_COMPLEX:
         case TOK_KW_SIGNED: case TOK_KW_UNSIGNED:
         case TOK_KW_STRUCT: case TOK_KW_UNION: case TOK_KW_ENUM:
-        case TOK_KW_FN: case TOK_KW_TYPEOF:
+        case TOK_KW_FN: case TOK_KW_TYPEOF: case TOK_KW_MAP:
             return true;
         default:
             return (int)prim_kind(k) >= 0;
@@ -223,6 +223,15 @@ static AstType *parse_base_type(Parser *p)
             const Token *nm = p_expect(p, TOK_IDENT, "type name");
             base = p_alloc_type(p, TY_NAMED, loc);
             base->name = nm->text;
+            break;
+        } else if (k == TOK_KW_MAP && !base && !has_any_spec) {
+            p_advance(p);
+            p_expect(p, TOK_LT, "'<' in map<K, V>");
+            base = p_alloc_type(p, TY_MAP, loc);
+            base->base = p_parse_type(p);
+            p_expect(p, TOK_COMMA, "',' in map<K, V>");
+            base->val_ty = p_parse_type(p);
+            p_expect(p, TOK_GT, "'>' in map<K, V>");
             break;
         } else if (k == TOK_KW_FN && !base && !has_any_spec) {
             p_advance(p);

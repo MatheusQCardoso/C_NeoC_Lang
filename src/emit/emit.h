@@ -39,6 +39,7 @@ typedef struct Emitter {
     uint32_t cur_file_id;
     uint32_t cur_line;
     const char *cur_file_path;
+    const char *skip_defer_map;
 } Emitter;
 
 bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
@@ -79,5 +80,9 @@ void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty);
 void em_emit_test_runner(Emitter *e);
+void em_maps(Emitter *e);
+const char *em_map_name(Emitter *e, const AstType *mty);
+void em_map_lit(Emitter *e, StrBuf *sb, const AstExpr *ex);
+bool em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex);
 
 #endif

@@ -82,6 +82,7 @@ bool s_stmt_always_exits(const AstStmt *st);
 void s_check_stmt(Sema *s, AstStmt *st);
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
+AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected);
 void s_check_interp(Sema *s, AstExpr *e);
 
 /* Lazy generics & comptime helpers (sema_gen.c) */

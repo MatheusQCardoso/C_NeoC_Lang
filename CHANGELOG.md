@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.8.0
+- Implemented Phase 2.2 `tagged union`, default & named arguments, struct field defaults, typed slice variadics, and native SBO `map<K, V>`:
+  - `src/ast/ast.h`, `src/std_map/std_map.{h,c}`, `src/parser/{parse_common.c,parse_decl.c,parse_type.c,parse_expr.c,parse_stmt.c}`: parsed `tagged union`, `.Variant(T bind)` switch patterns, `map<K, V>` types and `{ k: v }` literals, named call args (`.name = val`), and variadic slice parameters.
+  - `src/sema/{sema.h,sema.c,sema_stmt.c,sema_expr.c,sema_member.c,sema_call.c}`: tagged union constructors/bindings, call-site default/named argument reordering, struct field default substitution, slice variadic packing, and strict-key `map<K, V>` checking with auto-free & clone/move analysis (split `sema_call.c` to stay under 600 lines).
+  - `src/emit/{emit.h,emit_map.c,emit_type.c,emit_unit.c,emit_expr.c,emit_ctrl.c,emit_stmt.c}`: lazy SBO-safe open-addressing `map<K, V>` runtime (`put`, `get`, `at` trap, `has`, `remove`, `clone`, idempotent `free`), implicit `defer` cleanup with return-move skipping, stack compound-literal variadics, and tagged union lowering.
+  - Added `tests/m2/m2_features.nc` plus negative tests for strict map key typing and missing-key runtime traps in `tests/run_tests.sh`.
+
 ## 0.7.0
 - Implemented Phase 2.1 unconstrained lazy generics, `comptime switch (T)`, `typeof`, `nameof`, and lean `typeinfo(T)`:
   - `src/ast/ast.h`, `src/parser/{parser.h,parse_type.c,parse_decl.c,parse_expr.c,parse_expr_ext.c,parse_common.c}`: parsed generic structs/functions/methods (`<T>`), uniform call-site `<T>` type arguments, `comptime switch (T)`, `typeof(expr)`, `nameof(expr)`, and `typeinfo(T)` (split `parse_common.c` and `parse_expr_ext.c` to stay under 600 lines).

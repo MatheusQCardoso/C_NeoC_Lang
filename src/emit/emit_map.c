@@ -1,0 +1,317 @@
+#include "emit/emit.h"
+
+#include <string.h>
+
+const char *em_map_name(Emitter *e, const AstType *mty)
+{
+    const char *key = std_req_map(e->usage, e->arena, mty->base, mty->val_ty);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "nc_map_%s", key);
+    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
+    sb_free(&sb);
+    return copy;
+}
+
+static void emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname,
+                             const AstType *kt)
+{
+    sb_printf(o, "static inline uint64_t %s_hash(", mname);
+    em_type_plain(e, o, kt);
+    sb_append(o, " k) {\n");
+    sb_append(o, "    uint64_t h = 14695981039346656037ULL;\n");
+    if (kt->kind == TY_STR) {
+        sb_append(o,
+            "    for (size_t i = 0; i < k.len; ++i) {\n"
+            "        h ^= k.ptr[i]; h *= 1099511628211ULL;\n"
+            "    }\n");
+    } else if (kt->kind == TY_WSTR) {
+        sb_append(o,
+            "    const uint8_t *p = (const uint8_t *)k.ptr;\n"
+            "    size_t n = k.len * sizeof(wchar_t);\n"
+            "    for (size_t i = 0; i < n; ++i) {\n"
+            "        h ^= p[i]; h *= 1099511628211ULL;\n"
+            "    }\n");
+    } else {
+        sb_append(o,
+            "    const uint8_t *p = (const uint8_t *)&k;\n"
+            "    for (size_t i = 0; i < sizeof(k); ++i) {\n"
+            "        h ^= p[i]; h *= 1099511628211ULL;\n"
+            "    }\n");
+    }
+    sb_append(o, "    return h;\n}\n");
+
+    sb_printf(o, "static inline bool %s_eq(", mname);
+    em_type_plain(e, o, kt);
+    sb_append(o, " a, ");
+    em_type_plain(e, o, kt);
+    sb_append(o, " b) {\n");
+    if (kt->kind == TY_STR) {
+        sb_append(o, "    return nc_str_eq(a, b);\n}\n");
+    } else if (kt->kind == TY_WSTR) {
+        sb_append(o, "    return nc_wstr_eq(a, b);\n}\n");
+    } else if (kt->kind == TY_NAMED) {
+        sb_append(o, "    return memcmp(&a, &b, sizeof(a)) == 0;\n}\n");
+    } else {
+        sb_append(o, "    return a == b;\n}\n");
+    }
+}
+
+static void emit_one_map(Emitter *e, const MapReq *req)
+{
+    StrBuf *o = &e->out;
+    StrBuf mb;
+    sb_init(&mb);
+    sb_printf(&mb, "nc_map_%s", req->key);
+    const char *m = sb_cstr(&mb);
+
+    sb_printf(o, "typedef struct %s {\n", m);
+    sb_append(o, "    uint8_t states_sbo[8];\n    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " keys_sbo[8];\n    ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " vals_sbo[8];\n");
+    sb_append(o, "    uint8_t *states;\n    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " *keys;\n    ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " *vals;\n");
+    sb_printf(o, "    size_t len;\n    size_t cap;\n} %s;\n\n", m);
+
+    emit_key_hash_eq(e, o, m, req->k_ty);
+
+    sb_printf(o,
+        "static inline size_t %s_cap(const %s *m) {\n"
+        "    return m->cap ? m->cap : 8u;\n"
+        "}\n"
+        "static inline uint8_t *%s_st(%s *m) {\n"
+        "    return m->states ? m->states : m->states_sbo;\n"
+        "}\n", m, m, m, m);
+    sb_printf(o, "static inline ");
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " *%s_ks(%s *m) {\n", m, m);
+    sb_append(o, "    return m->keys ? m->keys : m->keys_sbo;\n}\n");
+    sb_printf(o, "static inline ");
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " *%s_vs(%s *m) {\n", m, m);
+    sb_append(o, "    return m->vals ? m->vals : m->vals_sbo;\n}\n");
+
+    sb_printf(o,
+        "static inline void %s_free(%s *m) {\n"
+        "    if (m->states) {\n"
+        "        free(m->states); free(m->keys); free(m->vals);\n"
+        "        m->states = NULL; m->keys = NULL; m->vals = NULL;\n"
+        "    }\n"
+        "    memset(m->states_sbo, 0, sizeof(m->states_sbo));\n"
+        "    m->len = 0; m->cap = 0;\n"
+        "}\n", m, m);
+
+    sb_printf(o, "static inline void %s_put(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " k, ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " v);\n");
+
+    sb_printf(o,
+        "static inline void %s_grow(%s *m) {\n"
+        "    size_t oc = %s_cap(m);\n"
+        "    size_t nc = oc * 2u;\n"
+        "    uint8_t *os = %s_st(m);\n", m, m, m, m);
+    sb_append(o, "    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " *ok = %s_ks(m);\n    ", m);
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " *ov = %s_vs(m);\n", m);
+    sb_append(o,
+        "    bool was_heap = (m->states != NULL);\n"
+        "    uint8_t *ns = (uint8_t *)calloc(nc, 1u);\n    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " *nk = (");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " *)calloc(nc, sizeof(*nk));\n    ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " *nv = (");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " *)calloc(nc, sizeof(*nv));\n");
+    sb_printf(o,
+        "    if (!ns || !nk || !nv) nc_trap(\"map oom\", \"map\", 0);\n"
+        "    m->states = ns; m->keys = nk; m->vals = nv;\n"
+        "    m->cap = nc; m->len = 0;\n"
+        "    for (size_t i = 0; i < oc; ++i) {\n"
+        "        if (os[i] == 1) %s_put(m, ok[i], ov[i]);\n"
+        "    }\n"
+        "    if (was_heap) { free(os); free(ok); free(ov); }\n"
+        "}\n", m);
+
+    sb_printf(o, "static inline void %s_put(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " k, ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " v) {\n");
+    sb_printf(o,
+        "    size_t c = %s_cap(m);\n"
+        "    if ((m->len + 1u) * 4u >= c * 3u) { %s_grow(m); c = m->cap; }\n"
+        "    uint8_t *st = %s_st(m);\n", m, m, m);
+    sb_append(o, "    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " *ks = %s_ks(m);\n    ", m);
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " *vs = %s_vs(m);\n", m);
+    sb_printf(o,
+        "    size_t idx = (size_t)(%s_hash(k) & (uint64_t)(c - 1u));\n"
+        "    size_t first_tomb = c;\n"
+        "    for (size_t p = 0; p < c; ++p) {\n"
+        "        size_t i = (idx + p) & (c - 1u);\n"
+        "        if (st[i] == 1 && %s_eq(ks[i], k)) { vs[i] = v; return; }\n"
+        "        if (st[i] == 2 && first_tomb == c) first_tomb = i;\n"
+        "        if (st[i] == 0) {\n"
+        "            size_t t = (first_tomb < c) ? first_tomb : i;\n"
+        "            st[t] = 1; ks[t] = k; vs[t] = v; m->len++; return;\n"
+        "        }\n"
+        "    }\n"
+        "    if (first_tomb < c) {\n"
+        "        st[first_tomb] = 1; ks[first_tomb] = k;\n"
+        "        vs[first_tomb] = v; m->len++;\n"
+        "    }\n"
+        "}\n", m, m);
+
+    sb_printf(o, "static inline ");
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " *%s_get(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " k) {\n");
+    sb_printf(o,
+        "    size_t c = %s_cap(m);\n"
+        "    uint8_t *st = %s_st(m);\n", m, m);
+    sb_append(o, "    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " *ks = %s_ks(m);\n    ", m);
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " *vs = %s_vs(m);\n", m);
+    sb_printf(o,
+        "    size_t idx = (size_t)(%s_hash(k) & (uint64_t)(c - 1u));\n"
+        "    for (size_t p = 0; p < c; ++p) {\n"
+        "        size_t i = (idx + p) & (c - 1u);\n"
+        "        if (st[i] == 0) return NULL;\n"
+        "        if (st[i] == 1 && %s_eq(ks[i], k)) return &vs[i];\n"
+        "    }\n"
+        "    return NULL;\n"
+        "}\n", m, m);
+
+    sb_printf(o, "static inline ");
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o, " %s_at(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " k, const char *f, int l) {\n    ");
+    em_type_plain(e, o, req->v_ty);
+    sb_printf(o,
+        " *p = %s_get(m, k);\n"
+        "    if (!p) nc_trap(\"map key not found\", f, l);\n"
+        "    return *p;\n"
+        "}\n", m);
+
+    sb_printf(o, "static inline bool %s_has(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " k) { return %s_get(m, k) != NULL; }\n", m);
+
+    sb_printf(o, "static inline bool %s_remove(%s *m, ", m, m);
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " k) {\n");
+    sb_printf(o,
+        "    size_t c = %s_cap(m);\n"
+        "    uint8_t *st = %s_st(m);\n", m, m);
+    sb_append(o, "    ");
+    em_type_plain(e, o, req->k_ty);
+    sb_printf(o, " *ks = %s_ks(m);\n", m);
+    sb_printf(o,
+        "    size_t idx = (size_t)(%s_hash(k) & (uint64_t)(c - 1u));\n"
+        "    for (size_t p = 0; p < c; ++p) {\n"
+        "        size_t i = (idx + p) & (c - 1u);\n"
+        "        if (st[i] == 0) return false;\n"
+        "        if (st[i] == 1 && %s_eq(ks[i], k)) {\n"
+        "            st[i] = 2; m->len--; return true;\n"
+        "        }\n"
+        "    }\n"
+        "    return false;\n"
+        "}\n", m, m);
+
+    sb_printf(o,
+        "static inline %s %s_clone(const %s *src) {\n"
+        "    %s dst = {0};\n"
+        "    size_t c = %s_cap(src);\n"
+        "    const uint8_t *st = src->states ? src->states"
+        " : src->states_sbo;\n",
+        m, m, m, m, m);
+    sb_append(o, "    const ");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, " *ks = src->keys ? src->keys : src->keys_sbo;\n    const ");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, " *vs = src->vals ? src->vals : src->vals_sbo;\n");
+    sb_printf(o,
+        "    for (size_t i = 0; i < c; ++i) {\n"
+        "        if (st[i] == 1) %s_put(&dst, ks[i], vs[i]);\n"
+        "    }\n"
+        "    return dst;\n"
+        "}\n\n", m);
+
+    sb_free(&mb);
+}
+
+void em_maps(Emitter *e)
+{
+    for (size_t i = 0; i < e->usage->map_count; ++i) {
+        emit_one_map(e, &e->usage->maps[i]);
+    }
+}
+
+void em_map_lit(Emitter *e, StrBuf *sb, const AstExpr *ex)
+{
+    const char *mname = em_map_name(e, ex->target_type);
+    const char *mt = em_tmp(e, "mp");
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "%s %s = {0};\n", mname, mt);
+    for (size_t i = 0; i < ex->init_count; ++i) {
+        StrBuf kb, vb;
+        sb_init(&kb);
+        sb_init(&vb);
+        em_expr(e, &kb, ex->inits[i].index_expr, ex->target_type->base);
+        em_expr(e, &vb, ex->inits[i].value, ex->target_type->val_ty);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "%s_put(&%s, %s, %s);\n",
+                  mname, mt, sb_cstr(&kb), sb_cstr(&vb));
+        sb_free(&kb);
+        sb_free(&vb);
+    }
+    sb_append(sb, mt);
+}
+
+bool em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex)
+{
+    if (!ex->a || ex->a->kind != EX_MEMBER || ex->a->is_static_ref) {
+        return false;
+    }
+    const AstExpr *recv = ex->a->a;
+    if (!recv || !recv->ty) return false;
+    bool is_ptr = (recv->ty->kind == TY_PTR);
+    const AstType *mt = is_ptr ? recv->ty->base : recv->ty;
+    if (!mt || mt->kind != TY_MAP) return false;
+
+    const char *mn = ex->a->text;
+    const char *mname = em_map_name(e, mt);
+    if (strcmp(mn, "free") == 0) {
+        sb_printf(sb, "%s_free(%s", mname, is_ptr ? "" : "&");
+        em_expr(e, sb, recv, NULL);
+        sb_append_c(sb, ')');
+        return true;
+    }
+    if (strcmp(mn, "get") == 0 || strcmp(mn, "has") == 0 ||
+        strcmp(mn, "remove") == 0) {
+        sb_printf(sb, "%s_%s(%s", mname, mn, is_ptr ? "" : "&");
+        em_expr(e, sb, recv, NULL);
+        sb_append(sb, ", ");
+        em_expr(e, sb, ex->args[0], mt->base);
+        sb_append_c(sb, ')');
+        return true;
+    }
+    return false;
+}

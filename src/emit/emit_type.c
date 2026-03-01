@@ -73,6 +73,11 @@ void em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name)
         if (name) { sb_append_c(sb, ' '); sb_append(sb, name); }
         return;
     }
+    if (ty->kind == TY_MAP) {
+        sb_append(sb, em_map_name(e, ty));
+        if (name) { sb_append_c(sb, ' '); sb_append(sb, name); }
+        return;
+    }
     if (ty->kind == TY_TYPEOF && ty->base) {
         em_type(e, sb, ty->base, name);
         return;

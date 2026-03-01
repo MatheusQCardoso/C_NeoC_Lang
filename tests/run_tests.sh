@@ -70,6 +70,7 @@ $CC $CFLAGS \
     src/sema/sema.c \
     src/sema/sema_stmt.c \
     src/sema/sema_expr.c \
+    src/sema/sema_call.c \
     src/sema/sema_gen.c \
     src/sema/sema_member.c \
     -o build/test_sema
@@ -78,7 +79,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.7\.0$"
+./build/neoc --version | grep -q "^neoc 0\.8\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -202,6 +203,37 @@ if grep -q "unused_generic" tests/tmp/gc.c; then
     echo "FAIL: unused generic recipe was emitted" >&2
     exit 1
 fi
+
+# Phase 2.2: tagged union, defaults/named args, variadics, map<K, V>
+./build/neoc tests/m2/m2_features.nc | grep -q "^m2_features: OK$"
+
+# Negative test: strict map key type error at compile time
+cat > tests/tmp/bad_map_key.nc <<'EOF'
+i32 main(void) {
+    map<str, i32> m = { "a": 1 }
+    const i32 v = m[123]
+    return v
+}
+EOF
+if ./build/neoc build tests/tmp/bad_map_key.nc -o tests/tmp/bad_map_key 2> tests/tmp/mk.err; then
+    echo "FAIL: expected compile error for wrong map key type" >&2
+    exit 1
+fi
+grep -q "map key type mismatch" tests/tmp/mk.err
+
+# Negative test: missing map key traps at runtime
+cat > tests/tmp/miss_map_key.nc <<'EOF'
+i32 main(void) {
+    map<str, i32> m = { "a": 1 }
+    const i32 v = m["missing"]
+    return v
+}
+EOF
+if ./build/neoc tests/tmp/miss_map_key.nc 2> tests/tmp/mm.err; then
+    echo "FAIL: expected runtime trap for missing map key" >&2
+    exit 1
+fi
+grep -q "miss_map_key.nc:3: fatal: map key not found" tests/tmp/mm.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

@@ -48,6 +48,12 @@ typedef struct ErrSymReq {
     const char *display_name;
 } ErrSymReq;
 
+typedef struct MapReq {
+    const char *key;
+    const AstType *k_ty;
+    const AstType *v_ty;
+} MapReq;
+
 typedef struct StdUsage {
     uint32_t headers;
     bool needs_libm;
@@ -78,6 +84,9 @@ typedef struct StdUsage {
     ErrSymReq *errors;
     size_t err_count;
     size_t err_cap;
+    MapReq *maps;
+    size_t map_count;
+    size_t map_cap;
 } StdUsage;
 
 void std_usage_init(StdUsage *u);
@@ -90,6 +99,8 @@ const char *std_req_slice(StdUsage *u, Arena *a, const AstType *elem);
 const char *std_req_result(StdUsage *u, Arena *a, const AstType *val_ty);
 const char *std_req_error(StdUsage *u, Arena *a, const char *c_name,
                           const char *display_name);
+const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
+                        const AstType *v_ty);
 const char *std_header_name(uint32_t bit);
 
 #endif

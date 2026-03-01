@@ -154,6 +154,13 @@ void std_mark_type(StdUsage *u, const AstType *ty)
             u->rt_error = true;
             std_mark_type(u, ty->base);
             break;
+        case TY_MAP:
+            u->headers |= STD_STDLIB | STD_STDINT | STD_STDDEF |
+                          STD_STRING | STD_STDBOOL;
+            u->rt_trap = true;
+            std_mark_type(u, ty->base);
+            std_mark_type(u, ty->val_ty);
+            break;
         case TY_FN:
             std_mark_type(u, ty->base);
             for (size_t i = 0; i < ty->param_count; ++i) {
@@ -232,6 +239,12 @@ static void write_type_key(StrBuf *sb, const AstType *ty)
         case TY_SLICE:
             sb_append(sb, "sl_");
             write_type_key(sb, ty->base);
+            break;
+        case TY_MAP:
+            sb_append(sb, "map_");
+            write_type_key(sb, ty->base);
+            sb_append_c(sb, '_');
+            write_type_key(sb, ty->val_ty);
             break;
         default:
             sb_append(sb, "t");
@@ -323,6 +336,40 @@ const char *std_req_error(StdUsage *u, Arena *a, const char *c_name,
         arena_strdup(a, display_name, strlen(display_name));
     u->err_count++;
     return u->errors[u->err_count - 1u].c_name;
+}
+
+const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
+                        const AstType *v_ty)
+{
+    u->headers |= STD_STDLIB | STD_STDINT | STD_STDDEF |
+                  STD_STRING | STD_STDBOOL;
+    u->rt_trap = true;
+    std_mark_type(u, k_ty);
+    std_mark_type(u, v_ty);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s_%s", std_type_key(a, k_ty), std_type_key(a, v_ty));
+    const char *key = arena_strdup(a, sb_cstr(&sb), sb.len);
+    sb_free(&sb);
+    for (size_t i = 0; i < u->map_count; ++i) {
+        if (strcmp(u->maps[i].key, key) == 0) {
+            return u->maps[i].key;
+        }
+    }
+    if (u->map_count == u->map_cap) {
+        size_t nc = u->map_cap ? u->map_cap * 2u : 4u;
+        MapReq *nm = (MapReq *)arena_alloc(a, nc * sizeof(MapReq));
+        if (u->map_count > 0u) {
+            memcpy(nm, u->maps, u->map_count * sizeof(MapReq));
+        }
+        u->maps = nm;
+        u->map_cap = nc;
+    }
+    u->maps[u->map_count].key = key;
+    u->maps[u->map_count].k_ty = k_ty;
+    u->maps[u->map_count].v_ty = v_ty;
+    u->map_count++;
+    return key;
 }
 
 const char *std_header_name(uint32_t bit)

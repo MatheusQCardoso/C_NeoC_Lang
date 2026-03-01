@@ -24,6 +24,17 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
                 et->name = ts->name;
                 return et;
             }
+            if (ts->decl && ts->decl->kind == DK_TAGGED_UNION) {
+                e->is_static_ref = true;
+                StrBuf cb;
+                sb_init(&cb);
+                sb_printf(&cb, "%s__%s", ts->name, e->text);
+                e->tagged_ctor = arena_strdup(s->arena, sb_cstr(&cb), cb.len);
+                sb_free(&cb);
+                AstType *ut = s_make_type(s, TY_NAMED, e->loc);
+                ut->name = ts->name;
+                return ut;
+            }
             Symbol *m = s_lookup_method(s, ts->name, e->text);
             if (m) {
                 if (is_callee) {
@@ -139,6 +150,24 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
         if (strcmp(e->text, "kind") == 0) {
             return s_make_type(s, TY_I32, e->loc);
+        }
+    }
+
+    if (target && target->kind == TY_MAP) {
+        if (strcmp(e->text, "len") == 0) {
+            return s_make_type(s, TY_USIZE, e->loc);
+        }
+        if (strcmp(e->text, "get") == 0) {
+            AstType *vp = s_make_type(s, TY_PTR, e->loc);
+            vp->base = target->val_ty;
+            return vp;
+        }
+        if (strcmp(e->text, "has") == 0 || strcmp(e->text, "remove") == 0) {
+            s->usage->headers |= STD_STDBOOL;
+            return s_make_type(s, TY_BOOL, e->loc);
+        }
+        if (strcmp(e->text, "free") == 0) {
+            return s_make_type(s, TY_VOID, e->loc);
         }
     }
 
