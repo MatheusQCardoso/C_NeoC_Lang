@@ -22,6 +22,7 @@ void loader_free(LoadedUnit *u)
     }
     free(u->owned_srcs);
     free(u->files);
+    free((void *)u->known_types);
     memset(u, 0, sizeof(*u));
 }
 
@@ -54,30 +55,54 @@ static void dir_of(const char *path, StrBuf *out)
 static bool resolve_nc(const LoadedUnit *u, const char *from_path,
                        const char *inc_path, StrBuf *out)
 {
+    StrBuf mapped;
+    sb_init(&mapped);
+    for (size_t i = 0; inc_path[i]; ++i) {
+        if (inc_path[i] == ':' && inc_path[i + 1] == ':') {
+            sb_append_c(&mapped, '/');
+            i++;
+        } else {
+            sb_append_c(&mapped, inc_path[i]);
+        }
+    }
+    const char *mp = sb_cstr(&mapped);
+    const char *ext = ends_with(mp, ".nc") ? "" : ".nc";
+
+    if (strncmp(inc_path, "neo::", 5) == 0) {
+        sb_clear(out);
+        sb_printf(out, "stdlib/%s%s", mp, ext);
+        if (plat_file_exists(sb_cstr(out))) {
+            sb_free(&mapped);
+            return true;
+        }
+    }
+
     StrBuf dir;
     sb_init(&dir);
     dir_of(from_path, &dir);
 
-    const char *ext = ends_with(inc_path, ".nc") ? "" : ".nc";
     sb_clear(out);
-    sb_printf(out, "%s/%s%s", sb_cstr(&dir), inc_path, ext);
+    sb_printf(out, "%s/%s%s", sb_cstr(&dir), mp, ext);
     if (plat_file_exists(sb_cstr(out))) {
         sb_free(&dir);
+        sb_free(&mapped);
         return true;
     }
 
     for (size_t i = 0; i < u->inc_dir_count; ++i) {
         sb_clear(out);
-        sb_printf(out, "%s/%s%s", u->include_dirs[i], inc_path, ext);
+        sb_printf(out, "%s/%s%s", u->include_dirs[i], mp, ext);
         if (plat_file_exists(sb_cstr(out))) {
             sb_free(&dir);
+            sb_free(&mapped);
             return true;
         }
     }
 
     sb_clear(out);
-    sb_printf(out, "%s%s", inc_path, ext);
+    sb_printf(out, "%s%s", mp, ext);
     sb_free(&dir);
+    sb_free(&mapped);
     return plat_file_exists(sb_cstr(out));
 }
 
@@ -89,6 +114,61 @@ static bool already_loaded(const LoadedUnit *u, const char *path)
         }
     }
     return false;
+}
+
+static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
+                           DiagEngine *diag, StdUsage *usage,
+                           const char *path, SourceLoc from_loc,
+                           bool has_from);
+
+static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
+                                 InternTable *intern, DiagEngine *diag,
+                                 StdUsage *usage, const char *canon,
+                                 const TokenList *toks)
+{
+    for (size_t i = 0; i + 1u < toks->count; ++i) {
+        if (toks->items[i].kind != TOK_KW_INCLUDE) continue;
+        SourceLoc loc = toks->items[i].loc;
+        const Token *nt = &toks->items[i + 1u];
+        char *inc_path = NULL;
+        bool is_angle = false;
+        if (nt->kind == TOK_STRING) {
+            inc_path = arena_strdup(arena, nt->text, nt->len);
+        } else if (nt->kind == TOK_LT) {
+            is_angle = true;
+            StrBuf sb;
+            sb_init(&sb);
+            size_t j = i + 2u;
+            while (j < toks->count && toks->items[j].kind != TOK_GT &&
+                   toks->items[j].kind != TOK_NEWLINE &&
+                   toks->items[j].kind != TOK_EOF) {
+                const Token *t = &toks->items[j++];
+                if (t->text) sb_append_n(&sb, t->text, t->len);
+                else if (t->kind == TOK_SLASH) sb_append_c(&sb, '/');
+                else if (t->kind == TOK_DOT) sb_append_c(&sb, '.');
+                else if (t->kind == TOK_COLON) sb_append_c(&sb, ':');
+                else if (t->kind == TOK_MINUS) sb_append_c(&sb, '-');
+            }
+            inc_path = arena_strdup(arena, sb_cstr(&sb), sb.len);
+            sb_free(&sb);
+        }
+        if (!inc_path) continue;
+        if (is_c_include(inc_path)) {
+            std_add_ext_include(usage, arena, inc_path, is_angle);
+            if (ends_with(inc_path, ".h")) {
+                loader_ingest_c_header(u, arena, intern, canon,
+                                       inc_path, is_angle);
+            }
+        } else {
+            StrBuf res;
+            sb_init(&res);
+            if (resolve_nc(u, canon, inc_path, &res)) {
+                load_recursive(u, arena, intern, diag, usage,
+                               sb_cstr(&res), loc, true);
+            }
+            sb_free(&res);
+        }
+    }
 }
 
 static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
@@ -137,13 +217,21 @@ static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
     if (!lex_file(arena, intern, diag, fid, src, len, &toks)) {
         return false;
     }
-    if (!parse_file(arena, intern, diag, fid, canon, &toks, &u->files[slot])) {
+    prescan_tok_includes(u, arena, intern, diag, usage, canon, &toks);
+    if (!parse_file_with_types(arena, intern, diag, fid, canon, &toks,
+                               u->known_types, u->known_type_count,
+                               &u->files[slot])) {
         return false;
     }
 
     AstFile *af = &u->files[slot];
     for (size_t i = 0; i < af->decl_count; ++i) {
         AstDecl *d = af->decls[i];
+        if ((d->kind == DK_STRUCT || d->kind == DK_UNION ||
+             d->kind == DK_TAGGED_UNION || d->kind == DK_ENUM ||
+             d->kind == DK_ERROR || d->kind == DK_TYPEDEF) && d->name) {
+            loader_add_known_type(u, arena, intern, d->name);
+        }
         if (d->kind != DK_INCLUDE || !d->text) {
             continue;
         }
@@ -159,11 +247,13 @@ static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
             sb_free(&res);
             return false;
         }
-        bool ok = load_recursive(u, arena, intern, diag, usage,
-                                 sb_cstr(&res), d->loc, true);
-        sb_free(&res);
-        if (!ok) {
-            return false;
+        if (!already_loaded(u, sb_cstr(&res))) {
+            bool ok = load_recursive(u, arena, intern, diag, usage,
+                                     sb_cstr(&res), d->loc, true);
+            sb_free(&res);
+            if (!ok) return false;
+        } else {
+            sb_free(&res);
         }
     }
     return true;

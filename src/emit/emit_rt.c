@@ -241,4 +241,15 @@ void em_runtime(Emitter *e)
         emit_utf8_helpers(o);
         emit_wstr_conv_helper(o);
     }
+    if (u->rt_to_cstr) {
+        sb_append(o,
+            "static inline nc_res_ptr_c_char nc_to_cstr("
+            "nc_slice_u8 buf, nc_str s) {\n"
+            "    if (s.len + 1u > buf.len)\n"
+            "        return (nc_res_ptr_c_char){ &NC_ERR_EmptyError, NULL };\n"
+            "    if (s.len > 0u) memcpy(buf.ptr, s.ptr, s.len);\n"
+            "    buf.ptr[s.len] = 0;\n"
+            "    return (nc_res_ptr_c_char){ NULL, (const char *)buf.ptr };\n"
+            "}\n\n");
+    }
 }

@@ -377,7 +377,7 @@ AstDecl *p_parse_decl(Parser *p)
     }
 
     bool is_static = false, is_extern = false, is_inline = false;
-    bool is_packed = false, is_comptime = false;
+    bool is_packed = false, is_comptime = false, is_tls = false;
     AstExpr *align_expr = NULL;
     for (;;) {
         if (p_match(p, TOK_KW_STATIC)) is_static = true;
@@ -385,13 +385,14 @@ AstDecl *p_parse_decl(Parser *p)
         else if (p_match(p, TOK_KW_INLINE)) is_inline = true;
         else if (p_match(p, TOK_KW_PACKED)) is_packed = true;
         else if (p_match(p, TOK_KW_COMPTIME)) is_comptime = true;
-        else if (p_match(p, TOK_KW_ALIGNAS) || p_match(p, TOK_KW_ALIGNAS_C)) {
+        else if (p_match(p, TOK_KW_THREAD_LOCAL) ||
+                 p_match(p, TOK_KW_THREAD_LOCAL_C)) {
+            is_tls = true;
+        } else if (p_match(p, TOK_KW_ALIGNAS) || p_match(p, TOK_KW_ALIGNAS_C)) {
             p_expect(p, TOK_LPAREN, "'('");
             align_expr = p_parse_expr(p, 0);
             p_expect(p, TOK_RPAREN, "')'");
-        } else if (p_match(p, TOK_KW_NORETURN) ||
-                   p_match(p, TOK_KW_THREAD_LOCAL) ||
-                   p_match(p, TOK_KW_THREAD_LOCAL_C)) {
+        } else if (p_match(p, TOK_KW_NORETURN)) {
             /* accepted qualifier */
         } else {
             break;
@@ -420,7 +421,7 @@ AstDecl *p_parse_decl(Parser *p)
 
     size_t saved_tn = push_temp_type_params(p, p->pos);
     AstType *ty = p_parse_type(p);
-    const char *first = p_expect(p, TOK_IDENT, "declaration name")->text;
+    const char *first = p_expect_name(p, "declaration name")->text;
     const char *owner = NULL;
     const char *name = first;
     const char **tparams = NULL;
@@ -476,6 +477,7 @@ AstDecl *p_parse_decl(Parser *p)
     d->ty = p_parse_type_suffixes(p, ty, &d->name);
     d->is_static = is_static;
     d->is_extern = is_extern;
+    d->is_thread_local = is_tls;
     d->align_expr = align_expr;
     if (p_match(p, TOK_EQ)) {
         if (p_match(p, TOK_KW_UNINIT)) {
@@ -488,9 +490,11 @@ AstDecl *p_parse_decl(Parser *p)
     return d;
 }
 
-bool parse_file(Arena *arena, InternTable *intern, DiagEngine *diag,
-                uint32_t file_id, const char *path,
-                const TokenList *toks, AstFile *out)
+bool parse_file_with_types(Arena *arena, InternTable *intern, DiagEngine *diag,
+                           uint32_t file_id, const char *path,
+                           const TokenList *toks,
+                           const char *const *known_types, size_t known_count,
+                           AstFile *out)
 {
     Parser p;
     memset(&p, 0, sizeof(p));
@@ -503,6 +507,9 @@ bool parse_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     p.allow_brace_init = true;
 
     size_t errs_before = diag->error_count;
+    for (size_t i = 0; i < known_count; ++i) {
+        p_register_type(&p, known_types[i]);
+    }
     p_prescan_types(&p);
 
     AstDecl **decls = NULL;
@@ -535,4 +542,12 @@ bool parse_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     out->decls = decls;
     out->decl_count = dc;
     return diag->error_count == errs_before;
+}
+
+bool parse_file(Arena *arena, InternTable *intern, DiagEngine *diag,
+                uint32_t file_id, const char *path,
+                const TokenList *toks, AstFile *out)
+{
+    return parse_file_with_types(arena, intern, diag, file_id, path,
+                                 toks, NULL, 0u, out);
 }

@@ -67,6 +67,7 @@ $CC $CFLAGS \
     src/parser/parse_decl.c \
     src/std_map/std_map.c \
     src/loader/loader.c \
+    src/loader/c_ingest.c \
     src/sema/sema.c \
     src/sema/sema_stmt.c \
     src/sema/sema_expr.c \
@@ -79,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.8\.0$"
+./build/neoc --version | grep -q "^neoc 0\.9\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -234,6 +235,19 @@ if ./build/neoc tests/tmp/miss_map_key.nc 2> tests/tmp/mm.err; then
     exit 1
 fi
 grep -q "miss_map_key.nc:3: fatal: map key not found" tests/tmp/mm.err
+
+# Phase 2.3: external C header ingestion, lang completeness, neoc gen --each
+./build/neoc build tests/m2/ext_c_user.nc -o tests/tmp/ext_c_user tests/m2/ext_c_lib.c
+./tests/tmp/ext_c_user | grep -q "^ext_c_user: OK$"
+
+./build/neoc tests/m2/lang_complete.nc | grep -q "^lang_complete: OK$"
+
+./build/neoc gen --each tests/m1/core_features.nc -o tests/tmp/each_out
+test -f tests/tmp/each_out/neoc_shared.h
+test -f tests/tmp/each_out/core_features.c
+test -f tests/tmp/each_out/math_helper.c
+$CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
+./tests/tmp/each_bin | grep -q "^core_features: OK$"
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

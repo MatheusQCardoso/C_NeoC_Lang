@@ -32,6 +32,11 @@ typedef struct Parser {
 bool parse_file(Arena *arena, InternTable *intern, DiagEngine *diag,
                 uint32_t file_id, const char *path,
                 const TokenList *toks, AstFile *out);
+bool parse_file_with_types(Arena *arena, InternTable *intern, DiagEngine *diag,
+                           uint32_t file_id, const char *path,
+                           const TokenList *toks,
+                           const char *const *known_types, size_t known_count,
+                           AstFile *out);
 
 /* Internal parser helpers */
 const Token *p_peek(const Parser *p, size_t ahead);
@@ -40,6 +45,7 @@ const Token *p_advance(Parser *p);
 bool p_check(const Parser *p, TokenKind k);
 bool p_match(Parser *p, TokenKind k);
 const Token *p_expect(Parser *p, TokenKind k, const char *what);
+const Token *p_expect_name(Parser *p, const char *what);
 void p_skip_nl(Parser *p);
 void p_expect_term(Parser *p);
 bool p_at_term(const Parser *p);

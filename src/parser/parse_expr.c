@@ -530,6 +530,25 @@ AstExpr *p_parse_expr(Parser *p, int min_prec)
             continue;
         }
 
+        if (op == TOK_KW_IN) {
+            p_advance(p);
+            AstExpr *lo = p_parse_expr(p, prec + 1);
+            if (p_check(p, TOK_ELLIPSIS) || p_check(p, TOK_DOTDOTLT)) {
+                bool inc = (p_advance(p)->kind == TOK_ELLIPSIS);
+                AstExpr *hi = p_parse_expr(p, prec + 1);
+                AstExpr *inr = p_alloc_expr(p, EX_IN_RANGE, loc);
+                inr->a = lhs;
+                inr->b = lo;
+                inr->c = hi;
+                inr->is_inclusive = inc;
+                lhs = inr;
+                continue;
+            }
+            AstExpr *bin = p_alloc_expr(p, EX_BINARY, loc);
+            bin->op = op; bin->a = lhs; bin->b = lo;
+            lhs = bin;
+            continue;
+        }
         p_advance(p);
         int next_min = (prec == 2 || prec == 5) ? prec : (prec + 1);
         AstExpr *rhs = p_parse_expr(p, next_min);

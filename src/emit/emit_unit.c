@@ -31,9 +31,11 @@ const char *em_tmp(Emitter *e, const char *prefix)
     return copy;
 }
 
-static void emit_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
+void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
 {
-    if (d->is_static && !d->owner_type) sb_append(o, "static ");
+    if (d->is_static && (!d->owner_type || d->is_inline)) {
+        sb_append(o, "static ");
+    }
     if (d->is_extern) sb_append(o, "extern ");
     if (d->is_inline) sb_append(o, "inline ");
     if (d->ty && d->ty->kind == TY_RESULT) {
@@ -74,6 +76,11 @@ static void emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d)
               d->is_packed ? "NC_PACKED " : "", d->name);
     for (size_t k = 0; k < d->field_count; ++k) {
         sb_append(o, "    ");
+        if (k == 0u && d->align_expr) {
+            sb_append(o, "_Alignas(");
+            em_expr(e, o, d->align_expr, NULL);
+            sb_append(o, ") ");
+        }
         em_type(e, o, d->fields[k].ty, d->fields[k].name);
         if (d->fields[k].bit_width) {
             sb_append(o, " : ");
@@ -187,9 +194,15 @@ void em_decl_types(Emitter *e)
 void em_errors(Emitter *e)
 {
     for (size_t i = 0; i < e->usage->err_count; ++i) {
-        sb_printf(&e->out, "static const nc_error_info %s = { \"%s\" };\n",
-                  e->usage->errors[i].c_name,
-                  e->usage->errors[i].display_name);
+        if (e->extern_errors) {
+            sb_printf(&e->out, "extern const nc_error_info %s;\n",
+                      e->usage->errors[i].c_name);
+        } else {
+            sb_printf(&e->out,
+                      "static const nc_error_info %s = { \"%s\" };\n",
+                      e->usage->errors[i].c_name,
+                      e->usage->errors[i].display_name);
+        }
     }
     if (e->usage->err_count > 0u) sb_append_c(&e->out, '\n');
 }
@@ -207,23 +220,88 @@ void em_prototypes(Emitter *e)
                     !d->owner_type) {
                     continue;
                 }
-                emit_fn_sig(e, o, d);
+                em_fn_sig(e, o, d);
                 sb_append(o, ";\n");
             } else if (d->kind == DK_VAR) {
                 if (d->is_static) sb_append(o, "static ");
                 if (d->is_extern) sb_append(o, "extern ");
+                if (d->is_thread_local) sb_append(o, "_Thread_local ");
                 em_type(e, o, d->ty, d->c_name ? d->c_name : d->name);
                 if (!d->is_extern) {
                     if (!d->is_uninit) {
                         sb_append(o, " = ");
                         if (d->init_expr) {
-                            em_expr(e, o, d->init_expr, d->ty);
+                            if (d->ty && d->ty->kind == TY_STR &&
+                                (d->init_expr->kind == EX_STRING ||
+                                 d->init_expr->kind == EX_RAW_STRING)) {
+                                sb_append(o, "{ (const uint8_t *)");
+                                if (d->init_expr->kind == EX_RAW_STRING) {
+                                    em_raw_str_lit(o, d->init_expr->text,
+                                                   d->init_expr->text_len);
+                                } else {
+                                    em_c_str_lit(o, d->init_expr->text,
+                                                 d->init_expr->text_len,
+                                                 false);
+                                }
+                                sb_append(o, ", sizeof(");
+                                if (d->init_expr->kind == EX_RAW_STRING) {
+                                    em_raw_str_lit(o, d->init_expr->text,
+                                                   d->init_expr->text_len);
+                                } else {
+                                    em_c_str_lit(o, d->init_expr->text,
+                                                 d->init_expr->text_len,
+                                                 false);
+                                }
+                                sb_append(o, ") - 1 }");
+                            } else if (d->ty && d->ty->kind == TY_WSTR &&
+                                       d->init_expr->kind == EX_WSTRING) {
+                                sb_append(o, "{ ");
+                                em_c_str_lit(o, d->init_expr->text,
+                                             d->init_expr->text_len, true);
+                                sb_append(o, ", sizeof(");
+                                em_c_str_lit(o, d->init_expr->text,
+                                             d->init_expr->text_len, true);
+                                sb_append(o, ") / sizeof(wchar_t) - 1 }");
+                            } else if (d->ty && d->ty->kind == TY_STR &&
+                                       d->init_expr->kind == EX_TERNARY &&
+                                       d->init_expr->b &&
+                                       d->init_expr->c &&
+                                       d->init_expr->b->kind == EX_STRING &&
+                                       d->init_expr->c->kind == EX_STRING) {
+                                sb_append(o, "{ (");
+                                em_expr(e, o, d->init_expr->a, NULL);
+                                sb_append(o, ") ? (const uint8_t *)");
+                                em_c_str_lit(o, d->init_expr->b->text,
+                                             d->init_expr->b->text_len,
+                                             false);
+                                sb_append(o, " : (const uint8_t *)");
+                                em_c_str_lit(o, d->init_expr->c->text,
+                                             d->init_expr->c->text_len,
+                                             false);
+                                sb_append(o, ", (");
+                                em_expr(e, o, d->init_expr->a, NULL);
+                                sb_append(o, ") ? sizeof(");
+                                em_c_str_lit(o, d->init_expr->b->text,
+                                             d->init_expr->b->text_len,
+                                             false);
+                                sb_append(o, ") - 1 : sizeof(");
+                                em_c_str_lit(o, d->init_expr->c->text,
+                                             d->init_expr->c->text_len,
+                                             false);
+                                sb_append(o, ") - 1 }");
+                            } else {
+                                em_expr(e, o, d->init_expr, d->ty);
+                            }
                         } else {
                             em_zero_init(e, o, d->ty);
                         }
                     }
                 }
                 sb_append(o, ";\n");
+            } else if (d->kind == DK_PREPROC && d->text) {
+                if (strncmp(d->text, "#include", 8) != 0) {
+                    sb_printf(o, "%s\n", d->text);
+                }
             } else if (d->kind == DK_STATIC_ASSERT) {
                 sb_append(o, "_Static_assert(");
                 em_expr(e, o, d->init_expr, NULL);
@@ -232,30 +310,14 @@ void em_prototypes(Emitter *e)
         }
     }
     for (size_t i = 0; i < e->sema->mono_func_count; ++i) {
-        emit_fn_sig(e, o, e->sema->mono_funcs[i]);
+        em_fn_sig(e, o, e->sema->mono_funcs[i]);
         sb_append(o, ";\n");
     }
     sb_append_c(o, '\n');
 }
 
-bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
-                 LoadedUnit *unit, Sema *sema, bool is_test_mode,
-                 bool no_bounds_check, StrBuf *out)
+void em_prepare_usage(Arena *arena, StdUsage *usage)
 {
-    Emitter e;
-    memset(&e, 0, sizeof(e));
-    e.arena = arena;
-    e.diag = diag;
-    e.usage = usage;
-    e.unit = unit;
-    e.sema = sema;
-    e.is_test_mode = is_test_mode;
-    e.no_bounds_check = no_bounds_check;
-    e.emit_lines = true;
-    e.cur_file_id = (uint32_t)-1;
-    sb_init(&e.out);
-    sb_init(&e.pre);
-
     if (usage->rt_trap || usage->rt_bounds) {
         usage->headers |= STD_STDIO | STD_STDLIB;
     }
@@ -278,6 +340,21 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
         std_req_result(usage, arena, wst);
         std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
     }
+    if (usage->rt_to_cstr) {
+        usage->headers |= STD_STDINT | STD_STDDEF | STD_STRING;
+        usage->rt_str = true;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *ct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *cpt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        ct->kind = TY_CHAR;
+        ct->is_const = true;
+        cpt->kind = TY_PTR;
+        cpt->base = ct;
+        std_req_slice(usage, arena, u8t);
+        std_req_result(usage, arena, cpt);
+        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
+    }
     if (usage->rt_fmt) {
         usage->headers |= STD_STDIO | STD_STDINT | STD_STDDEF;
         AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
@@ -296,6 +373,9 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     if (usage->rt_sort) {
         usage->headers |= STD_STDLIB;
     }
+    if (usage->rt_bsearch) {
+        usage->headers |= STD_STDDEF;
+    }
     if (usage->rt_typeinfo) {
         usage->headers |= STD_STDINT | STD_STDDEF;
         usage->rt_str = true;
@@ -305,6 +385,27 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
                           STD_STRING | STD_STDBOOL;
         usage->rt_trap = true;
     }
+}
+
+bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
+                 LoadedUnit *unit, Sema *sema, bool is_test_mode,
+                 bool no_bounds_check, StrBuf *out)
+{
+    Emitter e;
+    memset(&e, 0, sizeof(e));
+    e.arena = arena;
+    e.diag = diag;
+    e.usage = usage;
+    e.unit = unit;
+    e.sema = sema;
+    e.is_test_mode = is_test_mode;
+    e.no_bounds_check = no_bounds_check;
+    e.emit_lines = true;
+    e.cur_file_id = (uint32_t)-1;
+    sb_init(&e.out);
+    sb_init(&e.pre);
+
+    em_prepare_usage(arena, usage);
 
     sb_append(&e.out, "/* Generated by neoc — ISO C11 */\n");
     for (uint32_t b = 1u; b <= (1u << 16); b <<= 1) {
@@ -321,8 +422,10 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     for (size_t fi = 0; fi < unit->file_count; ++fi) {
         const AstFile *af = &unit->files[fi];
         for (size_t di = 0; di < af->decl_count; ++di) {
-            if (af->decls[di]->kind == DK_PREPROC) {
-                sb_printf(&e.out, "%s\n", af->decls[di]->text);
+            const AstDecl *d = af->decls[di];
+            if (d->kind == DK_PREPROC && d->text &&
+                strncmp(d->text, "#include", 8) == 0) {
+                sb_printf(&e.out, "%s\n", d->text);
             }
         }
     }
@@ -338,7 +441,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
         e.cur_fn = d;
         e.defer_top = NULL;
         em_line(&e, d->loc);
-        emit_fn_sig(&e, &e.out, d);
+        em_fn_sig(&e, &e.out, d);
         sb_append(&e.out, "\n");
         em_stmt(&e, d->body);
         sb_append_c(&e.out, '\n');
@@ -360,7 +463,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
             e.cur_fn = d;
             e.defer_top = NULL;
             em_line(&e, d->loc);
-            emit_fn_sig(&e, &e.out, d);
+            em_fn_sig(&e, &e.out, d);
             sb_append(&e.out, "\n");
             em_stmt(&e, d->body);
             sb_append_c(&e.out, '\n');

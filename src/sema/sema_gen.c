@@ -316,6 +316,77 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
             std_mark_type(s->usage, inst->fields[i].ty);
         }
     }
+    /* Instantiate methods declared for this generic struct recipe */
+    for (size_t i = 0; i < s->global->count; ++i) {
+        Symbol *ms = &s->global->syms[i];
+        if (ms->kind != SYM_METHOD || !ms->decl || !ms->owner_type) continue;
+        if (strcmp(ms->owner_type, recipe->name) != 0) continue;
+        AstDecl *mr = ms->decl;
+        if (mr->type_param_count != n && mr->type_param_count != 0u) continue;
+        const char *const *mtp = mr->type_param_count ? mr->type_params
+                                                      : recipe->type_params;
+        AstDecl *mi = (AstDecl *)arena_alloc(s->arena, sizeof(AstDecl));
+        *mi = *mr;
+        mi->owner_type = mname;
+        mi->type_params = NULL;
+        mi->type_param_count = 0u;
+        mi->is_static = true;
+        mi->is_inline = true;
+        StrBuf cn;
+        sb_init(&cn);
+        sb_printf(&cn, "%s__%s", mname, mr->name);
+        mi->c_name = arena_strdup(s->arena, sb_cstr(&cn), cn.len);
+        sb_free(&cn);
+        mi->ty = subst_type(s, mr->ty, mtp, targs, n);
+        std_mark_type(s->usage, mi->ty);
+        if (mi->ty && mi->ty->kind == TY_RESULT) {
+            std_req_result(s->usage, s->arena, mi->ty->base);
+        }
+        if (mr->param_count > 0u) {
+            mi->params = (Param *)arena_alloc(
+                s->arena, mr->param_count * sizeof(Param));
+            for (size_t k = 0; k < mr->param_count; ++k) {
+                mi->params[k] = mr->params[k];
+                mi->params[k].ty = subst_type(s, mr->params[k].ty,
+                                              mtp, targs, n);
+                std_mark_type(s->usage, mi->params[k].ty);
+            }
+        }
+        mi->body = clone_stmt(s, mr->body, mtp, targs, n);
+        push_mono(s->arena, &s->mono_funcs, &s->mono_func_count,
+                  &s->mono_func_cap, mi);
+        s_add_sym(s, s->global, SYM_METHOD, mi->name, mi->ty, mi);
+
+        if (mi->body) {
+            AstDecl *prev_fn = s->cur_fn;
+            uint32_t prev_fid = s->cur_file_id;
+            bool prev_mut = s->saw_self_mut;
+            Scope *prev_sc = s->scope;
+
+            s->cur_fn = mi;
+            s->cur_file_id = mi->file_id;
+            s->saw_self_mut = false;
+            s->scope = s->global;
+            s_push_scope(s);
+            AstType *st = s_make_type(s, TY_NAMED, mi->loc);
+            st->name = mname;
+            AstType *pt = s_make_type(s, TY_PTR, mi->loc);
+            pt->base = st;
+            s_add_sym(s, s->scope, SYM_VAR, "self", pt, NULL);
+            for (size_t k = 0; k < mi->param_count; ++k) {
+                s_add_sym(s, s->scope, SYM_VAR, mi->params[k].name,
+                          mi->params[k].ty, NULL);
+            }
+            s_check_stmt(s, mi->body);
+            if (!s->saw_self_mut) mi->is_method_const = true;
+            s_pop_scope(s);
+
+            s->scope = prev_sc;
+            s->saw_self_mut = prev_mut;
+            s->cur_file_id = prev_fid;
+            s->cur_fn = prev_fn;
+        }
+    }
     return inst;
 }
 

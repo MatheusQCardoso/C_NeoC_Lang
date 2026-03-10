@@ -10,7 +10,11 @@ void em_c_str_lit(StrBuf *sb, const char *s, size_t len, bool is_wide)
 {
     if (is_wide) sb_append_c(sb, 'L');
     sb_append_c(sb, '"');
-    sb_append_n(sb, s, len);
+    for (size_t i = 0; i < len; ++i) {
+        if (s[i] == '\n') sb_append(sb, "\\n");
+        else if (s[i] == '\r') sb_append(sb, "\\r");
+        else sb_append_c(sb, s[i]);
+    }
     sb_append_c(sb, '"');
 }
 
@@ -19,7 +23,9 @@ void em_raw_str_lit(StrBuf *sb, const char *s, size_t len)
     sb_append_c(sb, '"');
     for (size_t i = 0; i < len; ++i) {
         if (s[i] == '\\' || s[i] == '"') sb_append_c(sb, '\\');
-        sb_append_c(sb, s[i]);
+        if (s[i] == '\n') sb_append(sb, "\\n");
+        else if (s[i] == '\r') sb_append(sb, "\\r");
+        else sb_append_c(sb, s[i]);
     }
     sb_append_c(sb, '"');
 }
@@ -464,5 +470,85 @@ bool em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call)
     em_indent(e, &e->pre);
     sb_append(&e->pre, "}\n");
     sb_append(sb, "(void)0");
+    return true;
+}
+
+bool em_bsearch_call(Emitter *e, StrBuf *sb, const AstExpr *call)
+{
+    if (!call->a || call->a->kind != EX_MEMBER || call->a->is_static_ref) {
+        return false;
+    }
+    if (strcmp(call->a->text, "binary_search") != 0 || call->arg_count < 1u) {
+        return false;
+    }
+    const AstExpr *recv = call->a->a;
+    const AstType *rty = recv ? recv->ty : NULL;
+    if (!rty || (rty->kind != TY_ARRAY && rty->kind != TY_SLICE)) {
+        return false;
+    }
+    const AstType *elem = rty->base;
+    const char *pt = em_tmp(e, "bsp");
+    const char *ln = em_tmp(e, "bsn");
+    const char *lo = em_tmp(e, "bsl");
+    const char *hi = em_tmp(e, "bsh");
+    const char *md = em_tmp(e, "bsm");
+    const char *ky = em_tmp(e, "bsk");
+    const char *rs = em_tmp(e, "bsr");
+
+    em_indent(e, &e->pre);
+    em_type_plain(e, &e->pre, elem);
+    sb_printf(&e->pre, " *%s = ", pt);
+    if (rty->kind == TY_ARRAY) {
+        em_expr(e, &e->pre, recv, NULL);
+        sb_append(&e->pre, ";\n");
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "size_t %s = sizeof(", ln);
+        em_expr(e, &e->pre, recv, NULL);
+        sb_append(&e->pre, ") / sizeof((");
+        em_expr(e, &e->pre, recv, NULL);
+        sb_append(&e->pre, ")[0]);\n");
+    } else {
+        const char *sl = em_tmp(e, "sl");
+        StrBuf sbuf;
+        sb_init(&sbuf);
+        em_expr(e, &sbuf, recv, NULL);
+        sb_append(&e->pre, "NULL;\n");
+        em_indent(e, &e->pre);
+        em_type(e, &e->pre, rty, sl);
+        sb_printf(&e->pre, " = %s;\n", sb_cstr(&sbuf));
+        sb_free(&sbuf);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "%s = %s.ptr;\n", pt, sl);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "size_t %s = %s.len;\n", ln, sl);
+    }
+    StrBuf kbuf;
+    sb_init(&kbuf);
+    em_expr(e, &kbuf, call->args[0], elem);
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, elem, ky);
+    sb_printf(&e->pre, " = %s;\n", sb_cstr(&kbuf));
+    sb_free(&kbuf);
+    em_indent(e, &e->pre);
+    sb_append(&e->pre, "const ");
+    em_type_plain(e, &e->pre, elem);
+    sb_printf(&e->pre, " *%s = NULL;\n", rs);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = 0, %s = %s;\n", lo, hi, ln);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "while (%s < %s) {\n", lo, hi);
+    e->indent++;
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = %s + (%s - %s) / 2;\n", md, lo, hi, lo);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "if (%s[%s] == %s) { %s = &%s[%s]; break; }\n",
+              pt, md, ky, rs, pt, md);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "if (%s[%s] < %s) %s = %s + 1; else %s = %s;\n",
+              pt, md, ky, lo, md, hi, md);
+    e->indent--;
+    em_indent(e, &e->pre);
+    sb_append(&e->pre, "}\n");
+    sb_append(sb, rs);
     return true;
 }

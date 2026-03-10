@@ -221,9 +221,28 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             res = s_check_expr(s, chosen, expected);
             break;
         }
+        case EX_IN_RANGE:
+            s_check_expr(s, e->a, NULL);
+            s_check_expr(s, e->b, e->a->ty);
+            s_check_expr(s, e->c, e->a->ty);
+            s->usage->headers |= STD_STDBOOL;
+            res = s_make_type(s, TY_BOOL, e->loc);
+            break;
         case EX_BINARY: {
             AstType *lt = s_check_expr(s, e->a, NULL);
+            if (lt && lt->kind == TY_RESULT && e->a->kind != EX_CATCH &&
+                !(e->a->kind == EX_POSTFIX && e->a->op == TOK_QUESTION)) {
+                e->a->auto_unwrap = true;
+                s->usage->rt_trap = true;
+                lt = lt->base;
+            }
             AstType *rt = s_check_expr(s, e->b, lt);
+            if (rt && rt->kind == TY_RESULT && e->b->kind != EX_CATCH &&
+                !(e->b->kind == EX_POSTFIX && e->b->op == TOK_QUESTION)) {
+                e->b->auto_unwrap = true;
+                s->usage->rt_trap = true;
+                rt = rt->base;
+            }
             if (is_assign_op(e->op) && expr_touches_self_root(e->a)) {
                 s->saw_self_mut = true;
             }
@@ -451,6 +470,13 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 AstType *bt = arm->body_expr
                                   ? s_check_expr(s, arm->body_expr, expected)
                                   : NULL;
+                if (bt && bt->kind == TY_RESULT &&
+                    expected && expected->kind != TY_RESULT &&
+                    arm->body_expr->kind != EX_CATCH) {
+                    arm->body_expr->auto_unwrap = true;
+                    s->usage->rt_trap = true;
+                    bt = bt->base;
+                }
                 if (!res && bt) res = bt;
                 if (arm->body_stmt) s_check_stmt(s, arm->body_stmt);
                 s_pop_scope(s);

@@ -121,7 +121,7 @@ void em_stmt(Emitter *e, const AstStmt *st)
             StrBuf ex;
             sb_init(&ex);
             if (st->init_expr) {
-                em_expr(e, &ex, st->init_expr, st->var_type);
+                em_arg_maybe_slice(e, &ex, st->init_expr, st->var_type);
             }
             flush_pre(e);
             if (st->init_expr && st->init_expr->ty &&

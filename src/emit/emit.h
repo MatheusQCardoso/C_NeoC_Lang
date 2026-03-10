@@ -34,6 +34,7 @@ typedef struct Emitter {
     bool is_test_mode;
     bool no_bounds_check;
     bool emit_lines;
+    bool extern_errors;
     AstDecl *cur_fn;
     DeferScope *defer_top;
     uint32_t cur_file_id;
@@ -45,8 +46,13 @@ typedef struct Emitter {
 bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
                  LoadedUnit *unit, Sema *sema, bool is_test_mode,
                  bool no_bounds_check, StrBuf *out);
+bool emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage,
+                    LoadedUnit *unit, Sema *sema, bool no_bounds_check,
+                    const char *out_dir);
 
 /* Internal emitter helpers */
+void em_prepare_usage(Arena *arena, StdUsage *usage);
+void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d);
 void em_line(Emitter *e, SourceLoc loc);
 void em_indent(Emitter *e, StrBuf *sb);
 const char *em_tmp(Emitter *e, const char *prefix);
@@ -68,6 +74,7 @@ void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st);
 void em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
                     const AstType *expected);
 void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
+void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_c_str_lit(StrBuf *sb, const char *s, size_t len, bool is_wide);
 void em_raw_str_lit(StrBuf *sb, const char *s, size_t len);
 void em_int_lit(StrBuf *sb, const char *s, size_t len);
@@ -76,6 +83,7 @@ void em_slice_or_arr(Emitter *e, StrBuf *sb, const AstExpr *arg,
 void em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg,
                         const AstType *param_ty);
 bool em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call);
+bool em_bsearch_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty);

@@ -133,6 +133,15 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
             s->usage->headers |= STD_STDLIB;
             return s_make_type(s, TY_VOID, e->loc);
         }
+        if (strcmp(e->text, "binary_search") == 0) {
+            s->usage->rt_bsearch = true;
+            s->usage->headers |= STD_STDDEF;
+            AstType *cp = s_make_type(s, TY_PTR, e->loc);
+            cp->base = (AstType *)arena_alloc(s->arena, sizeof(AstType));
+            *cp->base = *target->base;
+            cp->base->is_const = true;
+            return cp;
+        }
     }
     if (target && target->kind == TY_ERROR && strcmp(e->text, "name") == 0) {
         AstType *cp = s_make_type(s, TY_PTR, e->loc);

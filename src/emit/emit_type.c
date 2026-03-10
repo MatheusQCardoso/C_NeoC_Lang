@@ -84,7 +84,7 @@ void em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name)
     }
     if (ty->kind == TY_FN) {
         em_type_plain(e, sb, ty->base);
-        sb_append(sb, " (*");
+        sb_append(sb, ty->is_const ? " (*const " : " (*");
         if (name) sb_append(sb, name);
         sb_append(sb, ")(");
         if (ty->param_count == 0u) {
@@ -99,16 +99,25 @@ void em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name)
         return;
     }
     if (ty->kind == TY_ARRAY) {
-        StrBuf inner;
-        sb_init(&inner);
-        if (name) sb_append(&inner, name);
-        sb_append_c(&inner, '[');
-        if (ty->array_len) {
-            em_expr(e, &inner, ty->array_len, NULL);
+        const AstType *cur = ty;
+        const AstExpr *lens[16];
+        size_t lcnt = 0u;
+        while (cur && cur->kind == TY_ARRAY && lcnt < 16u) {
+            lens[lcnt++] = cur->array_len;
+            cur = cur->base;
         }
-        sb_append_c(&inner, ']');
-        em_type(e, sb, ty->base, sb_cstr(&inner));
-        sb_free(&inner);
+        StrBuf dims;
+        sb_init(&dims);
+        if (name) sb_append(&dims, name);
+        for (size_t i = lcnt; i > 0u; --i) {
+            sb_append_c(&dims, '[');
+            if (lens[i - 1u]) {
+                em_expr(e, &dims, lens[i - 1u], NULL);
+            }
+            sb_append_c(&dims, ']');
+        }
+        em_type(e, sb, cur, sb_cstr(&dims));
+        sb_free(&dims);
         return;
     }
     if (ty->kind == TY_PTR) {

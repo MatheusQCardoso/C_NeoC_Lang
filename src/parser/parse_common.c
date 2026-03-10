@@ -48,6 +48,29 @@ const Token *p_expect(Parser *p, TokenKind k, const char *what)
     return p_cur(p);
 }
 
+static bool is_soft_name_kw(TokenKind k)
+{
+    switch (k) {
+        case TOK_KW_I8: case TOK_KW_I16: case TOK_KW_I32: case TOK_KW_I64:
+        case TOK_KW_U8: case TOK_KW_U16: case TOK_KW_U32: case TOK_KW_U64:
+        case TOK_KW_ISIZE: case TOK_KW_USIZE: case TOK_KW_F32: case TOK_KW_F64:
+        case TOK_KW_STR: case TOK_KW_WSTR: case TOK_KW_WCHAR:
+            return true;
+        default:
+            return false;
+    }
+}
+
+const Token *p_expect_name(Parser *p, const char *what)
+{
+    const Token *t = p_cur(p);
+    if (t->kind == TOK_IDENT || is_soft_name_kw(t->kind)) {
+        return p_advance(p);
+    }
+    diag_error(p->diag, t->loc, "expected %s", what);
+    return t;
+}
+
 void p_skip_nl(Parser *p)
 {
     while (p_check(p, TOK_NEWLINE)) {

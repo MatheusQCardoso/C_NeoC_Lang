@@ -84,134 +84,35 @@ static void emit_alloc_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     sb_append(sb, res_t);
 }
 
-static void emit_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
-{
-    if (ex->a && ex->a->kind == EX_IDENT &&
-        (strcmp(ex->a->text, "println") == 0 ||
-         strcmp(ex->a->text, "eprintln") == 0 ||
-         strcmp(ex->a->text, "wprintln") == 0 ||
-         strcmp(ex->a->text, "fmt_buf") == 0 ||
-         strcmp(ex->a->text, "wfmt_buf") == 0)) {
-        em_interp_call(e, sb, ex);
-        return;
-    }
-    if (ex->tagged_ctor) {
-        sb_append(sb, ex->tagged_ctor);
-        sb_append_c(sb, '(');
-        for (size_t i = 0; i < ex->arg_count; ++i) {
-            if (i > 0u) sb_append(sb, ", ");
-            em_expr(e, sb, ex->args[i], NULL);
-        }
-        sb_append_c(sb, ')');
-        return;
-    }
-    if (em_map_call(e, sb, ex)) {
-        return;
-    }
-    if (em_sort_call(e, sb, ex)) {
-        return;
-    }
-    if (ex->a && ex->a->kind == EX_MEMBER && !ex->a->is_static_ref) {
-        const char *mn = ex->a->text;
-        const AstExpr *recv = ex->a->a;
-        if (strcmp(mn, "is_alpha") == 0) {
-            sb_append(sb, "(iswalpha(");
-            em_expr(e, sb, recv, NULL);
-            sb_append(sb, ") != 0)");
-            return;
-        }
-        if (strcmp(mn, "to_upper") == 0) {
-            sb_append(sb, "(wchar_t)towupper(");
-            em_expr(e, sb, recv, NULL);
-            sb_append_c(sb, ')');
-            return;
-        }
-        if (strcmp(mn, "starts_with") == 0) {
-            sb_append(sb, "nc_wstr_starts_with(");
-            em_expr(e, sb, recv, NULL);
-            sb_append(sb, ", ");
-            em_expr(e, sb, ex->args[0], NULL);
-            sb_append_c(sb, ')');
-            return;
-        }
-        if (strcmp(mn, "to_utf8") == 0) {
-            AstType u8t;
-            memset(&u8t, 0, sizeof(u8t));
-            u8t.kind = TY_U8;
-            sb_append(sb, "nc_wstr_to_utf8(");
-            em_expr(e, sb, recv, NULL);
-            sb_append(sb, ", ");
-            em_slice_or_arr(e, sb, ex->args[0], &u8t);
-            sb_append_c(sb, ')');
-            return;
-        }
-        if (strcmp(mn, "to_wstr") == 0) {
-            AstType wct;
-            memset(&wct, 0, sizeof(wct));
-            wct.kind = TY_WCHAR;
-            sb_append(sb, "nc_str_to_wstr(");
-            em_expr(e, sb, recv, NULL);
-            sb_append(sb, ", ");
-            em_slice_or_arr(e, sb, ex->args[0], &wct);
-            sb_append_c(sb, ')');
-            return;
-        }
-        if (ex->a->is_method_call && ex->a->resolved_fn) {
-            sb_printf(sb, "%s(%s", ex->a->resolved_fn,
-                      ex->a->is_arrow ? "" : "&");
-            em_expr(e, sb, recv, NULL);
-            for (size_t i = 0; i < ex->arg_count; ++i) {
-                sb_append(sb, ", ");
-                em_expr(e, sb, ex->args[i], NULL);
-            }
-            sb_append_c(sb, ')');
-            return;
-        }
-    }
-    em_expr(e, sb, ex->a, NULL);
-    sb_append_c(sb, '(');
-    AstDecl *fdecl = NULL;
-    if (ex->a && ex->a->kind == EX_IDENT) {
-        Symbol *fs = s_lookup(e->sema, ex->a->text);
-        if (fs && fs->kind == SYM_FUNC) fdecl = fs->decl;
-    }
-    if (ex->has_variadic_pack) {
-        for (size_t i = 0; i < ex->variadic_start; ++i) {
-            if (i > 0u) sb_append(sb, ", ");
-            AstType *ep = (fdecl && i < fdecl->param_count)
-                              ? fdecl->params[i].ty : NULL;
-            em_arg_maybe_slice(e, sb, ex->args[i], ep);
-        }
-        if (ex->variadic_start > 0u) sb_append(sb, ", ");
-        size_t vc = ex->arg_count - ex->variadic_start;
-        const char *sl = em_slice_name(e, ex->variadic_elem);
-        if (vc == 0u) {
-            sb_printf(sb, "(%s){ NULL, 0 }", sl);
-        } else {
-            sb_printf(sb, "(%s){ (", sl);
-            em_type_plain(e, sb, ex->variadic_elem);
-            sb_append(sb, "[]){ ");
-            for (size_t i = ex->variadic_start; i < ex->arg_count; ++i) {
-                if (i > ex->variadic_start) sb_append(sb, ", ");
-                em_expr(e, sb, ex->args[i], ex->variadic_elem);
-            }
-            sb_printf(sb, " }, %zu }", vc);
-        }
-        sb_append_c(sb, ')');
-        return;
-    }
-    for (size_t i = 0; i < ex->arg_count; ++i) {
-        if (i > 0u) sb_append(sb, ", ");
-        AstType *ep = (fdecl && i < fdecl->param_count)
-                          ? fdecl->params[i].ty
-                          : NULL;
-        em_arg_maybe_slice(e, sb, ex->args[i], ep);
-    }
-    sb_append_c(sb, ')');
-}
+static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                            const AstType *expected);
 
 void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
              const AstType *expected)
+{
+    if (!ex) return;
+    if (ex->auto_unwrap && ex->ty && ex->ty->kind == TY_RESULT) {
+        const char *au = em_tmp(e, "au");
+        StrBuf ibuf;
+        sb_init(&ibuf);
+        emit_expr_inner(e, &ibuf, ex, NULL);
+        em_indent(e, &e->pre);
+        em_type(e, &e->pre, ex->ty, au);
+        sb_printf(&e->pre, " = %s;\n", sb_cstr(&ibuf));
+        sb_free(&ibuf);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre,
+                  "if (%s.err != NULL) nc_trap_err(%s.err, \"%s\", %u);\n",
+                  au, au, e->cur_file_path ? e->cur_file_path : "",
+                  ex->loc.line);
+        sb_printf(sb, "%s.val", au);
+        return;
+    }
+    emit_expr_inner(e, sb, ex, expected);
+}
+
+static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                            const AstType *expected)
 {
     if (!ex) return;
 
@@ -236,7 +137,9 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
-                sb_printf(sb, ", %zu }", ex->text_len);
+                sb_append(sb, ", sizeof(");
+                em_c_str_lit(sb, ex->text, ex->text_len, false);
+                sb_append(sb, ") - 1 }");
             }
             break;
         case EX_RAW_STRING:
@@ -246,7 +149,9 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
                 em_raw_str_lit(sb, ex->text, ex->text_len);
-                sb_printf(sb, ", %zu }", ex->text_len);
+                sb_append(sb, ", sizeof(");
+                em_raw_str_lit(sb, ex->text, ex->text_len);
+                sb_append(sb, ") - 1 }");
             }
             break;
         case EX_WSTRING:
@@ -256,7 +161,9 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             } else {
                 sb_append(sb, "(nc_wstr){ ");
                 em_c_str_lit(sb, ex->text, ex->text_len, true);
-                sb_printf(sb, ", %zu }", ex->text_len);
+                sb_append(sb, ", sizeof(");
+                em_c_str_lit(sb, ex->text, ex->text_len, true);
+                sb_append(sb, ") / sizeof(wchar_t) - 1 }");
             }
             break;
         case EX_INTERP:
@@ -324,6 +231,22 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_append(sb, ex->op == TOK_PLUSPLUS ? "++" : "--");
             }
             break;
+        case EX_IN_RANGE: {
+            const char *iv = em_tmp(e, "in");
+            StrBuf abuf;
+            sb_init(&abuf);
+            em_expr(e, &abuf, ex->a, NULL);
+            em_indent(e, &e->pre);
+            em_type(e, &e->pre, ex->a->ty, iv);
+            sb_printf(&e->pre, " = %s;\n", sb_cstr(&abuf));
+            sb_free(&abuf);
+            sb_printf(sb, "(%s >= ", iv);
+            em_expr(e, sb, ex->b, ex->a->ty);
+            sb_printf(sb, " && %s %s ", iv, ex->is_inclusive ? "<=" : "<");
+            em_expr(e, sb, ex->c, ex->a->ty);
+            sb_append_c(sb, ')');
+            break;
+        }
         case EX_BINARY:
             if (ex->is_map_set) {
                 const AstType *mt = ex->a->a->ty;
@@ -477,7 +400,7 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 }
                 sb_append_c(sb, ')');
             } else {
-                emit_call_expr(e, sb, ex);
+                em_call_expr(e, sb, ex);
             }
             break;
         case EX_NAMEOF: {
@@ -536,7 +459,11 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
             }
             break;
         case EX_SLICE: {
-            const char *sl_n = em_slice_name(e, ex->a->ty->base);
+            const AstType *el = (expected && expected->kind == TY_SLICE &&
+                                 expected->base)
+                                    ? expected->base
+                                    : ex->a->ty->base;
+            const char *sl_n = em_slice_name(e, el);
             sb_printf(sb, "(%s){ ", sl_n);
             if (ex->a->ty->kind == TY_SLICE) {
                 em_expr(e, sb, ex->a, NULL);

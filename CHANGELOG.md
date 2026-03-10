@@ -2,6 +2,15 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.9.0
+- Implemented Phase 2.3 external C header ingestion, `neoc gen --each`, generic struct methods, and C11 language completeness:
+  - `src/platform.{h,c}`: added `plat_run_capture` and `plat_mkdir`.
+  - `src/loader/{loader.h,loader.c,c_ingest.c}`: pre-scans `include` statements before parsing, maps `neo::*` to `stdlib/neo/*.nc`, and ingests external C `.h` types via `cc -E -P` (with direct-read fallback) into `LoadedUnit::known_types`.
+  - `src/emit/{emit.h,emit_each.c,emit_unit.c,emit_call.c,emit_expr.c,emit_builtin.c,emit_type.c,emit_rt.c,emit_ctrl.c,emit_stmt.c}`: implemented `neoc gen --each` (shared `neoc_shared.h` + per-`.nc` `.c` files with `extern` error descriptors), `a in lo...hi`/`lo..<hi`, `switch` guard binding arms with fallthrough, auto-unwrapping of `TY_RESULT` in value expressions, `to_cstr`, `.binary_search`, `_Thread_local`, `alignas(N)` on structs, declaration-order multidimensional arrays, `const fn<...>`, multiline/escape string lengths via `sizeof(...) - 1`, C string-literal API coercion, and interleaved `#if`/`#else`/`#endif`.
+  - `src/parser/{parser.h,parse_common.c,parse_decl.c,parse_expr.c,parse_stmt.c}`: added `parse_file_with_types`, soft C variable names (`i8`..`u64`), `EX_IN_RANGE`, `thread_local`, and `Type x if cond =>` switch guard arms.
+  - `src/sema/{sema_gen.c,sema_member.c,sema_call.c,sema_expr.c}`: generic struct method instantiation (`static inline` emission), `to_cstr`, `.binary_search`, `EX_IN_RANGE`, and `auto_unwrap`.
+  - Added `tests/m2/{ext_c_lib.h,ext_c_lib.c,ext_c_user.nc,lang_complete.nc}` and `neoc gen --each` verification in `tests/run_tests.sh`.
+
 ## 0.8.0
 - Implemented Phase 2.2 `tagged union`, default & named arguments, struct field defaults, typed slice variadics, and native SBO `map<K, V>`:
   - `src/ast/ast.h`, `src/std_map/std_map.{h,c}`, `src/parser/{parse_common.c,parse_decl.c,parse_type.c,parse_expr.c,parse_stmt.c}`: parsed `tagged union`, `.Variant(T bind)` switch patterns, `map<K, V>` types and `{ k: v }` literals, named call args (`.name = val`), and variadic slice parameters.

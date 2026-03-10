@@ -49,6 +49,12 @@ SwitchArm *p_parse_switch_arms(Parser *p, bool is_expr, size_t *out_count)
                     pat.is_range = true;
                     pat.is_open_low = true;
                     pat.hi = p_parse_expr(p, 12);
+                } else if (p_is_type_start(p, 0u) &&
+                           p_peek(p, 1u)->kind == TOK_IDENT &&
+                           p_peek(p, 2u)->kind == TOK_KW_IF) {
+                    pat.bind_type = p_parse_type(p);
+                    pat.bind_name = p_advance(p)->text;
+                    arm.pats = NULL;
                 } else if (p_check(p, TOK_DOT) &&
                            p_peek(p, 1u)->kind == TOK_IDENT &&
                            p_peek(p, 2u)->kind == TOK_LPAREN &&
@@ -205,7 +211,7 @@ AstStmt *p_parse_var_stmt(Parser *p, bool is_static, bool is_const_hint)
     if (is_const_hint) {
         ty->is_const = true;
     }
-    const Token *nm = p_expect(p, TOK_IDENT, "variable name");
+    const Token *nm = p_expect_name(p, "variable name");
     const char *vname = nm->text;
     ty = p_parse_type_suffixes(p, ty, &vname);
 

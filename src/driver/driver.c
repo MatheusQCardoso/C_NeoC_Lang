@@ -90,13 +90,24 @@ static void derive_default_out(const char *in_path, const char *new_ext,
 
 static int invoke_cc(const CliOptions *opts, const char *c_path,
                      const char *bin_path, bool needs_libm,
-                     bool forward_extra)
+                     bool forward_extra, const char *src_path)
 {
-    const char *argv[NEOC_MAX_EXTRA_ARGS + 16];
+    const char *argv[NEOC_MAX_EXTRA_ARGS + 20];
     size_t ac = 0u;
     argv[ac++] = opts->cc_path ? opts->cc_path : "cc";
     argv[ac++] = "-std=c11";
     argv[ac++] = "-fwrapv";
+    StrBuf inc_flag;
+    sb_init(&inc_flag);
+    if (src_path) {
+        const char *slash = strrchr(src_path, '/');
+        if (slash) {
+            sb_append(&inc_flag, "-I");
+            sb_append_n(&inc_flag, src_path, (size_t)(slash - src_path));
+            argv[ac++] = sb_cstr(&inc_flag);
+        }
+    }
+    argv[ac++] = "-I.";
     if (opts->no_bounds_check) {
         argv[ac++] = "-DNEOC_NO_BOUNDS_CHECK";
     }
@@ -115,14 +126,43 @@ static int invoke_cc(const CliOptions *opts, const char *c_path,
     }
 #endif
     argv[ac] = NULL;
-    return plat_run_cmd(argv);
+    int rc = plat_run_cmd(argv);
+    sb_free(&inc_flag);
+    return rc;
 }
 
 int driver_gen(const CliOptions *opts)
 {
     if (opts->gen_each) {
-        fprintf(stderr, "neoc: --each is scheduled for Milestone 2\n");
-        return 1;
+        Arena arena;
+        InternTable intern;
+        DiagEngine diag;
+        LoadedUnit unit;
+        Sema sema;
+        StdUsage usage;
+
+        arena_init(&arena, 0u);
+        intern_init(&intern, &arena);
+        diag_init(&diag, stderr);
+        loader_init(&unit);
+        std_usage_init(&usage);
+
+        bool ok = loader_load_file(&unit, &arena, &intern, &diag, &usage,
+                                   opts->input_path);
+        if (ok) {
+            ok = sema_check_unit(&sema, &arena, &intern, &diag, &usage, &unit);
+        }
+        if (ok) {
+            const char *dir = opts->output_path ? opts->output_path : ".";
+            ok = emit_unit_each(&arena, &diag, &usage, &unit, &sema,
+                                opts->no_bounds_check, dir);
+        }
+
+        loader_free(&unit);
+        diag_free(&diag);
+        intern_free(&intern);
+        arena_free(&arena);
+        return ok ? 0 : 1;
     }
     StrBuf c_out;
     sb_init(&c_out);
@@ -175,7 +215,7 @@ int driver_build(const CliOptions *opts)
     int rc = 1;
     if (plat_write_file(sb_cstr(&tmp_c), sb_cstr(&c_out), c_out.len)) {
         rc = invoke_cc(opts, sb_cstr(&tmp_c), sb_cstr(&out_bin),
-                       usage.needs_libm, true);
+                       usage.needs_libm, true, opts->input_path);
         remove(sb_cstr(&tmp_c));
     }
 
@@ -213,7 +253,7 @@ int driver_run(const CliOptions *opts)
             return 1;
         }
         rc = invoke_cc(opts, sb_cstr(&tmp_c), sb_cstr(&tmp_bin),
-                       usage.needs_libm, false);
+                       usage.needs_libm, false, opts->input_path);
         remove(sb_cstr(&tmp_c));
         if (rc != 0) {
             sb_free(&tmp_c); sb_free(&tmp_bin); sb_free(&c_out);
@@ -286,7 +326,7 @@ int driver_test(const CliOptions *opts)
     int rc = 1;
     if (plat_write_file(sb_cstr(&tmp_c), sb_cstr(&c_out), c_out.len)) {
         rc = invoke_cc(opts, sb_cstr(&tmp_c), sb_cstr(&tmp_bin),
-                       usage.needs_libm, true);
+                       usage.needs_libm, true, target);
         remove(sb_cstr(&tmp_c));
         if (rc == 0) {
             const char *targv[5];

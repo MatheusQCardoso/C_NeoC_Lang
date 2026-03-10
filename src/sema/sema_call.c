@@ -94,6 +94,21 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
 
     if (!res) res = ct;
     if (e->a && e->a->kind == EX_IDENT && e->a->text &&
+        strcmp(e->a->text, "to_cstr") == 0) {
+        s->usage->rt_to_cstr = true;
+        for (size_t i = 0; i < e->arg_count; ++i) {
+            s_check_expr(s, e->args[i], NULL);
+        }
+        AstType *ct = s_make_type(s, TY_CHAR, e->loc);
+        ct->is_const = true;
+        AstType *pt = s_make_type(s, TY_PTR, e->loc);
+        pt->base = ct;
+        AstType *rt = s_make_type(s, TY_RESULT, e->loc);
+        rt->base = pt;
+        std_req_result(s->usage, s->arena, pt);
+        return rt;
+    }
+    if (e->a && e->a->kind == EX_IDENT && e->a->text &&
         strcmp(e->a->text, "exit") == 0) {
         s->usage->headers |= STD_STDLIB;
     }

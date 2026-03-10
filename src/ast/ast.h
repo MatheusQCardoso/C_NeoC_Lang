@@ -107,7 +107,8 @@ typedef enum ExprKind {
     EX_NAMEOF,        /* nameof(expr) */
     EX_TYPEINFO,      /* typeinfo(T) */
     EX_COMPTIME_SWITCH,/* comptime switch (T) { ... } */
-    EX_MAP_LIT        /* { "a": 1, "b": 2 } */
+    EX_MAP_LIT,       /* { "a": 1, "b": 2 } */
+    EX_IN_RANGE       /* a in lo...hi / a in lo..<hi */
 } ExprKind;
 
 typedef struct InitItem {
@@ -192,6 +193,7 @@ struct AstExpr {
     bool is_c_array_decay;
     bool is_slice_coerce;
     bool is_map_set;
+    bool auto_unwrap;
     bool has_variadic_pack;
     size_t variadic_start;
     AstType *variadic_elem;
@@ -314,6 +316,7 @@ struct AstDecl {
     bool is_method_const;    /* bodyless prototype or inferred by sema */
     bool is_c_varargs;
     bool is_comptime;
+    bool is_thread_local;
     const char **type_params;
     size_t type_param_count;
     AstExpr *align_expr;

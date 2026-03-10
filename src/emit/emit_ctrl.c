@@ -10,41 +10,121 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
 {
     AstDecl *tu = s_resolve_type_decl(e->sema, scrut->ty);
     bool is_tu = (tu && tu->kind == DK_TAGGED_UNION);
+    bool any_guard = false;
+    for (size_t i = 0; i < arm_count; ++i) {
+        if (arms[i].guard) any_guard = true;
+    }
+    const char *mflag = NULL;
+    if (any_guard) {
+        mflag = em_tmp(e, "swm");
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "int %s = 0;\n", mflag);
+    }
     bool has_def = false;
     for (size_t i = 0; i < arm_count; ++i) {
         const SwitchArm *arm = &arms[i];
         em_indent(e, &e->pre);
-        if (i > 0u) sb_append(&e->pre, "else ");
-        if (arm->is_default) {
-            has_def = true;
-            sb_append(&e->pre, "{\n");
-        } else {
-            sb_append(&e->pre, "if (");
-            for (size_t j = 0; j < arm->pat_count; ++j) {
-                const SwitchArmPat *pt = &arm->pats[j];
-                if (j > 0u) sb_append(&e->pre, " || ");
-                if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
-                    sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
-                              st, tu->name, pt->lo->text);
-                } else if (pt->is_range && pt->is_open_low) {
-                    sb_printf(&e->pre, "(%s < ", st);
-                    em_expr(e, &e->pre, pt->hi, scrut->ty);
-                    sb_append_c(&e->pre, ')');
-                } else if (pt->is_range) {
-                    sb_printf(&e->pre, "(%s >= ", st);
-                    em_expr(e, &e->pre, pt->lo, scrut->ty);
-                    sb_printf(&e->pre, " && %s %s ", st,
-                              pt->is_inclusive ? "<=" : "<");
-                    em_expr(e, &e->pre, pt->hi, scrut->ty);
-                    sb_append_c(&e->pre, ')');
-                } else {
-                    sb_printf(&e->pre, "%s == ", st);
-                    em_expr(e, &e->pre, pt->lo, scrut->ty);
+        if (any_guard) {
+            if (arm->is_default) {
+                has_def = true;
+                sb_printf(&e->pre, "if (!%s) {\n", mflag);
+            } else if (arm->guard && arm->pat_count == 1u &&
+                       arm->pats[0].bind_name) {
+                sb_printf(&e->pre, "if (!%s) {\n", mflag);
+                e->indent++;
+                em_indent(e, &e->pre);
+                em_type(e, &e->pre, arm->pats[0].bind_type,
+                        arm->pats[0].bind_name);
+                sb_printf(&e->pre, " = %s;\n", st);
+                StrBuf gbuf;
+                sb_init(&gbuf);
+                em_expr(e, &gbuf, arm->guard, NULL);
+                em_indent(e, &e->pre);
+                sb_printf(&e->pre, "if (%s) {\n", sb_cstr(&gbuf));
+                sb_free(&gbuf);
+                e->indent++;
+                em_indent(e, &e->pre);
+                sb_printf(&e->pre, "%s = 1;\n", mflag);
+                if (arm->body_expr) {
+                    StrBuf bbuf;
+                    sb_init(&bbuf);
+                    em_expr(e, &bbuf, arm->body_expr, rty);
+                    em_indent(e, &e->pre);
+                    sb_printf(&e->pre, "%s = %s;\n", res, sb_cstr(&bbuf));
+                    sb_free(&bbuf);
+                } else if (arm->body_stmt) {
+                    em_stmt_into(e, &e->pre, arm->body_stmt);
                 }
+                e->indent--;
+                em_indent(e, &e->pre);
+                sb_append(&e->pre, "}\n");
+                e->indent--;
+                em_indent(e, &e->pre);
+                sb_append(&e->pre, "}\n");
+                continue;
+            } else {
+                sb_printf(&e->pre, "if (!%s && (", mflag);
+                for (size_t j = 0; j < arm->pat_count; ++j) {
+                    const SwitchArmPat *pt = &arm->pats[j];
+                    if (j > 0u) sb_append(&e->pre, " || ");
+                    if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
+                        sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
+                                  st, tu->name, pt->lo->text);
+                    } else if (pt->is_range && pt->is_open_low) {
+                        sb_printf(&e->pre, "(%s < ", st);
+                        em_expr(e, &e->pre, pt->hi, scrut->ty);
+                        sb_append_c(&e->pre, ')');
+                    } else if (pt->is_range) {
+                        sb_printf(&e->pre, "(%s >= ", st);
+                        em_expr(e, &e->pre, pt->lo, scrut->ty);
+                        sb_printf(&e->pre, " && %s %s ", st,
+                                  pt->is_inclusive ? "<=" : "<");
+                        em_expr(e, &e->pre, pt->hi, scrut->ty);
+                        sb_append_c(&e->pre, ')');
+                    } else {
+                        sb_printf(&e->pre, "%s == ", st);
+                        em_expr(e, &e->pre, pt->lo, scrut->ty);
+                    }
+                }
+                sb_append(&e->pre, ")) {\n");
             }
-            sb_append(&e->pre, ") {\n");
+        } else {
+            if (i > 0u) sb_append(&e->pre, "else ");
+            if (arm->is_default) {
+                has_def = true;
+                sb_append(&e->pre, "{\n");
+            } else {
+                sb_append(&e->pre, "if (");
+                for (size_t j = 0; j < arm->pat_count; ++j) {
+                    const SwitchArmPat *pt = &arm->pats[j];
+                    if (j > 0u) sb_append(&e->pre, " || ");
+                    if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
+                        sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
+                                  st, tu->name, pt->lo->text);
+                    } else if (pt->is_range && pt->is_open_low) {
+                        sb_printf(&e->pre, "(%s < ", st);
+                        em_expr(e, &e->pre, pt->hi, scrut->ty);
+                        sb_append_c(&e->pre, ')');
+                    } else if (pt->is_range) {
+                        sb_printf(&e->pre, "(%s >= ", st);
+                        em_expr(e, &e->pre, pt->lo, scrut->ty);
+                        sb_printf(&e->pre, " && %s %s ", st,
+                                  pt->is_inclusive ? "<=" : "<");
+                        em_expr(e, &e->pre, pt->hi, scrut->ty);
+                        sb_append_c(&e->pre, ')');
+                    } else {
+                        sb_printf(&e->pre, "%s == ", st);
+                        em_expr(e, &e->pre, pt->lo, scrut->ty);
+                    }
+                }
+                sb_append(&e->pre, ") {\n");
+            }
         }
         e->indent++;
+        if (any_guard && !arm->is_default) {
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "%s = 1;\n", mflag);
+        }
         if (is_tu && arm->pat_count == 1u && arm->pats[0].bind_name &&
             arm->pats[0].lo && arm->pats[0].lo->kind == EX_ENUM_LIT) {
             em_indent(e, &e->pre);
@@ -77,10 +157,18 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
     }
     if (trap_unmatched && !has_def) {
         em_indent(e, &e->pre);
-        sb_printf(&e->pre,
-                  "else { nc_trap(\"unmatched switch expression\", "
-                  "\"%s\", %u); }\n",
-                  e->cur_file_path ? e->cur_file_path : "", loc.line);
+        if (any_guard) {
+            sb_printf(&e->pre,
+                      "if (!%s) { nc_trap(\"unmatched switch expression\", "
+                      "\"%s\", %u); }\n",
+                      mflag, e->cur_file_path ? e->cur_file_path : "",
+                      loc.line);
+        } else {
+            sb_printf(&e->pre,
+                      "else { nc_trap(\"unmatched switch expression\", "
+                      "\"%s\", %u); }\n",
+                      e->cur_file_path ? e->cur_file_path : "", loc.line);
+        }
     }
 }
 

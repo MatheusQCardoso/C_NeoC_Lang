@@ -159,6 +159,46 @@ int plat_run_cmd(const char *const *argv)
 #endif
 }
 
+bool plat_run_capture(const char *cmd, StrBuf *out)
+{
+#ifdef _WIN32
+    FILE *fp = _popen(cmd, "r");
+#else
+    FILE *fp = popen(cmd, "r");
+#endif
+    if (!fp) {
+        return false;
+    }
+    char buf[4096];
+    for (;;) {
+        size_t n = fread(buf, 1u, sizeof(buf), fp);
+        if (n > 0u) {
+            sb_append_n(out, buf, n);
+        }
+        if (n < sizeof(buf)) {
+            break;
+        }
+    }
+#ifdef _WIN32
+    int rc = _pclose(fp);
+#else
+    int rc = pclose(fp);
+#endif
+    return rc == 0;
+}
+
+bool plat_mkdir(const char *path)
+{
+    if (plat_is_dir(path)) {
+        return true;
+    }
+#ifdef _WIN32
+    return CreateDirectoryA(path, NULL) != 0;
+#else
+    return mkdir(path, 0755) == 0;
+#endif
+}
+
 uint64_t plat_hash64(const void *data, size_t len)
 {
     const unsigned char *p = (const unsigned char *)data;
