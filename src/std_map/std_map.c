@@ -65,7 +65,7 @@ static const StdSym STD_SYMS[] = {
     { "EINVAL", STD_ERRNO, false },
 
     { "time", STD_TIME, false }, { "time_t", STD_TIME, false },
-    { "clock", STD_TIME, false },
+    { "clock", STD_TIME, false }, { "clock_t", STD_TIME, false },
 
     { "assert", STD_ASSERT, false },
 
@@ -83,7 +83,17 @@ static const StdSym STD_SYMS[] = {
     { "longjmp", STD_SETJMP, false },
 
     { "I", STD_COMPLEX, false }, { "creal", STD_COMPLEX, false },
-    { "cimag", STD_COMPLEX, false }
+    { "cimag", STD_COMPLEX, false },
+
+    { "pthread_t", STD_PTHREAD, false },
+    { "pthread_mutex_t", STD_PTHREAD, false },
+    { "pthread_cond_t", STD_PTHREAD, false },
+    { "pthread_attr_t", STD_PTHREAD, false },
+    { "pthread_create", STD_PTHREAD, false },
+    { "pthread_join", STD_PTHREAD, false },
+    { "pthread_mutex_init", STD_PTHREAD, false },
+    { "pthread_mutex_lock", STD_PTHREAD, false },
+    { "pthread_mutex_unlock", STD_PTHREAD, false }
 };
 
 void std_usage_init(StdUsage *u)
@@ -392,6 +402,7 @@ const char *std_header_name(uint32_t bit)
         case STD_SIGNAL:    return "signal.h";
         case STD_SETJMP:    return "setjmp.h";
         case STD_COMPLEX:   return "complex.h";
+        case STD_PTHREAD:   return "pthread.h";
         default:            return NULL;
     }
 }

@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.10.0
+- Implemented Phase 3.1 pure-NeoC `stdlib/neo/` libraries and verbatim `neoc_ideation.nc` compilation:
+  - Added `stdlib/neo/{mem,list,time,fs,sync,math,simd}.nc`, each with built-in `test "..."` blocks (`Arena`, `List<T>`, `Instant`, `File`/`FileMode`, `Thread`/`Mutex<T>`/`MutexGuard<T>`/`thread_spawn`, `Vec2`/`Complex`, `f32x4`).
+  - Added on-demand `STD_PTHREAD` (`<pthread.h>` on POSIX) and `clock_t` support in `src/std_map/std_map.{h,c}`, `src/parser/parse_common.c`, and `src/emit/{emit_unit.c,emit_each.c}`.
+  - Split emission ordering into `em_decl_fwd` → `em_runtime_core` → `em_decl_bodies` → `em_runtime_post` → `em_maps` → `em_prototypes` so `nc_res_Arena`/`nc_res_File`/`nc_res_Thread` always see complete struct definitions.
+  - Added two-pass `register_globals` in `src/sema/sema.c` (resolving generic struct instantiations in prototypes), generic struct literal parsing `Type<T>{...}`, `EX_UNARY` `&`/`*` pointer typing + `&self->field` mutability inference, contextual `guard` variable names, `double complex`, bodyless function prototype `had_nl` handling, implicit `return (nc_res_void){ .err = NULL };` for `void!` functions, braced `return expr` emission, `EX_POSTFIX` `?` on `void!`, `DK_STATIC_ASSERT` STD checking (`CHAR_BIT`), and multiline `+` return continuation.
+  - Added lazy `stdlib/neo/` auto-loading in `src/loader/loader.c` and verified `neoc neoc_ideation.nc`, `neoc test neoc_ideation.nc`, and `neoc test stdlib/neo/` all pass verbatim in `tests/run_tests.sh`.
+
 ## 0.9.0
 - Implemented Phase 2.3 external C header ingestion, `neoc gen --each`, generic struct methods, and C11 language completeness:
   - `src/platform.{h,c}`: added `plat_run_capture` and `plat_mkdir`.

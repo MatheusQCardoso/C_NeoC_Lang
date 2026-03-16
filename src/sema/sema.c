@@ -182,6 +182,7 @@ static const char *mangle_c_name(Sema *s, const AstDecl *d)
 
 static void register_globals(Sema *s)
 {
+    /* Pass 1: register all types and generic function/method recipes */
     for (size_t fi = 0; fi < s->unit->file_count; ++fi) {
         AstFile *af = &s->unit->files[fi];
         for (size_t di = 0; di < af->decl_count; ++di) {
@@ -219,7 +220,22 @@ static void register_globals(Sema *s)
             } else if (d->kind == DK_TYPEDEF) {
                 s_add_sym(s, s->global, SYM_TYPE, d->name, d->ty, d);
                 std_mark_type(s->usage, d->ty);
-            } else if (d->kind == DK_VAR) {
+            } else if (d->kind == DK_FUNC && d->type_param_count > 0u) {
+                d->c_name = mangle_c_name(s, d);
+                s_add_sym(s, s->global,
+                          d->owner_type ? SYM_METHOD : SYM_FUNC,
+                          d->name, d->ty, d);
+            }
+        }
+    }
+
+    /* Pass 2: register non-generic globals/functions & resolve generics */
+    for (size_t fi = 0; fi < s->unit->file_count; ++fi) {
+        AstFile *af = &s->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            AstDecl *d = af->decls[di];
+            if (d->kind == DK_VAR) {
+                if (d->ty) d->ty = s_resolve_type(s, d->ty);
                 d->c_name = mangle_c_name(s, d);
                 s_add_sym(s, s->global, SYM_VAR, d->name, d->ty, d);
                 std_mark_type(s->usage, d->ty);
@@ -230,14 +246,8 @@ static void register_globals(Sema *s)
                     std_req_map(s->usage, s->arena, d->ty->base,
                                 d->ty->val_ty);
                 }
-            } else if (d->kind == DK_FUNC) {
-                if (d->type_param_count > 0u) {
-                    d->c_name = mangle_c_name(s, d);
-                    s_add_sym(s, s->global,
-                              d->owner_type ? SYM_METHOD : SYM_FUNC,
-                              d->name, d->ty, d);
-                    continue;
-                }
+            } else if (d->kind == DK_FUNC && d->type_param_count == 0u) {
+                if (d->ty) d->ty = s_resolve_type(s, d->ty);
                 if (is_main_str_args(d)) {
                     s->usage->has_str_args_main = true;
                     s->usage->headers |= STD_STRING;
@@ -253,6 +263,9 @@ static void register_globals(Sema *s)
                     std_req_result(s->usage, s->arena, d->ty->base);
                 }
                 for (size_t k = 0; k < d->param_count; ++k) {
+                    if (d->params[k].ty) {
+                        d->params[k].ty = s_resolve_type(s, d->params[k].ty);
+                    }
                     if (d->params[k].is_variadic && d->params[k].ty &&
                         d->params[k].ty->kind != TY_SLICE) {
                         AstType *sl = s_make_type(s, TY_SLICE,
@@ -291,7 +304,9 @@ bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
         s->cur_file_id = af->file_id;
         for (size_t di = 0; di < af->decl_count; ++di) {
             AstDecl *d = af->decls[di];
-            if (d->kind == DK_VAR && d->init_expr) {
+            if (d->kind == DK_STATIC_ASSERT && d->init_expr) {
+                s_check_expr(s, d->init_expr, NULL);
+            } else if (d->kind == DK_VAR && d->init_expr) {
                 if (d->ty) d->ty = s_resolve_type(s, d->ty);
                 s_check_expr(s, d->init_expr, d->ty);
             } else if (d->kind == DK_FUNC && d->body &&

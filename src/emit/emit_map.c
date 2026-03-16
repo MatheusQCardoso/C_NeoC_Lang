@@ -315,3 +315,52 @@ bool em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex)
     }
     return false;
 }
+
+void em_map_for(Emitter *e, const AstStmt *st)
+{
+    const AstType *mt = st->expr->ty;
+    const char *mn = em_map_name(e, mt);
+    const char *cap_t = em_tmp(e, "mc");
+    const char *st_t = em_tmp(e, "ms");
+    const char *ks_t = em_tmp(e, "mk");
+    const char *vs_t = em_tmp(e, "mv");
+    const char *ix = em_tmp(e, "mi");
+    em_indent(e, &e->out);
+    sb_printf(&e->out, "size_t %s = %s_cap(&", cap_t, mn);
+    em_expr(e, &e->out, st->expr, NULL);
+    sb_append(&e->out, ");\n");
+    em_indent(e, &e->out);
+    sb_printf(&e->out, "uint8_t *%s = %s_st(&", st_t, mn);
+    em_expr(e, &e->out, st->expr, NULL);
+    sb_append(&e->out, ");\n");
+    em_indent(e, &e->out);
+    em_type_plain(e, &e->out, mt->base);
+    sb_printf(&e->out, " *%s = %s_ks(&", ks_t, mn);
+    em_expr(e, &e->out, st->expr, NULL);
+    sb_append(&e->out, ");\n");
+    em_indent(e, &e->out);
+    em_type_plain(e, &e->out, mt->val_ty);
+    sb_printf(&e->out, " *%s = %s_vs(&", vs_t, mn);
+    em_expr(e, &e->out, st->expr, NULL);
+    sb_append(&e->out, ");\n");
+    em_indent(e, &e->out);
+    sb_printf(&e->out, "for (size_t %s = 0; %s < %s; ++%s) {\n",
+              ix, ix, cap_t, ix);
+    e->indent++;
+    em_indent(e, &e->out);
+    sb_printf(&e->out, "if (%s[%s] != 1) continue;\n", st_t, ix);
+    em_indent(e, &e->out);
+    em_type(e, &e->out, st->var_type, st->name);
+    sb_printf(&e->out, " = %s[%s];\n", ks_t, ix);
+    if (st->name2) {
+        em_indent(e, &e->out);
+        em_type(e, &e->out, st->var_type2, st->name2);
+        sb_printf(&e->out, " = %s%s[%s];\n",
+                  (st->var_type2 && st->var_type2->kind == TY_PTR) ? "&" : "",
+                  vs_t, ix);
+    }
+    em_stmt(e, st->then_stmt);
+    e->indent--;
+    em_indent(e, &e->out);
+    sb_append(&e->out, "}\n");
+}

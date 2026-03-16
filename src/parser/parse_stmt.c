@@ -374,7 +374,8 @@ AstStmt *p_parse_stmt(Parser *p)
         }
         return s;
     }
-    if (p_match(p, TOK_KW_GUARD)) {
+    if (p_check(p, TOK_KW_GUARD) && p_peek(p, 1u)->kind == TOK_LPAREN) {
+        p_advance(p);
         AstStmt *s = p_alloc_stmt(p, ST_GUARD, loc);
         p_expect(p, TOK_LPAREN, "'('");
         bool prev_bi = p->allow_brace_init;

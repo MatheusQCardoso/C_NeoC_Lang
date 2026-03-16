@@ -452,6 +452,7 @@ AstDecl *p_parse_decl(Parser *p)
         if (owner && p_match(p, TOK_KW_CONST)) {
             d->is_method_const = true;
         }
+        bool had_nl = p_check(p, TOK_NEWLINE);
         p_skip_nl(p);
         if (p_match(p, TOK_FATARROW)) {
             AstStmt *ret = p_alloc_stmt(p, ST_RETURN, p_cur(p)->loc);
@@ -464,7 +465,7 @@ AstDecl *p_parse_decl(Parser *p)
             d->body = blk;
         } else if (p_check(p, TOK_LBRACE)) {
             d->body = p_parse_block(p);
-        } else {
+        } else if (!had_nl) {
             p_expect_term(p);
         }
         p->type_names.count = saved_tn;

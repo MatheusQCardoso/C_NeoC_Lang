@@ -60,8 +60,10 @@ void em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name);
 void em_type_plain(Emitter *e, StrBuf *sb, const AstType *ty);
 const char *em_slice_name(Emitter *e, const AstType *elem);
 const char *em_res_name(Emitter *e, const AstType *val_ty);
-void em_runtime(Emitter *e);
-void em_decl_types(Emitter *e);
+void em_runtime_core(Emitter *e);
+void em_runtime_post(Emitter *e);
+void em_decl_fwd(Emitter *e);
+void em_decl_bodies(Emitter *e);
 void em_errors(Emitter *e);
 void em_prototypes(Emitter *e);
 void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
@@ -92,5 +94,6 @@ void em_maps(Emitter *e);
 const char *em_map_name(Emitter *e, const AstType *mty);
 void em_map_lit(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex);
+void em_map_for(Emitter *e, const AstStmt *st);
 
 #endif

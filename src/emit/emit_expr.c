@@ -225,7 +225,12 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 e->indent--;
                 em_indent(e, &e->pre);
                 sb_append(&e->pre, "}\n");
-                sb_printf(sb, "%s.val", rt);
+                if (ex->a->ty && ex->a->ty->kind == TY_RESULT &&
+                    ex->a->ty->base && ex->a->ty->base->kind == TY_VOID) {
+                    sb_append(sb, "(void)0");
+                } else {
+                    sb_printf(sb, "%s.val", rt);
+                }
             } else {
                 em_expr(e, sb, ex->a, NULL);
                 sb_append(sb, ex->op == TOK_PLUSPLUS ? "++" : "--");

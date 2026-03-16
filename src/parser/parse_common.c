@@ -3,9 +3,11 @@
 #include <string.h>
 
 static const char *BUILTIN_C_TYPES[] = {
-    "size_t", "ptrdiff_t", "time_t", "FILE", "wchar_t", "sig_atomic_t",
-    "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t", "int64_t",
-    "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t", "uintptr_t"
+    "size_t", "ptrdiff_t", "time_t", "clock_t", "FILE", "wchar_t",
+    "sig_atomic_t", "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t",
+    "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t",
+    "uintptr_t", "pthread_t", "pthread_mutex_t", "pthread_cond_t",
+    "pthread_attr_t"
 };
 
 const Token *p_peek(const Parser *p, size_t ahead)
@@ -55,6 +57,7 @@ static bool is_soft_name_kw(TokenKind k)
         case TOK_KW_U8: case TOK_KW_U16: case TOK_KW_U32: case TOK_KW_U64:
         case TOK_KW_ISIZE: case TOK_KW_USIZE: case TOK_KW_F32: case TOK_KW_F64:
         case TOK_KW_STR: case TOK_KW_WSTR: case TOK_KW_WCHAR:
+        case TOK_KW_GUARD:
             return true;
         default:
             return false;

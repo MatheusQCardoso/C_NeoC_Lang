@@ -202,7 +202,12 @@ static AstType *parse_base_type(Parser *p)
         else if (k == TOK_KW_VOLATILE) { is_vol = true; p_advance(p); }
         else if (k == TOK_KW_RESTRICT) { is_res = true; p_advance(p); }
         else if (k == TOK_KW_ATOMIC) { is_atom = true; p_advance(p); }
-        else if (k == TOK_KW_COMPLEX) { is_cplx = true; p_advance(p); }
+        else if (k == TOK_KW_COMPLEX ||
+                 (has_double && k == TOK_IDENT &&
+                  strcmp(p_cur(p)->text, "complex") == 0)) {
+            is_cplx = true;
+            p_advance(p);
+        }
         else if (k == TOK_KW_SIGNED) {
             has_signed = true; has_any_spec = true; p_advance(p);
         } else if (k == TOK_KW_UNSIGNED) {

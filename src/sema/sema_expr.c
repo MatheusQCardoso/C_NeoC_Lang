@@ -282,13 +282,26 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             break;
         }
-        case EX_UNARY:
-            res = s_check_expr(s, e->a, NULL);
+        case EX_UNARY: {
+            AstType *ot = s_check_expr(s, e->a, NULL);
             if ((e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) &&
                 expr_touches_self_root(e->a)) {
                 s->saw_self_mut = true;
             }
+            if (e->op == TOK_AMP && ot) {
+                if (expr_touches_self_root(e->a)) {
+                    s->saw_self_mut = true;
+                }
+                AstType *pt = s_make_type(s, TY_PTR, e->loc);
+                pt->base = ot;
+                res = pt;
+            } else if (e->op == TOK_STAR && ot && ot->kind == TY_PTR) {
+                res = ot->base;
+            } else {
+                res = ot;
+            }
             break;
+        }
         case EX_POSTFIX: {
             AstType *bt = s_check_expr(s, e->a, NULL);
             if ((e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) &&
@@ -390,7 +403,10 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             break;
         case EX_COMPOUND:
-            if (e->target_type) std_mark_type(s->usage, e->target_type);
+            if (e->target_type) {
+                e->target_type = s_resolve_type(s, e->target_type);
+                std_mark_type(s->usage, e->target_type);
+            }
             for (size_t i = 0; i < e->init_count; ++i) {
                 s_check_expr(s, e->inits[i].value, NULL);
             }

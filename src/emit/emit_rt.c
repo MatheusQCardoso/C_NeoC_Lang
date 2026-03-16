@@ -129,7 +129,7 @@ static void emit_sort_helpers(StrBuf *o)
         "}\n\n");
 }
 
-void em_runtime(Emitter *e)
+void em_runtime_core(Emitter *e)
 {
     StdUsage *u = e->usage;
     StrBuf *o = &e->out;
@@ -222,6 +222,12 @@ void em_runtime(Emitter *e)
         sb_printf(o, " *ptr; size_t len; } nc_slice_%s;\n", u->slices[i].key);
     }
     if (u->slice_count > 0u) sb_append_c(o, '\n');
+}
+
+void em_runtime_post(Emitter *e)
+{
+    StdUsage *u = e->usage;
+    StrBuf *o = &e->out;
 
     for (size_t i = 0; i < u->res_count; ++i) {
         const AstType *vt = u->results[i].val_ty;

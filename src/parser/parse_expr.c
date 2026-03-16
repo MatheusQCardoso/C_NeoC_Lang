@@ -234,6 +234,12 @@ static AstExpr *parse_primary(Parser *p)
             e->target_type = ty;
             return e;
         }
+        case TOK_KW_GUARD: {
+            p_advance(p);
+            AstExpr *e = p_alloc_expr(p, EX_IDENT, loc);
+            e->text = t->text; e->text_len = t->len;
+            return e;
+        }
         case TOK_IDENT: {
             /* Check malloc<T>(...) / calloc<T>(...) */
             if ((strcmp(t->text, "malloc") == 0 ||
@@ -262,11 +268,27 @@ static AstExpr *parse_primary(Parser *p)
                 p_expect(p, TOK_RPAREN, "')'");
                 return e;
             }
-            if (p_is_type_name(p, t->text) &&
-                p_peek(p, 1u)->kind == TOK_LBRACE && p->allow_brace_init) {
-                AstType *ty = p_alloc_type(p, TY_NAMED, loc);
-                ty->name = p_advance(p)->text;
-                return p_parse_compound_lit(p, ty, loc);
+            if (p_is_type_name(p, t->text) && p->allow_brace_init) {
+                if (p_peek(p, 1u)->kind == TOK_LBRACE) {
+                    AstType *ty = p_alloc_type(p, TY_NAMED, loc);
+                    ty->name = p_advance(p)->text;
+                    return p_parse_compound_lit(p, ty, loc);
+                }
+                if (p_peek(p, 1u)->kind == TOK_LT) {
+                    size_t save_pos = p->pos;
+                    const char *tname = p_advance(p)->text;
+                    AstType **targs = NULL;
+                    size_t tcount = 0u;
+                    if (p_try_parse_type_args(p, &targs, &tcount, false) &&
+                        p_check(p, TOK_LBRACE)) {
+                        AstType *ty = p_alloc_type(p, TY_NAMED, loc);
+                        ty->name = tname;
+                        ty->type_args = targs;
+                        ty->type_arg_count = tcount;
+                        return p_parse_compound_lit(p, ty, loc);
+                    }
+                    p->pos = save_pos;
+                }
             }
             p_advance(p);
             AstExpr *e = p_alloc_expr(p, EX_IDENT, loc);
@@ -499,6 +521,14 @@ AstExpr *p_parse_expr(Parser *p, int min_prec)
     lhs = parse_postfix(p, lhs);
 
     for (;;) {
+        if (p_check(p, TOK_NEWLINE)) {
+            size_t k = 1u;
+            while (p_peek(p, k)->kind == TOK_NEWLINE) k++;
+            if (p_peek(p, k)->kind == TOK_PLUS &&
+                infix_prec(TOK_PLUS) >= min_prec) {
+                while (p_check(p, TOK_NEWLINE)) p_advance(p);
+            }
+        }
         TokenKind op = p_cur(p)->kind;
         int prec = infix_prec(op);
         if (prec < min_prec) {

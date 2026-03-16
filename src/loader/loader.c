@@ -169,6 +169,44 @@ static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
             sb_free(&res);
         }
     }
+
+    /* Lazy auto-load stdlib/neo modules when referenced without include */
+    if (!strstr(canon, "stdlib/neo/")) {
+        static const struct {
+            const char *sym;
+            const char *mod;
+        } AUTO_NEO[] = {
+            { "Arena", "stdlib/neo/mem.nc" },
+            { "arena_new", "stdlib/neo/mem.nc" },
+            { "List", "stdlib/neo/list.nc" },
+            { "list_new", "stdlib/neo/list.nc" },
+            { "Instant", "stdlib/neo/time.nc" },
+            { "instant_now", "stdlib/neo/time.nc" },
+            { "File", "stdlib/neo/fs.nc" },
+            { "file_open", "stdlib/neo/fs.nc" },
+            { "Thread", "stdlib/neo/sync.nc" },
+            { "Mutex", "stdlib/neo/sync.nc" },
+            { "MutexGuard", "stdlib/neo/sync.nc" },
+            { "mutex_new", "stdlib/neo/sync.nc" },
+            { "thread_spawn", "stdlib/neo/sync.nc" },
+        };
+        size_t an = sizeof(AUTO_NEO) / sizeof(AUTO_NEO[0]);
+        SourceLoc none = { 0u, 0u, 0u, 0u };
+        for (size_t i = 0; i < toks->count; ++i) {
+            if (toks->items[i].kind != TOK_IDENT || !toks->items[i].text) {
+                continue;
+            }
+            const char *id = toks->items[i].text;
+            for (size_t j = 0; j < an; ++j) {
+                if (strcmp(id, AUTO_NEO[j].sym) == 0 &&
+                    !already_loaded(u, AUTO_NEO[j].mod) &&
+                    plat_file_exists(AUTO_NEO[j].mod)) {
+                    load_recursive(u, arena, intern, diag, usage,
+                                   AUTO_NEO[j].mod, none, false);
+                }
+            }
+        }
+    }
 }
 
 static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
