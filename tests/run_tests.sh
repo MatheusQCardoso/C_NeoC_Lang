@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.10\.0$"
+./build/neoc --version | grep -q "^neoc 0\.11\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -258,6 +258,10 @@ grep -q "Summary: 7 passed, 0 failed, 7 total" tests/tmp/neo_std.out
 ./build/neoc test neoc_ideation.nc > tests/tmp/ideation_test.out
 grep -q "\[PASS\] neoc_ideation.nc :: divmod basic" tests/tmp/ideation_test.out
 grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideation_test.out
+
+# Phase 3.2: self-hosted NeoC compiler modules
+./build/neoc test src_nc/ > tests/tmp/src_nc_test.out
+grep -q "Summary: 6 passed, 0 failed, 6 total" tests/tmp/src_nc_test.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

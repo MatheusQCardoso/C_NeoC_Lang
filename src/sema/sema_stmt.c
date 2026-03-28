@@ -186,15 +186,18 @@ void s_check_stmt(Sema *s, AstStmt *st)
             s->loop_depth--;
             s_pop_scope(s);
             break;
-        case ST_SWITCH_C:
-            s_check_expr(s, st->expr, NULL);
+        case ST_SWITCH_C: {
+            AstType *st_ty = s_check_expr(s, st->expr, NULL);
             for (size_t i = 0; i < st->case_count; ++i) {
-                if (st->cases[i].val) s_check_expr(s, st->cases[i].val, NULL);
+                if (st->cases[i].val) {
+                    s_check_expr(s, st->cases[i].val, st_ty);
+                }
                 for (size_t j = 0; j < st->cases[i].stmt_count; ++j) {
                     s_check_stmt(s, st->cases[i].stmts[j]);
                 }
             }
             break;
+        }
         case ST_SWITCH_PAT: {
             AstType *st_ty = s_check_expr(s, st->expr, NULL);
             for (size_t i = 0; i < st->arm_count; ++i) {
@@ -222,6 +225,8 @@ void s_check_stmt(Sema *s, AstStmt *st)
         }
         case ST_STATIC_ASSERT:
             if (st->expr) s_check_expr(s, st->expr, NULL);
+            break;
+        case ST_PREPROC:
             break;
     }
 }

@@ -11,6 +11,13 @@ if [ ! -d "$SRC_DIR" ]; then
 fi
 
 FILES=$(find "$SRC_DIR" -type f \( -name '*.c' -o -name '*.h' \) | sort)
+if [ -d "src_nc" ]; then
+    NC_FILES=$(find "src_nc" -type f -name '*.nc' | sort)
+    if [ -n "$NC_FILES" ]; then
+        FILES="$FILES
+$NC_FILES"
+    fi
+fi
 
 if [ -z "$FILES" ]; then
     echo "check_lines: no .c/.h files under '$SRC_DIR/' yet (OK, <= ${MAX_LINES} lines, <= ${MAX_COLS} chars/line)"

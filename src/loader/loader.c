@@ -106,14 +106,57 @@ static bool resolve_nc(const LoadedUnit *u, const char *from_path,
     return plat_file_exists(sb_cstr(out));
 }
 
-static bool already_loaded(const LoadedUnit *u, const char *path)
+static void normalize_path(const char *path, StrBuf *out)
 {
-    for (size_t i = 0; i < u->file_count; ++i) {
-        if (strcmp(u->files[i].path, path) == 0) {
-            return true;
+    sb_clear(out);
+    const char *segs[64];
+    size_t slens[64];
+    size_t sc = 0u;
+    bool abs = (path[0] == '/');
+    const char *p = path;
+    while (*p) {
+        while (*p == '/' || *p == '\\') p++;
+        if (!*p) break;
+        const char *st = p;
+        while (*p && *p != '/' && *p != '\\') p++;
+        size_t n = (size_t)(p - st);
+        if (n == 1u && st[0] == '.') continue;
+        if (n == 2u && st[0] == '.' && st[1] == '.') {
+            if (sc > 0u) sc--;
+            continue;
+        }
+        if (sc < 64u) {
+            segs[sc] = st;
+            slens[sc] = n;
+            sc++;
         }
     }
-    return false;
+    if (abs) sb_append_c(out, '/');
+    for (size_t i = 0; i < sc; ++i) {
+        if (i > 0u) sb_append_c(out, '/');
+        sb_append_n(out, segs[i], slens[i]);
+    }
+    if (out->len == 0u) sb_append_c(out, '.');
+}
+
+static bool already_loaded(const LoadedUnit *u, const char *path)
+{
+    StrBuf np;
+    sb_init(&np);
+    normalize_path(path, &np);
+    bool found = false;
+    for (size_t i = 0; i < u->file_count; ++i) {
+        StrBuf ep;
+        sb_init(&ep);
+        normalize_path(u->files[i].path, &ep);
+        if (strcmp(sb_cstr(&np), sb_cstr(&ep)) == 0) {
+            found = true;
+        }
+        sb_free(&ep);
+        if (found) break;
+    }
+    sb_free(&np);
+    return found;
 }
 
 static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
@@ -176,17 +219,10 @@ static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
             const char *sym;
             const char *mod;
         } AUTO_NEO[] = {
-            { "Arena", "stdlib/neo/mem.nc" },
             { "arena_new", "stdlib/neo/mem.nc" },
-            { "List", "stdlib/neo/list.nc" },
             { "list_new", "stdlib/neo/list.nc" },
-            { "Instant", "stdlib/neo/time.nc" },
             { "instant_now", "stdlib/neo/time.nc" },
-            { "File", "stdlib/neo/fs.nc" },
             { "file_open", "stdlib/neo/fs.nc" },
-            { "Thread", "stdlib/neo/sync.nc" },
-            { "Mutex", "stdlib/neo/sync.nc" },
-            { "MutexGuard", "stdlib/neo/sync.nc" },
             { "mutex_new", "stdlib/neo/sync.nc" },
             { "thread_spawn", "stdlib/neo/sync.nc" },
         };

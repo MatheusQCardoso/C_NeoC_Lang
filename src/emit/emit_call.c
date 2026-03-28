@@ -12,6 +12,13 @@ static bool is_c_str_api(const char *name)
            strcmp(name, "puts") == 0 || strcmp(name, "fputs") == 0 ||
            strcmp(name, "printf") == 0 || strcmp(name, "fprintf") == 0 ||
            strcmp(name, "sprintf") == 0 || strcmp(name, "snprintf") == 0 ||
+           strcmp(name, "vsnprintf") == 0 || strcmp(name, "vfprintf") == 0 ||
+           strcmp(name, "strchr") == 0 || strcmp(name, "strrchr") == 0 ||
+           strcmp(name, "remove") == 0 || strcmp(name, "popen") == 0 ||
+           strcmp(name, "_popen") == 0 || strcmp(name, "mkdir") == 0 ||
+           strcmp(name, "opendir") == 0 || strcmp(name, "stat") == 0 ||
+           strcmp(name, "memcmp") == 0 || strcmp(name, "memcpy") == 0 ||
+           strcmp(name, "memmove") == 0 || strcmp(name, "memchr") == 0 ||
            strcmp(name, "fopen") == 0;
 }
 

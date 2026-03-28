@@ -7,7 +7,7 @@ static const char *BUILTIN_C_TYPES[] = {
     "sig_atomic_t", "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t",
     "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t",
     "uintptr_t", "pthread_t", "pthread_mutex_t", "pthread_cond_t",
-    "pthread_attr_t"
+    "pthread_attr_t", "va_list", "DIR"
 };
 
 const Token *p_peek(const Parser *p, size_t ahead)

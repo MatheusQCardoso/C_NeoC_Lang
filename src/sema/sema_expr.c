@@ -77,7 +77,8 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         case EX_STRING:
         case EX_RAW_STRING:
             if (expected && expected->kind == TY_PTR && expected->base &&
-                expected->base->kind == TY_CHAR) {
+                (expected->base->kind == TY_CHAR ||
+                 expected->base->kind == TY_VOID)) {
                 res = expected;
             } else {
                 s->usage->headers |= STD_STDINT | STD_STDDEF;
@@ -407,10 +408,31 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 e->target_type = s_resolve_type(s, e->target_type);
                 std_mark_type(s->usage, e->target_type);
             }
-            for (size_t i = 0; i < e->init_count; ++i) {
-                s_check_expr(s, e->inits[i].value, NULL);
-            }
             res = e->target_type ? e->target_type : expected;
+            {
+                AstDecl *sd = (res && res->kind == TY_NAMED)
+                                  ? s_resolve_type_decl(s, res) : NULL;
+                bool is_arr = (res && res->kind == TY_ARRAY && res->base);
+                for (size_t i = 0; i < e->init_count; ++i) {
+                    AstType *fexp = NULL;
+                    if (is_arr) {
+                        fexp = res->base;
+                    } else if (sd && sd->kind == DK_STRUCT) {
+                        if (e->inits[i].is_designator_field) {
+                            for (size_t fi = 0; fi < sd->field_count; ++fi) {
+                                if (strcmp(sd->fields[fi].name,
+                                           e->inits[i].field_name) == 0) {
+                                    fexp = sd->fields[fi].ty;
+                                    break;
+                                }
+                            }
+                        } else if (i < sd->field_count) {
+                            fexp = sd->fields[i].ty;
+                        }
+                    }
+                    s_check_expr(s, e->inits[i].value, fexp);
+                }
+            }
             if (res && res->kind == TY_NAMED) {
                 AstDecl *sd = s_resolve_type_decl(s, res);
                 if (sd && sd->kind == DK_STRUCT && e->init_count > 0u &&

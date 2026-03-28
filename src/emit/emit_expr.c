@@ -132,7 +132,8 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             break;
         case EX_STRING:
             if (expected && expected->kind == TY_PTR && expected->base &&
-                expected->base->kind == TY_CHAR) {
+                (expected->base->kind == TY_CHAR ||
+                 expected->base->kind == TY_VOID)) {
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
@@ -144,7 +145,8 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             break;
         case EX_RAW_STRING:
             if (expected && expected->kind == TY_PTR && expected->base &&
-                expected->base->kind == TY_CHAR) {
+                (expected->base->kind == TY_CHAR ||
+                 expected->base->kind == TY_VOID)) {
                 em_raw_str_lit(sb, ex->text, ex->text_len);
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
@@ -488,11 +490,15 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
         case EX_MAP_LIT:
             em_map_lit(e, sb, ex);
             break;
-        case EX_COMPOUND:
+        case EX_COMPOUND: {
             if (ex->ty && ex->ty->kind == TY_MAP && ex->init_count == 0u) {
                 sb_append(sb, "{0}");
                 break;
             }
+            const AstType *res_ty = ex->ty ? ex->ty : expected;
+            AstDecl *sd = (res_ty && res_ty->kind == TY_NAMED)
+                              ? s_resolve_type_decl(e->sema, res_ty) : NULL;
+            bool is_arr = (res_ty && res_ty->kind == TY_ARRAY && res_ty->base);
             if (ex->target_type) {
                 sb_append_c(sb, '(');
                 em_type_plain(e, sb, ex->target_type);
@@ -502,6 +508,22 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             for (size_t i = 0; i < ex->init_count; ++i) {
                 if (i > 0u) sb_append(sb, ", ");
                 const InitItem *it = &ex->inits[i];
+                const AstType *fexp = NULL;
+                if (is_arr) {
+                    fexp = res_ty->base;
+                } else if (sd && sd->kind == DK_STRUCT) {
+                    if (it->is_designator_field) {
+                        for (size_t fi = 0; fi < sd->field_count; ++fi) {
+                            if (strcmp(sd->fields[fi].name,
+                                       it->field_name) == 0) {
+                                fexp = sd->fields[fi].ty;
+                                break;
+                            }
+                        }
+                    } else if (i < sd->field_count) {
+                        fexp = sd->fields[i].ty;
+                    }
+                }
                 if (it->is_designator_field) {
                     sb_printf(sb, ".%s = ", it->field_name);
                 } else if (it->is_designator_index) {
@@ -509,11 +531,12 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                     em_expr(e, sb, it->index_expr, NULL);
                     sb_append(sb, "] = ");
                 }
-                em_expr(e, sb, it->value, NULL);
+                em_expr(e, sb, it->value, fexp);
             }
             if (ex->init_count == 0u) sb_append_c(sb, '0');
             sb_append(sb, " }");
             break;
+        }
         case EX_CATCH:
             em_catch_expr(e, sb, ex);
             break;

@@ -342,6 +342,12 @@ AstStmt *p_parse_stmt(Parser *p)
     if (p_match(p, TOK_SEMI)) {
         return p_alloc_stmt(p, ST_EMPTY, loc);
     }
+    if (t->kind == TOK_PREPROC) {
+        p_advance(p);
+        AstStmt *s = p_alloc_stmt(p, ST_PREPROC, loc);
+        s->msg = t->text;
+        return s;
+    }
     if (t->kind == TOK_LBRACE) {
         return p_parse_block(p);
     }

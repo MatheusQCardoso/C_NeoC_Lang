@@ -559,5 +559,8 @@ void em_stmt(Emitter *e, const AstStmt *st)
             em_expr(e, &e->out, st->expr, NULL);
             sb_printf(&e->out, ", \"%s\");\n", st->msg ? st->msg : "assertion");
             break;
+        case ST_PREPROC:
+            sb_printf(&e->out, "%s\n", st->msg ? st->msg : "");
+            break;
     }
 }

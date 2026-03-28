@@ -26,7 +26,9 @@ enum {
     STD_SIGNAL    = 1u << 14,
     STD_SETJMP    = 1u << 15,
     STD_COMPLEX   = 1u << 16,
-    STD_PTHREAD   = 1u << 17
+    STD_PTHREAD   = 1u << 17,
+    STD_CTYPE     = 1u << 18,
+    STD_STDARG    = 1u << 19
 };
 
 typedef struct ExtInclude {

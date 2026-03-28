@@ -8,7 +8,6 @@ struct Thread {
 void Thread.join() {
     if (self.active) {
         pthread_join(self.handle, nil)
-        self.active = false
     }
 }
 

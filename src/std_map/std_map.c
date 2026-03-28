@@ -12,6 +12,11 @@ typedef struct StdSym {
 static const StdSym STD_SYMS[] = {
     { "printf", STD_STDIO, false }, { "fprintf", STD_STDIO, false },
     { "snprintf", STD_STDIO, false }, { "sprintf", STD_STDIO, false },
+    { "vsnprintf", STD_STDIO, false }, { "vfprintf", STD_STDIO, false },
+    { "fputc", STD_STDIO, false }, { "fgetc", STD_STDIO, false },
+    { "ferror", STD_STDIO, false }, { "remove", STD_STDIO, false },
+    { "popen", STD_STDIO, false }, { "pclose", STD_STDIO, false },
+    { "_popen", STD_STDIO, false }, { "_pclose", STD_STDIO, false },
     { "puts", STD_STDIO, false }, { "fputs", STD_STDIO, false },
     { "putchar", STD_STDIO, false }, { "fopen", STD_STDIO, false },
     { "fclose", STD_STDIO, false }, { "fread", STD_STDIO, false },
@@ -47,6 +52,8 @@ static const StdSym STD_SYMS[] = {
     { "strncmp", STD_STRING, false }, { "strcat", STD_STRING, false },
     { "strncat", STD_STRING, false }, { "strcpy", STD_STRING, false },
     { "strncpy", STD_STRING, false }, { "strstr", STD_STRING, false },
+    { "strchr", STD_STRING, false }, { "strrchr", STD_STRING, false },
+    { "memchr", STD_STRING, false },
 
     { "sqrt", STD_MATH, true }, { "sin", STD_MATH, true },
     { "cos", STD_MATH, true }, { "tan", STD_MATH, true },
@@ -93,7 +100,15 @@ static const StdSym STD_SYMS[] = {
     { "pthread_join", STD_PTHREAD, false },
     { "pthread_mutex_init", STD_PTHREAD, false },
     { "pthread_mutex_lock", STD_PTHREAD, false },
-    { "pthread_mutex_unlock", STD_PTHREAD, false }
+    { "pthread_mutex_unlock", STD_PTHREAD, false },
+
+    { "isalnum", STD_CTYPE, false }, { "isalpha", STD_CTYPE, false },
+    { "isdigit", STD_CTYPE, false }, { "isxdigit", STD_CTYPE, false },
+    { "isspace", STD_CTYPE, false }, { "isprint", STD_CTYPE, false },
+    { "tolower", STD_CTYPE, false }, { "toupper", STD_CTYPE, false },
+
+    { "va_list", STD_STDARG, false }, { "va_start", STD_STDARG, false },
+    { "va_end", STD_STDARG, false }, { "va_copy", STD_STDARG, false }
 };
 
 void std_usage_init(StdUsage *u)
@@ -403,6 +418,8 @@ const char *std_header_name(uint32_t bit)
         case STD_SETJMP:    return "setjmp.h";
         case STD_COMPLEX:   return "complex.h";
         case STD_PTHREAD:   return "pthread.h";
+        case STD_CTYPE:     return "ctype.h";
+        case STD_STDARG:    return "stdarg.h";
         default:            return NULL;
     }
 }

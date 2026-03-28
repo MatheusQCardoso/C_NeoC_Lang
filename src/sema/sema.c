@@ -193,6 +193,9 @@ static void register_globals(Sema *s)
                 if (d->type_param_count == 0u) {
                     for (size_t k = 0; k < d->field_count; ++k) {
                         std_mark_type(s->usage, d->fields[k].ty);
+                        if (d->fields[k].align_type) {
+                            std_mark_type(s->usage, d->fields[k].align_type);
+                        }
                     }
                 }
             } else if (d->kind == DK_TAGGED_UNION) {

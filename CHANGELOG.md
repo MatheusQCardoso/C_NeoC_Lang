@@ -2,6 +2,15 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.11.0
+- Added self-hosting compiler readiness fixes in `src/` and `stdlib/neo/sync.nc`:
+  - Added on-demand `STD_CTYPE` (`<ctype.h>`) and `STD_STDARG` (`<stdarg.h>`) plus `vsnprintf`, `vfprintf`, `fputc`, `fgetc`, `ferror`, `remove`, `popen`, `pclose`, `_popen`, `_pclose`, `strchr`, `strrchr`, and `memchr` in `src/std_map/std_map.{h,c}` and `src/emit/{emit_unit.c,emit_each.c}`.
+  - Added `ST_PREPROC` in-body preprocessor pass-through, struct field `alignas(type|expr)` parsing/marking/emission with infinite-loop guard, `va_list`/`DIR` built-in C types, `EX_COMPOUND` and `ST_SWITCH_C` target-type propagation, `const void *` and C string API literal coercion (`memcmp`, `memcpy`, `memmove`, `memchr`, etc.).
+  - Normalized include path deduplication in `src/loader/loader.c` and trimmed `AUTO_NEO[]` to constructor functions so user structs named `Arena`/`List`/`File`/`Thread` never collide with `stdlib/neo/`.
+  - Made `Thread.join()` in `stdlib/neo/sync.nc` infer `const Thread *` (eliminating the sole remaining warning on `neoc_ideation.nc`).
+  - Extended `scripts/check_lines.sh` to enforce `<= 600` lines and `<= 80` chars/line on `src_nc/**/*.nc`.
+- Ported foundation and lexer modules to pure NeoC under `src_nc/` (`arena.nc`, `str.nc`, `platform.nc`, `diag.nc`, `cli.nc`, `lexer/{lexer,lex_lit,lex_core}.nc`) with 6 passing `neoc test src_nc/` unit tests wired into `tests/run_tests.sh`.
+
 ## 0.10.0
 - Implemented Phase 3.1 pure-NeoC `stdlib/neo/` libraries and verbatim `neoc_ideation.nc` compilation:
   - Added `stdlib/neo/{mem,list,time,fs,sync,math,simd}.nc`, each with built-in `test "..."` blocks (`Arena`, `List<T>`, `Instant`, `File`/`FileMode`, `Thread`/`Mutex<T>`/`MutexGuard<T>`/`thread_spawn`, `Vec2`/`Complex`, `f32x4`).

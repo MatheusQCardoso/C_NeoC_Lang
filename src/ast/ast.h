@@ -221,7 +221,8 @@ typedef enum StmtKind {
     ST_FOR_SLICE,
     ST_SWITCH_C,
     ST_SWITCH_PAT,
-    ST_STATIC_ASSERT
+    ST_STATIC_ASSERT,
+    ST_PREPROC
 } StmtKind;
 
 typedef struct CaseItem {
@@ -282,6 +283,8 @@ typedef struct Field {
     const char *name;
     AstExpr *bit_width;
     AstExpr *def_val;
+    AstExpr *align_expr;
+    AstType *align_type;
 } Field;
 
 typedef struct EnumItem {

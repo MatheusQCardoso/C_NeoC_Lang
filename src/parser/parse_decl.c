@@ -134,9 +134,19 @@ static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
     size_t fc = 0u, fcap = 0u;
     p_skip_nl(p);
     while (!p_check(p, TOK_RBRACE) && !p_check(p, TOK_EOF)) {
+        size_t before = p->pos;
         Field f;
         memset(&f, 0, sizeof(f));
         f.loc = p_cur(p)->loc;
+        if (p_match(p, TOK_KW_ALIGNAS) || p_match(p, TOK_KW_ALIGNAS_C)) {
+            p_expect(p, TOK_LPAREN, "'('");
+            if (p_is_type_start(p, 0u)) {
+                f.align_type = p_parse_type(p);
+            } else {
+                f.align_expr = p_parse_expr(p, 0);
+            }
+            p_expect(p, TOK_RPAREN, "')'");
+        }
         f.ty = p_parse_type(p);
         f.name = p_expect(p, TOK_IDENT, "field name")->text;
         f.ty = p_parse_type_suffixes(p, f.ty, &f.name);
@@ -146,6 +156,7 @@ static AstDecl *parse_struct_or_union(Parser *p, SourceLoc loc,
             f.def_val = p_parse_assign_expr(p);
         }
         p_expect_term(p);
+        if (p->pos == before) p_advance(p);
         p_skip_nl(p);
 
         if (fc == fcap) {
