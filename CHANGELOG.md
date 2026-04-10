@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.12.0
+- Ported AST and recursive-descent parser to pure NeoC under `src_nc/` (Phase 3.2 Part 2):
+  - Added `src_nc/ast/ast.nc` covering all C11 and NeoC types, expressions, statements, declarations, and AST files.
+  - Added `src_nc/parser/{parser,parse_common,parse_type,parse_decl,parse_stmt,parse_expr,parse_expr_ext,parser_test}.nc` porting the full C11/NeoC parser (`include`, `struct`/`union`/`tagged union`/`enum`/`error`, generics, `alignas`, `fn<...>`, `map<K, V>`, `ReturnType!`, `guard`, `defer`, pattern/C `switch`, Pratt expressions, `comptime switch`, `embed`, `todo`, interpolation).
+  - Verified `nc parser core` passes via `neoc test src_nc/` (7/7 tests) and updated `tests/run_tests.sh`.
+
 ## 0.11.0
 - Added self-hosting compiler readiness fixes in `src/` and `stdlib/neo/sync.nc`:
   - Added on-demand `STD_CTYPE` (`<ctype.h>`) and `STD_STDARG` (`<stdarg.h>`) plus `vsnprintf`, `vfprintf`, `fputc`, `fgetc`, `ferror`, `remove`, `popen`, `pclose`, `_popen`, `_pclose`, `strchr`, `strrchr`, and `memchr` in `src/std_map/std_map.{h,c}` and `src/emit/{emit_unit.c,emit_each.c}`.
