@@ -60,9 +60,13 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         case EX_INT:
             res = s_make_type(s, TY_I32, e->loc);
             break;
-        case EX_FLOAT:
-            res = s_make_type(s, TY_F64, e->loc);
+        case EX_FLOAT: {
+            bool is_f32 = (e->text_len > 0u &&
+                           (e->text[e->text_len - 1u] == 'f' ||
+                            e->text[e->text_len - 1u] == 'F'));
+            res = s_make_type(s, is_f32 ? TY_F32 : TY_F64, e->loc);
             break;
+        }
         case EX_BOOL:
             s->usage->headers |= STD_STDBOOL;
             res = s_make_type(s, TY_BOOL, e->loc);
@@ -435,8 +439,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             if (res && res->kind == TY_NAMED) {
                 AstDecl *sd = s_resolve_type_decl(s, res);
-                if (sd && sd->kind == DK_STRUCT && e->init_count > 0u &&
-                    e->inits[0].is_designator_field) {
+                if (sd && sd->kind == DK_STRUCT &&
+                    (e->init_count == 0u ||
+                     e->inits[0].is_designator_field)) {
                     for (size_t fi = 0; fi < sd->field_count; ++fi) {
                         if (!sd->fields[fi].def_val) continue;
                         bool present = false;

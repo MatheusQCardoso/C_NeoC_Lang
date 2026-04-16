@@ -21,15 +21,23 @@ static void push_defer(Emitter *e, AstStmt *st)
 
 void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st)
 {
-    StrBuf saved_pre = e->pre;
-    sb_init(&e->pre);
     if (dst == &e->out) {
         em_stmt(e, st);
-        sb_free(&e->pre);
-        e->pre = saved_pre;
         return;
     }
+    if (dst == &e->pre) {
+        StrBuf saved_out = e->out;
+        e->out = *dst;
+        sb_init(&e->pre);
+        em_stmt(e, st);
+        sb_free(&e->pre);
+        *dst = e->out;
+        e->out = saved_out;
+        return;
+    }
+    StrBuf saved_pre = e->pre;
     StrBuf saved_out = e->out;
+    sb_init(&e->pre);
     e->out = *dst;
     em_stmt(e, st);
     sb_free(&e->pre);
@@ -76,6 +84,21 @@ static void flush_pre(Emitter *e)
     }
 }
 
+static void emit_braced_stmt(Emitter *e, const AstStmt *st)
+{
+    if (!st || st->kind == ST_BLOCK) {
+        em_stmt(e, st);
+        return;
+    }
+    em_indent(e, &e->out);
+    sb_append(&e->out, "{\n");
+    e->indent++;
+    em_stmt(e, st);
+    e->indent--;
+    em_indent(e, &e->out);
+    sb_append(&e->out, "}\n");
+}
+
 static void emit_block(Emitter *e, const AstStmt *st, bool is_loop,
                        const char *label)
 {
@@ -94,6 +117,10 @@ static void emit_block(Emitter *e, const AstStmt *st, bool is_loop,
     }
     for (size_t i = sc.count; i > 0u; --i) {
         em_stmt(e, sc.items[i - 1u]);
+    }
+    if (is_loop && label) {
+        em_indent(e, &e->out);
+        sb_printf(&e->out, "__nc_cnt_%s: ;\n", label);
     }
     e->indent--;
     if (!e->defer_top->parent && e->cur_fn && e->cur_fn->ty &&
@@ -245,11 +272,12 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 sb_printf(&e->out, "if (%s)\n", cs);
             }
             sb_free(&ex);
-            em_stmt(e, st->then_stmt);
+            emit_braced_stmt(e, st->then_stmt);
             if (st->else_stmt) {
                 em_indent(e, &e->out);
                 sb_append(&e->out, "else\n");
-                em_stmt(e, st->else_stmt);
+                if (st->else_stmt->kind == ST_IF) em_stmt(e, st->else_stmt);
+                else emit_braced_stmt(e, st->else_stmt);
             }
             break;
         }
@@ -460,10 +488,15 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 sb_printf(&e->out, "%s.ptr", col);
             }
             sb_printf(&e->out, "[%s];\n", idx);
-            em_stmt(e, st->then_stmt);
+            if (st->then_stmt && st->then_stmt->kind == ST_BLOCK) {
+                emit_block(e, st->then_stmt, true, st->msg);
+            } else {
+                em_stmt(e, st->then_stmt);
+            }
             e->indent--;
             em_indent(e, &e->out);
             sb_append(&e->out, "}\n");
+            if (st->msg) sb_printf(&e->out, "__nc_brk_%s: ;\n", st->msg);
             break;
         }
         case ST_SWITCH_C:

@@ -2,6 +2,15 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.13.0
+- Added extensive NeoC v1.0 specification compliance & stress suite (`tests/m3/extensive_suite.nc`) and expanded `tests/run_tests.sh` covering C11 superset, optional semicolons/CRLF/shebang, all 4 `main` forms, zero-header & `-lm` STD audits, `str`/`wstr`/UTF-8/UTF-16/UTF-32 round-trip, `error`/`guard`/`defer`/labeled loops, `fn<...>` returns, `bitcast<T>`, `sort_by`, lazy generics, 64-entry SBO-to-heap `map<K, V>` growth/tombstones/deep-clone/return-move, all 7 `stdlib/neo/` modules, `neoc gen --each`, bounds-check trap/`-fno-bounds-check`, and negative front-end diagnostics.
+- Fixed six real compiler bugs uncovered by the extensive suite:
+  - `src/emit/emit_stmt.c`: emitted `__nc_cnt_<label>: ;` after loop defers in `emit_block`, wired `ST_FOR_SLICE` to `emit_block(..., true, st->msg)` + `__nc_brk_<label>: ;`, fixed `em_stmt_into` buffer clobber when `dst == &e->pre` (nested `catch (Error e) { ... }` handlers), and wrapped unbraced `if`/`else` single statements in `{ ... }` so deferred statements stay guarded.
+  - `src/emit/emit_unit.c`: wrapped declarator `name(params)` through `em_type` in `em_fn_sig` so functions returning `fn<...>Ret` emit valid C11 signatures.
+  - `src/emit/emit_expr.c` & `src/sema/sema_expr.c`: bound `bitcast<T>(expr)` operands to a temporary (fixing rvalue literals like `bitcast<u32>(1.0f)`), typed `f`/`F`-suffixed float literals as `TY_F32` instead of `TY_F64`, and applied struct field defaults on empty `Struct{}` literals.
+  - `src/emit/emit_ctrl.c`: silenced `-Wunused-value` on `catch {}` discards and `-Wparentheses-equality` on switch guard comparisons.
+  - `src/cli.c` & `src/emit/emit_unit.c`: accepted `-fno-bounds-check` in `neoc gen` and emitted `#define NEOC_NO_BOUNDS_CHECK 1` when enabled.
+
 ## 0.12.0
 - Ported AST and recursive-descent parser to pure NeoC under `src_nc/` (Phase 3.2 Part 2):
   - Added `src_nc/ast/ast.nc` covering all C11 and NeoC types, expressions, statements, declarations, and AST files.

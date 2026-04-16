@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.12\.0$"
+./build/neoc --version | grep -q "^neoc 0\.13\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -262,6 +262,137 @@ grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideat
 # Phase 3.2: self-hosted NeoC compiler modules
 ./build/neoc test src_nc/ > tests/tmp/src_nc_test.out
 grep -q "Summary: 7 passed, 0 failed, 7 total" tests/tmp/src_nc_test.out
+
+# Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
+./build/neoc tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"
+./build/neoc test tests/m3/extensive_suite.nc > tests/tmp/ext_test.out
+grep -q "Summary: 8 passed, 0 failed, 8 total" tests/tmp/ext_test.out
+./build/neoc gen tests/m3/extensive_suite.nc -o tests/tmp/ext.c
+if grep -q "dead_generic" tests/tmp/ext.c; then
+    echo "FAIL: unused generic recipe dead_generic was emitted" >&2
+    exit 1
+fi
+./build/neoc gen --each tests/m3/extensive_suite.nc -o tests/tmp/ext_each
+$CC -std=c11 -fwrapv tests/tmp/ext_each/*.c -o tests/tmp/ext_each_bin
+./tests/tmp/ext_each_bin | grep -q "^extensive_suite: OK$"
+
+# CRLF + shebang script execution
+printf '#!/usr/bin/env neoc\r\ni32 main(const str[] args) {\r\n    println("crlf=${args.len}")\r\n    return 0\r\n}\r\n' > tests/tmp/shebang_crlf.nc
+./build/neoc tests/tmp/shebang_crlf.nc a b | grep -q "^crlf=3$"
+
+# All 4 main signatures
+cat > tests/tmp/m_void.nc <<'EOF'
+i32 main(void) { return 0 }
+EOF
+./build/neoc tests/tmp/m_void.nc
+cat > tests/tmp/m_empty.nc <<'EOF'
+i32 main() { return 0 }
+EOF
+./build/neoc tests/tmp/m_empty.nc
+cat > tests/tmp/m_cargs.nc <<'EOF'
+i32 main(i32 argc, char **argv) { (void)argv; return argc == 2 ? 0 : 1 }
+EOF
+./build/neoc tests/tmp/m_cargs.nc one
+
+# Strict on-demand STD header audit: zero headers for minimal C main, -lm auto
+cat > tests/tmp/m_bare.nc <<'EOF'
+int main(void) { return 0 }
+EOF
+./build/neoc gen tests/tmp/m_bare.nc -o tests/tmp/m_bare.c
+if grep -q "^#include <" tests/tmp/m_bare.c; then
+    echo "FAIL: minimal program included unused STD headers" >&2
+    exit 1
+fi
+cat > tests/tmp/m_math.nc <<'EOF'
+i32 main(void) {
+    const f64 v = sin(0.0)
+    return v == 0.0 ? 0 : 1
+}
+EOF
+./build/neoc gen tests/tmp/m_math.nc -o tests/tmp/m_math.c
+grep -q "^#include <math.h>" tests/tmp/m_math.c
+./build/neoc tests/tmp/m_math.nc
+
+# Negative compile-time diagnostics: guard, .Variant, . vs ->, fail outside T!
+cat > tests/tmp/bad_guard.nc <<'EOF'
+i32 main(void) {
+    i32 x = 0
+    guard (x > 0) else { x = 1 }
+    return x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_guard.nc -o tests/tmp/bg 2> tests/tmp/bg.err; then
+    echo "FAIL: expected compile error for non-exiting guard" >&2
+    exit 1
+fi
+grep -q "'guard' else block must exit enclosing scope" tests/tmp/bg.err
+
+cat > tests/tmp/bad_enum.nc <<'EOF'
+enum E : u8 { A, B }
+i32 main(void) {
+    const i32 x = .A
+    return x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_enum.nc -o tests/tmp/be 2> tests/tmp/be.err; then
+    echo "FAIL: expected compile error for uninferred .A" >&2
+    exit 1
+fi
+grep -q "cannot infer enum type" tests/tmp/be.err
+
+cat > tests/tmp/bad_dot.nc <<'EOF'
+struct S { i32 x }
+i32 main(void) {
+    S s = S{ .x = 1 }
+    S *p = &s
+    return p.x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_dot.nc -o tests/tmp/bd 2> tests/tmp/bd.err; then
+    echo "FAIL: expected compile error for '.' on pointer" >&2
+    exit 1
+fi
+grep -q "cannot use '.' on pointer expression" tests/tmp/bd.err
+
+cat > tests/tmp/bad_arrow.nc <<'EOF'
+struct S { i32 x }
+i32 main(void) {
+    S s = S{ .x = 1 }
+    return s->x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_arrow.nc -o tests/tmp/ba 2> tests/tmp/ba.err; then
+    echo "FAIL: expected compile error for '->' on value" >&2
+    exit 1
+fi
+grep -q "cannot use '->' on non-pointer expression" tests/tmp/ba.err
+
+cat > tests/tmp/bad_fail.nc <<'EOF'
+i32 main(void) {
+    fail EmptyError
+}
+EOF
+if ./build/neoc build tests/tmp/bad_fail.nc -o tests/tmp/bf 2> tests/tmp/bf.err; then
+    echo "FAIL: expected compile error for fail outside T!" >&2
+    exit 1
+fi
+grep -q "'fail' is only valid inside a T! function" tests/tmp/bf.err
+
+# Slice bounds-check runtime trap & -fno-bounds-check flag
+cat > tests/tmp/oob.nc <<'EOF'
+i32 main(void) {
+    i32[3] a = { 1, 2, 3 }
+    i32[] s = a[0..<3]
+    return s[5]
+}
+EOF
+if ./build/neoc tests/tmp/oob.nc 2> tests/tmp/oob.err; then
+    echo "FAIL: expected runtime trap for out-of-bounds slice index" >&2
+    exit 1
+fi
+grep -q "fatal: index out of bounds" tests/tmp/oob.err
+./build/neoc gen -fno-bounds-check tests/tmp/oob.nc -o tests/tmp/oob_nobc.c
+grep -q "#define NEOC_NO_BOUNDS_CHECK" tests/tmp/oob_nobc.c
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

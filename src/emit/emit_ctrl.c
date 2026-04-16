@@ -39,8 +39,17 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                 StrBuf gbuf;
                 sb_init(&gbuf);
                 em_expr(e, &gbuf, arm->guard, NULL);
+                const char *gs = sb_cstr(&gbuf);
                 em_indent(e, &e->pre);
-                sb_printf(&e->pre, "if (%s) {\n", sb_cstr(&gbuf));
+                if (arm->guard->kind == EX_BINARY &&
+                    (arm->guard->op == TOK_EQEQ ||
+                     arm->guard->op == TOK_BANGEQ) &&
+                    gbuf.len >= 2u && gs[0] == '(' &&
+                    gs[gbuf.len - 1u] == ')') {
+                    sb_printf(&e->pre, "if %s {\n", gs);
+                } else {
+                    sb_printf(&e->pre, "if (%s) {\n", gs);
+                }
                 sb_free(&gbuf);
                 e->indent++;
                 em_indent(e, &e->pre);
@@ -213,8 +222,8 @@ void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     sb_free(&abuf);
 
     if (cc->is_discard) {
-        em_indent(e, &e->pre);
-        sb_printf(&e->pre, "(void)%s;\n", rt);
+        sb_printf(sb, "(void)%s", rt);
+        return;
     } else if (cc->is_return) {
         em_indent(e, &e->pre);
         sb_printf(&e->pre, "if (%s.err != NULL) {\n", rt);

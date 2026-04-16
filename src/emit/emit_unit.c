@@ -38,34 +38,39 @@ void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
     }
     if (d->is_extern) sb_append(o, "extern ");
     if (d->is_inline) sb_append(o, "inline ");
-    if (d->ty && d->ty->kind == TY_RESULT) {
-        sb_append(o, em_res_name(e, d->ty->base));
-    } else if (strcmp(d->name, "main") == 0 && !d->owner_type &&
-               !e->usage->has_str_args_main) {
-        sb_append(o, "int");
-    } else {
-        em_type_plain(e, o, d->ty);
-    }
-    sb_printf(o, " %s(", d->c_name ? d->c_name : d->name);
+
+    StrBuf sig;
+    sb_init(&sig);
+    sb_printf(&sig, "%s(", d->c_name ? d->c_name : d->name);
 
     bool any_p = false;
     if (d->owner_type) {
-        if (d->is_method_const) sb_append(o, "const ");
-        sb_printf(o, "%s *self", d->owner_type);
+        if (d->is_method_const) sb_append(&sig, "const ");
+        sb_printf(&sig, "%s *self", d->owner_type);
         any_p = true;
     }
     for (size_t i = 0; i < d->param_count; ++i) {
-        if (any_p) sb_append(o, ", ");
-        em_type(e, o, d->params[i].ty, d->params[i].name);
+        if (any_p) sb_append(&sig, ", ");
+        em_type(e, &sig, d->params[i].ty, d->params[i].name);
         any_p = true;
     }
     if (d->is_c_varargs) {
-        if (any_p) sb_append(o, ", ");
-        sb_append(o, "...");
+        if (any_p) sb_append(&sig, ", ");
+        sb_append(&sig, "...");
         any_p = true;
     }
-    if (!any_p) sb_append(o, "void");
-    sb_append_c(o, ')');
+    if (!any_p) sb_append(&sig, "void");
+    sb_append_c(&sig, ')');
+
+    if (d->ty && d->ty->kind == TY_RESULT) {
+        sb_printf(o, "%s %s", em_res_name(e, d->ty->base), sb_cstr(&sig));
+    } else if (strcmp(d->name, "main") == 0 && !d->owner_type &&
+               !e->usage->has_str_args_main) {
+        sb_printf(o, "int %s", sb_cstr(&sig));
+    } else {
+        em_type(e, o, d->ty, sb_cstr(&sig));
+    }
+    sb_free(&sig);
 }
 
 static void emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d)
@@ -462,6 +467,9 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     }
     sb_append_c(&e.out, '\n');
 
+    if (no_bounds_check) {
+        sb_append(&e.out, "#define NEOC_NO_BOUNDS_CHECK 1\n\n");
+    }
     em_decl_fwd(&e);
     em_runtime_core(&e);
     em_decl_bodies(&e);

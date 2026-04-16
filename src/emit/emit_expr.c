@@ -339,14 +339,20 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             sb_append_c(sb, ')');
             break;
         case EX_BITCAST: {
+            const char *bs = em_tmp(e, "bs");
             const char *bt = em_tmp(e, "bc");
+            StrBuf abuf;
+            sb_init(&abuf);
+            em_expr(e, &abuf, ex->a, NULL);
+            em_indent(e, &e->pre);
+            em_type(e, &e->pre, ex->a->ty, bs);
+            sb_printf(&e->pre, " = %s;\n", sb_cstr(&abuf));
+            sb_free(&abuf);
             em_indent(e, &e->pre);
             em_type(e, &e->pre, ex->target_type, bt);
             sb_append(&e->pre, ";\n");
             em_indent(e, &e->pre);
-            sb_printf(&e->pre, "memcpy(&%s, &(", bt);
-            em_expr(e, &e->pre, ex->a, NULL);
-            sb_printf(&e->pre, "), sizeof(%s));\n", bt);
+            sb_printf(&e->pre, "memcpy(&%s, &%s, sizeof(%s));\n", bt, bs, bt);
             sb_append(sb, bt);
             break;
         }

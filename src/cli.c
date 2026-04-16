@@ -95,6 +95,8 @@ static bool parse_gen(int argc, char **argv, CliOptions *out, FILE *err_out)
             out->output_path = argv[i];
         } else if (strcmp(a, "--each") == 0) {
             out->gen_each = true;
+        } else if (strcmp(a, "-fno-bounds-check") == 0) {
+            out->no_bounds_check = true;
         } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
             out->cmd = CLI_CMD_HELP;
             return true;
