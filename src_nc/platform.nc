@@ -89,6 +89,27 @@ bool nc_plat_mkdir(const char *path) {
 #endif
 }
 
+bool nc_plat_run_capture(const char *cmd, StrBuf *out) {
+#ifdef _WIN32
+    FILE *fp = _popen(cmd, "r")
+#else
+    FILE *fp = popen(cmd, "r")
+#endif
+    if (fp == nil) return false
+    char tmp[1024]
+    for (;;) {
+        usize n = fread(tmp, 1, 1024, fp)
+        if (n > 0) nc_sb_append_n(out, tmp, n)
+        if (n < 1024) break
+    }
+#ifdef _WIN32
+    const i32 rc = _pclose(fp)
+#else
+    const i32 rc = pclose(fp)
+#endif
+    return rc == 0
+}
+
 test "nc platform hash and io" {
     const u64 h1 = nc_plat_hash64("neoc", 4)
     const u64 h2 = nc_plat_hash64("neoc", 4)

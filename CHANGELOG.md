@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.14.0
+- Ported on-demand STD header registry and unified include loader to pure NeoC under `src_nc/` (Phase 3.2 Part 3):
+  - Added `src_nc/std_map/std_map.nc` (header bitmask registry, `std_mark_symbol`/`std_mark_type`, slice/result/error/map deduplication).
+  - Added `src_nc/loader/{c_ingest,loader,loader_test}.nc` and `nc_plat_run_capture` in `src_nc/platform.nc`.
+  - Added missing multi-character operators (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<`, `>>`, `<<=`, `>>=`, `-%`, `*%`, `-|`, `*|`) to `src_nc/lexer/lex_core.nc` caught by loading real `src_nc/*.nc` files with the self-hosted front-end.
+  - Verified `nc std_map and loader` passes via `neoc test src_nc/` (8/8 tests) and updated `tests/run_tests.sh`.
+
 ## 0.13.0
 - Added extensive NeoC v1.0 specification compliance & stress suite (`tests/m3/extensive_suite.nc`) and expanded `tests/run_tests.sh` covering C11 superset, optional semicolons/CRLF/shebang, all 4 `main` forms, zero-header & `-lm` STD audits, `str`/`wstr`/UTF-8/UTF-16/UTF-32 round-trip, `error`/`guard`/`defer`/labeled loops, `fn<...>` returns, `bitcast<T>`, `sort_by`, lazy generics, 64-entry SBO-to-heap `map<K, V>` growth/tombstones/deep-clone/return-move, all 7 `stdlib/neo/` modules, `neoc gen --each`, bounds-check trap/`-fno-bounds-check`, and negative front-end diagnostics.
 - Fixed six real compiler bugs uncovered by the extensive suite:

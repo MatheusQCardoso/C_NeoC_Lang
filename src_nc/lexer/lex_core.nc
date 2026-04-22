@@ -349,6 +349,64 @@ bool nc_lex_file(Arena *a, InternTable *it, DiagEngine *d,
             nc_lex_push_tok(&l, out, .TOK_MINUSMINUS, loc, nil, 2)
             continue
         }
+        if (c == '<' && n == '<' && n2 == '=') {
+            nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_LSHIFTEQ, loc, nil, 3)
+            continue
+        }
+        if (c == '>' && n == '>' && n2 == '=') {
+            nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_RSHIFTEQ, loc, nil, 3)
+            continue
+        }
+        if (c == '<' && n == '<') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_LSHIFT, loc, nil, 2)
+            continue
+        }
+        if (c == '>' && n == '>') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_RSHIFT, loc, nil, 2)
+            continue
+        }
+        if (c == '-' && n == '%') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_MINUS_PCT, loc, nil, 2)
+            continue
+        }
+        if (c == '*' && n == '%') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_STAR_PCT, loc, nil, 2)
+            continue
+        }
+        if (c == '-' && n == '|') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_MINUS_PIPE, loc, nil, 2)
+            continue
+        }
+        if (c == '*' && n == '|') {
+            nc_lex_advance(&l); nc_lex_advance(&l)
+            nc_lex_push_tok(&l, out, .TOK_STAR_PIPE, loc, nil, 2)
+            continue
+        }
+        if (n == '=') {
+            TokenKind eqk = switch (c) {
+                '+' => .TOK_PLUSEQ,
+                '-' => .TOK_MINUSEQ,
+                '*' => .TOK_STAREQ,
+                '/' => .TOK_SLASHEQ,
+                '%' => .TOK_PERCENTEQ,
+                '&' => .TOK_AMPEQ,
+                '|' => .TOK_PIPEEQ,
+                '^' => .TOK_CARETEQ,
+                default => .TOK_EOF,
+            }
+            if (eqk != .TOK_EOF) {
+                nc_lex_advance(&l); nc_lex_advance(&l)
+                nc_lex_push_tok(&l, out, eqk, loc, nil, 2)
+                continue
+            }
+        }
         nc_lex_advance(&l)
         TokenKind sk = switch (c) {
             '(' => .TOK_LPAREN,
