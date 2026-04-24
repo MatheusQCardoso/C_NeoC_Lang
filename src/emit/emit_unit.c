@@ -33,7 +33,9 @@ const char *em_tmp(Emitter *e, const char *prefix)
 
 void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
 {
-    if (d->is_static && (!d->owner_type || d->is_inline)) {
+    bool is_user_main = (!e->extern_errors && d->c_name &&
+                         strcmp(d->c_name, "__nc_user_main") == 0);
+    if ((d->is_static && (!d->owner_type || d->is_inline)) || is_user_main) {
         sb_append(o, "static ");
     }
     if (d->is_extern) sb_append(o, "extern ");
@@ -346,7 +348,12 @@ void em_prepare_usage(Arena *arena, StdUsage *usage)
     if (usage->rt_trap || usage->rt_bounds) {
         usage->headers |= STD_STDIO | STD_STDLIB;
     }
-    if (usage->rt_str || usage->rt_wstr) {
+    for (size_t i = 0; i < usage->map_count; ++i) {
+        const AstType *kt = usage->maps[i].k_ty;
+        if (kt && kt->kind == TY_STR) usage->rt_str_eq = true;
+        if (kt && kt->kind == TY_WSTR) usage->rt_wstr_eq = true;
+    }
+    if (usage->rt_str_eq || usage->rt_wstr_eq || usage->rt_wstr_sw) {
         usage->headers |= STD_STRING | STD_STDBOOL;
     }
     if (usage->rt_utf8) {
@@ -519,8 +526,9 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
             "int main(int argc, char **argv) {\n"
             "    nc_str args_buf[argc > 0 ? argc : 1];\n"
             "    for (int i = 0; i < argc; ++i) {\n"
+            "        size_t n = 0; while (argv[i][n]) ++n;\n"
             "        args_buf[i].ptr = (const uint8_t *)argv[i];\n"
-            "        args_buf[i].len = strlen(argv[i]);\n"
+            "        args_buf[i].len = n;\n"
             "    }\n"
             "    return __nc_user_main((nc_slice_c_str){ args_buf, "
             "(size_t)argc });\n"

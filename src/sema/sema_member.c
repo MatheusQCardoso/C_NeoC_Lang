@@ -84,6 +84,8 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
         if (strcmp(e->text, "starts_with") == 0) {
             s->usage->rt_wstr = true;
+            s->usage->rt_wstr_sw = true;
+            s->usage->headers |= STD_STRING | STD_STDBOOL;
             return s_make_type(s, TY_BOOL, e->loc);
         }
         if (strcmp(e->text, "to_utf8") == 0) {

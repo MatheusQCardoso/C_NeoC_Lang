@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.14\.0$"
+./build/neoc --version | grep -q "^neoc 0\.14\.1$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -276,9 +276,14 @@ fi
 $CC -std=c11 -fwrapv tests/tmp/ext_each/*.c -o tests/tmp/ext_each_bin
 ./tests/tmp/ext_each_bin | grep -q "^extensive_suite: OK$"
 
-# CRLF + shebang script execution
+# CRLF + shebang script execution + minimal header audit for main(str[] args)
 printf '#!/usr/bin/env neoc\r\ni32 main(const str[] args) {\r\n    println("crlf=${args.len}")\r\n    return 0\r\n}\r\n' > tests/tmp/shebang_crlf.nc
 ./build/neoc tests/tmp/shebang_crlf.nc a b | grep -q "^crlf=3$"
+./build/neoc gen tests/tmp/shebang_crlf.nc -o tests/tmp/shebang_crlf.c
+if grep -qE "#include <(stdbool|string)\.h>|nc_str_eq" tests/tmp/shebang_crlf.c; then
+    echo "FAIL: main(str[] args) emitted unused stdbool/string/nc_str_eq" >&2
+    exit 1
+fi
 
 # All 4 main signatures
 cat > tests/tmp/m_void.nc <<'EOF'

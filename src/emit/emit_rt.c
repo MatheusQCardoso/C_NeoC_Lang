@@ -186,11 +186,15 @@ void em_runtime_core(Emitter *e)
 
     if (u->rt_str) {
         sb_append(o,
-            "typedef struct { const uint8_t *ptr; size_t len; } nc_str;\n"
-            "static inline bool nc_str_eq(nc_str a, nc_str b) {\n"
-            "    return a.len == b.len && (a.len == 0 ||\n"
-            "           memcmp(a.ptr, b.ptr, a.len) == 0);\n"
-            "}\n\n");
+            "typedef struct { const uint8_t *ptr; size_t len; } nc_str;\n");
+        if (u->rt_str_eq) {
+            sb_append(o,
+                "static inline bool nc_str_eq(nc_str a, nc_str b) {\n"
+                "    return a.len == b.len && (a.len == 0 ||\n"
+                "           memcmp(a.ptr, b.ptr, a.len) == 0);\n"
+                "}\n");
+        }
+        sb_append_c(o, '\n');
     }
 
     if (u->rt_typeinfo) {
@@ -205,15 +209,25 @@ void em_runtime_core(Emitter *e)
 
     if (u->rt_wstr) {
         sb_append(o,
-            "typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;\n"
-            "static inline bool nc_wstr_eq(nc_wstr a, nc_wstr b) {\n"
-            "    return a.len == b.len && (a.len == 0 ||\n"
-            "           memcmp(a.ptr, b.ptr, a.len * sizeof(wchar_t)) == 0);\n"
-            "}\n"
-            "static inline bool nc_wstr_starts_with(nc_wstr a, nc_wstr p) {\n"
-            "    return p.len <= a.len && (p.len == 0 ||\n"
-            "           memcmp(a.ptr, p.ptr, p.len * sizeof(wchar_t)) == 0);\n"
-            "}\n\n");
+            "typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;\n");
+        if (u->rt_wstr_eq) {
+            sb_append(o,
+                "static inline bool nc_wstr_eq(nc_wstr a, nc_wstr b) {\n"
+                "    return a.len == b.len && (a.len == 0 ||\n"
+                "           memcmp(a.ptr, b.ptr, "
+                "a.len * sizeof(wchar_t)) == 0);\n"
+                "}\n");
+        }
+        if (u->rt_wstr_sw) {
+            sb_append(o,
+                "static inline bool nc_wstr_starts_with(nc_wstr a, "
+                "nc_wstr p) {\n"
+                "    return p.len <= a.len && (p.len == 0 ||\n"
+                "           memcmp(a.ptr, p.ptr, "
+                "p.len * sizeof(wchar_t)) == 0);\n"
+                "}\n");
+        }
+        sb_append_c(o, '\n');
     }
 
     for (size_t i = 0; i < u->slice_count; ++i) {

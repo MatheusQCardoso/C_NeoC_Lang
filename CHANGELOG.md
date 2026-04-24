@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.14.1
+- Slimmed on-demand `str`/`wstr` runtime emission and the `main(const str[] args)` shim:
+  - Added lazy `rt_str_eq`, `rt_wstr_eq`, and `rt_wstr_sw` flags in `StdUsage` (`src/std_map/std_map.h`, `src_nc/std_map/std_map.nc`) so `nc_str_eq`, `nc_wstr_eq`, `nc_wstr_starts_with`, `<stdbool.h>`, and `<string.h>` are emitted only when actually used (by `==`/`!=`, `.starts_with()`, or `map<str/wstr, V>` keys).
+  - Replaced `strlen(argv[i])` in the `main(const str[] args)` shim (`src/emit/emit_unit.c`, `src/emit/emit_each.c`) with an inline loop (removing the `<string.h>` requirement and `_strlen` import) and marked `__nc_user_main` `static` in unity builds per `SPEC.md §7.7`.
+  - Added a regression audit in `tests/run_tests.sh` verifying `main(const str[] args)` + `println` emits no `<stdbool.h>`, `<string.h>`, or `nc_str_eq`.
+
 ## 0.14.0
 - Ported on-demand STD header registry and unified include loader to pure NeoC under `src_nc/` (Phase 3.2 Part 3):
   - Added `src_nc/std_map/std_map.nc` (header bitmask registry, `std_mark_symbol`/`std_mark_type`, slice/result/error/map deduplication).

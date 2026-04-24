@@ -266,7 +266,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             if ((e->op == TOK_EQEQ || e->op == TOK_BANGEQ) &&
                 lt && (lt->kind == TY_STR || lt->kind == TY_WSTR)) {
-                s->usage->headers |= STD_STRING;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+                if (lt->kind == TY_STR) s->usage->rt_str_eq = true;
+                else s->usage->rt_wstr_eq = true;
                 res = s_make_type(s, TY_BOOL, e->loc);
             } else if (e->op == TOK_QQUESTION) {
                 res = lt ? lt : rt;

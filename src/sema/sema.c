@@ -253,7 +253,6 @@ static void register_globals(Sema *s)
                 if (d->ty) d->ty = s_resolve_type(s, d->ty);
                 if (is_main_str_args(d)) {
                     s->usage->has_str_args_main = true;
-                    s->usage->headers |= STD_STRING;
                     AstType *str_t = s_make_type(s, TY_STR, d->loc);
                     str_t->is_const = true;
                     std_req_slice(s->usage, s->arena, str_t);
