@@ -181,6 +181,7 @@ struct AstExpr {
     bool is_c_array_decay
     bool is_slice_coerce
     bool is_map_set
+    bool is_discard_assign
     bool auto_unwrap
     bool has_variadic_pack
     usize variadic_start

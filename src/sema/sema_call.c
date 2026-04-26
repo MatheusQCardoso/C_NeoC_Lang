@@ -57,6 +57,13 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
             return expected;
         }
     }
+    if (e->a && e->a->kind == EX_IDENT && e->a->text &&
+        e->a->text[0] == '_' && e->a->text[1] == '\0' && !s_lookup(s, "_")) {
+        for (size_t i = 0; i < e->arg_count; ++i) {
+            s_check_expr(s, e->args[i], NULL);
+        }
+        return NULL;
+    }
     if (e->a && e->a->kind == EX_MEMBER) {
         ct = s_check_member(s, e->a, true);
         if (e->a->tagged_ctor) {

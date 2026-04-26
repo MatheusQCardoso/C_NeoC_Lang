@@ -19,6 +19,9 @@ void s_pop_scope(Sema *s)
 Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
                   AstType *ty, AstDecl *decl)
 {
+    if (kind == SYM_VAR && name && name[0] == '_' && name[1] == '\0') {
+        return NULL;
+    }
     if (sc->count == sc->cap) {
         size_t nc = sc->cap ? sc->cap * 2u : 32u;
         Symbol *ns = (Symbol *)arena_alloc(s->arena, nc * sizeof(Symbol));

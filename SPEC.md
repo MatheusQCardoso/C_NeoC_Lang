@@ -52,6 +52,8 @@
 
 > **Compatibility rule for `nil`:** `nil` is predeclared in the root scope as a pointer-compatible null constant rather than a hard parser keyword. Legacy C headers containing `int nil;` or `struct { int nil; }` continue to compile unchanged.
 
+> **Discard placeholder (`_`):** `_` may be used wherever a variable, function/method parameter, `for`-loop binding, `catch (Error _)`, or tagged-union `.Variant(T _)` binding is declared, as well as the target of `_ = expr`. It is never added to scope (reading `_` emits a front-end error), multiple `_` bindings in the same signature or block never collide (lowering to unique hidden C11 names like `__nc_up_<idx>` / `__nc_u_<id>` with `(void)` suppression, or `(void)(expr)` for `_ = expr`), and legacy C macro calls like `_("text")` remain untouched.
+
 ### 3.2 Optional Semicolons & Line Ending Rules
 
 1. **Line-ending normalization:** Lexer normalizes `\r\n` (Win32), `\n` (Unix), and `\r` to a single logical `NEWLINE` token.
@@ -372,7 +374,8 @@ typedef struct { nc_error err; } nc_res_void;
 | `return` / fallthrough (in `void!`) | `return (nc_res_void){ .err = NULL };` |
 | `const i64 n = parse_i64(t)?` | `nc_res_i64 __r = parse_i64(t); if (__r.err != NULL) { /* defers */ return (nc_res_Outer){ .err = __r.err }; } const int64_t n = __r.val;` |
 | `expr catch fallback` | `nc_res_T __r = (expr); T x = (__r.err == NULL) ? __r.val : (fallback);` |
-| `expr catch (Error err) ...` | `nc_res_T __r = (expr); if (__r.err != NULL) { nc_error err = __r.err; /* handler */ }` |
+| `expr catch (Error err) ...` | `nc_res_T __r = (expr); if (__r.err != NULL) { nc_error err = __r.err; /* handler */ }` *(also accepts `catch (Error err) {}` and `catch (Error _) { ... }`)* |
+| `expr catch { stmt... }` | `nc_res_T __r = (expr); if (__r.err != NULL) { /* handler without naming error */ }` *(`{ ... }` after `catch` is always a handler block; struct literal fallbacks use `catch Type{ ... }` or `catch ({ ... })`)* |
 | `expr catch {}` | Explicitly discards an error without crashing |
 | `expr` *(unhandled `ReturnType!`)* | `nc_res_T __r = (expr); if (__r.err != NULL) { nc_trap_err(__r.err, __FILE__, __LINE__); }` (allowed; auto-traps immediately on failure) |
 

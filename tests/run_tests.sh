@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.14\.1$"
+./build/neoc --version | grep -q "^neoc 0\.15\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -398,6 +398,40 @@ fi
 grep -q "fatal: index out of bounds" tests/tmp/oob.err
 ./build/neoc gen -fno-bounds-check tests/tmp/oob.nc -o tests/tmp/oob_nobc.c
 grep -q "#define NEOC_NO_BOUNDS_CHECK" tests/tmp/oob_nobc.c
+
+# Phase 3.2 (0.15.0): '_' discard placeholder & error-less catch { ... }
+./build/neoc build tests/m3/discard_catch.nc -o tests/tmp/discard_catch -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/discard_catch | grep -q "^discard_catch: OK$"
+
+cat > tests/tmp/bad_discard_read.nc <<'EOF'
+i32 main(void) {
+    i32 _ = 1
+    i32 x = _ + 1
+    return x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_discard_read.nc -o tests/tmp/bdr 2> tests/tmp/bdr.err; then
+    echo "FAIL: expected compile error when reading '_'" >&2
+    exit 1
+fi
+grep -q "'_' is a discard placeholder and cannot be read" tests/tmp/bdr.err
+grep -q "hint:" tests/tmp/bdr.err
+
+cat > tests/tmp/trap_discard_err.nc <<'EOF'
+error DemoErr { Boom }
+i32! explode() {
+    fail DemoErr.Boom
+}
+i32 main(void) {
+    _ = explode()
+    return 0
+}
+EOF
+if ./build/neoc tests/tmp/trap_discard_err.nc 2> tests/tmp/tde.err; then
+    echo "FAIL: expected runtime trap for unhandled '_ = explode()'" >&2
+    exit 1
+fi
+grep -q "fatal: unhandled error DemoErr.Boom" tests/tmp/tde.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

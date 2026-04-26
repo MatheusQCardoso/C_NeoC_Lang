@@ -349,15 +349,27 @@ void em_map_for(Emitter *e, const AstStmt *st)
     e->indent++;
     em_indent(e, &e->out);
     sb_printf(&e->out, "if (%s[%s] != 1) continue;\n", st_t, ix);
+    bool disc_k = (st->name && st->name[0] == '_' && st->name[1] == '\0');
+    const char *kvar = disc_k ? em_tmp(e, "u") : st->name;
     em_indent(e, &e->out);
-    em_type(e, &e->out, st->var_type, st->name);
+    em_type(e, &e->out, st->var_type, kvar);
     sb_printf(&e->out, " = %s[%s];\n", ks_t, ix);
-    if (st->name2) {
+    if (disc_k) {
         em_indent(e, &e->out);
-        em_type(e, &e->out, st->var_type2, st->name2);
+        sb_printf(&e->out, "(void)%s;\n", kvar);
+    }
+    if (st->name2) {
+        bool disc_v = (st->name2[0] == '_' && st->name2[1] == '\0');
+        const char *vvar = disc_v ? em_tmp(e, "u") : st->name2;
+        em_indent(e, &e->out);
+        em_type(e, &e->out, st->var_type2, vvar);
         sb_printf(&e->out, " = %s%s[%s];\n",
                   (st->var_type2 && st->var_type2->kind == TY_PTR) ? "&" : "",
                   vs_t, ix);
+        if (disc_v) {
+            em_indent(e, &e->out);
+            sb_printf(&e->out, "(void)%s;\n", vvar);
+        }
     }
     em_stmt(e, st->then_stmt);
     e->indent--;

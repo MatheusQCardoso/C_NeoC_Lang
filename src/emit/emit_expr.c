@@ -255,7 +255,11 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             break;
         }
         case EX_BINARY:
-            if (ex->is_map_set) {
+            if (ex->is_discard_assign) {
+                sb_append(sb, "(void)(");
+                em_expr(e, sb, ex->b, NULL);
+                sb_append_c(sb, ')');
+            } else if (ex->is_map_set) {
                 const AstType *mt = ex->a->a->ty;
                 const char *mname = em_map_name(e, mt);
                 sb_printf(sb, "%s_put(&", mname);

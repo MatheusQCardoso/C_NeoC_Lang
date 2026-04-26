@@ -32,10 +32,12 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                        arm->pats[0].bind_name) {
                 sb_printf(&e->pre, "if (!%s) {\n", mflag);
                 e->indent++;
-                em_indent(e, &e->pre);
-                em_type(e, &e->pre, arm->pats[0].bind_type,
-                        arm->pats[0].bind_name);
-                sb_printf(&e->pre, " = %s;\n", st);
+                if (strcmp(arm->pats[0].bind_name, "_") != 0) {
+                    em_indent(e, &e->pre);
+                    em_type(e, &e->pre, arm->pats[0].bind_type,
+                            arm->pats[0].bind_name);
+                    sb_printf(&e->pre, " = %s;\n", st);
+                }
                 StrBuf gbuf;
                 sb_init(&gbuf);
                 em_expr(e, &gbuf, arm->guard, NULL);
@@ -135,6 +137,7 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
             sb_printf(&e->pre, "%s = 1;\n", mflag);
         }
         if (is_tu && arm->pat_count == 1u && arm->pats[0].bind_name &&
+            strcmp(arm->pats[0].bind_name, "_") != 0 &&
             arm->pats[0].lo && arm->pats[0].lo->kind == EX_ENUM_LIT) {
             em_indent(e, &e->pre);
             em_type(e, &e->pre, arm->pats[0].bind_type,
@@ -272,7 +275,7 @@ void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
             sb_printf(&e->pre, "if (%s.err != NULL) {\n", rt);
         }
         e->indent++;
-        if (cc->err_name) {
+        if (cc->err_name && strcmp(cc->err_name, "_") != 0) {
             em_indent(e, &e->pre);
             sb_printf(&e->pre, "nc_error %s = %s.err;\n", cc->err_name, rt);
             em_indent(e, &e->pre);

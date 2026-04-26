@@ -69,6 +69,9 @@ void em_prototypes(Emitter *e);
 void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
              const AstType *expected);
 void em_stmt(Emitter *e, const AstStmt *st);
+void em_flush_pre(Emitter *e);
+void em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label);
+void em_loop_stmt(Emitter *e, const AstStmt *st);
 void em_defers(Emitter *e, bool stop_at_loop, const char *label);
 void em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop,
                     const char *label);

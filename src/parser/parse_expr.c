@@ -482,6 +482,8 @@ static AstExpr *parse_catch_rhs(Parser *p, AstExpr *lhs, SourceLoc loc)
     if (p_check(p, TOK_LBRACE) && p_peek(p, 1u)->kind == TOK_RBRACE) {
         p_advance(p); p_advance(p);
         e->catch_clause.is_discard = true;
+    } else if (p_check(p, TOK_LBRACE)) {
+        e->catch_clause.handler_stmt = p_parse_block(p);
     } else if (p_match(p, TOK_KW_RETURN)) {
         e->catch_clause.is_return = true;
         if (!p_at_term(p)) {

@@ -143,6 +143,12 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             if (sym) {
                 e->resolved_fn = sym->c_name;
                 res = sym->ty;
+            } else if (e->text && e->text[0] == '_' && e->text[1] == '\0') {
+                diag_error_hint(s->diag, e->loc,
+                                "give the variable or parameter a name "
+                                "to read it",
+                                "'_' is a discard placeholder and "
+                                "cannot be read");
             } else if (std_mark_symbol(s->usage, e->text)) {
                 res = NULL;
             }
@@ -234,6 +240,20 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             res = s_make_type(s, TY_BOOL, e->loc);
             break;
         case EX_BINARY: {
+            if (e->op == TOK_EQ && e->a && e->a->kind == EX_IDENT &&
+                e->a->text && e->a->text[0] == '_' && e->a->text[1] == '\0' &&
+                !s_lookup(s, "_")) {
+                AstType *rt = s_check_expr(s, e->b, NULL);
+                if (rt && rt->kind == TY_RESULT && e->b->kind != EX_CATCH &&
+                    !(e->b->kind == EX_POSTFIX && e->b->op == TOK_QUESTION)) {
+                    e->b->auto_unwrap = true;
+                    s->usage->rt_trap = true;
+                    rt = rt->base;
+                }
+                e->is_discard_assign = true;
+                res = rt ? rt : s_make_type(s, TY_VOID, e->loc);
+                break;
+            }
             AstType *lt = s_check_expr(s, e->a, NULL);
             if (lt && lt->kind == TY_RESULT && e->a->kind != EX_CATCH &&
                 !(e->a->kind == EX_POSTFIX && e->a->op == TOK_QUESTION)) {

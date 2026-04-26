@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.15.0
+- Added `_` discard placeholder support and error-less `catch { ... }` handler blocks (`SPEC.md §3.1, §6.2`):
+  - `_` is accepted for unused variables (`i32 _ = expr`), assignment discards (`_ = expr`, preserving `ReturnType!` auto-unwrap traps), function/method/generic parameters (`void cb(i32 _, i32 _)`), `for`-loop range/slice/map bindings, `catch (Error _)`, and tagged-union `.Variant(T _)` bindings without entering scope (reading `_` emits a caret error + hint; `_("text")` C macro calls remain untouched).
+  - Enabled non-empty error-less `catch { stmt... }` blocks alongside `catch {}`, `catch (Error e) {}`, and `catch (Error _) { ... }` in both `src/parser/parse_expr.c` and `src_nc/parser/parse_expr.nc`.
+  - Split loop lowering from `src/emit/emit_stmt.c` into `src/emit/emit_loop.c` to stay under the 600-line file limit.
+  - Added `tests/m3/discard_catch.nc` (compiled with `-Wall -Wextra -Werror`) plus negative compile-time read and runtime trap checks in `tests/run_tests.sh`.
+
 ## 0.14.1
 - Slimmed on-demand `str`/`wstr` runtime emission and the `main(const str[] args)` shim:
   - Added lazy `rt_str_eq`, `rt_wstr_eq`, and `rt_wstr_sw` flags in `StdUsage` (`src/std_map/std_map.h`, `src_nc/std_map/std_map.nc`) so `nc_str_eq`, `nc_wstr_eq`, `nc_wstr_starts_with`, `<stdbool.h>`, and `<string.h>` are emitted only when actually used (by `==`/`!=`, `.starts_with()`, or `map<str/wstr, V>` keys).

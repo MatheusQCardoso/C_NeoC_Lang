@@ -406,6 +406,8 @@ static AstExpr *nc_parse_catch_rhs(Parser *p, AstExpr *lhs, SourceLoc loc) {
         nc_p_advance(p)
         nc_p_advance(p)
         e->catch_clause.is_discard = true
+    } else if (nc_p_check(p, .TOK_LBRACE)) {
+        e->catch_clause.handler_stmt = nc_p_parse_block(p)
     } else if (nc_p_match(p, .TOK_KW_RETURN)) {
         e->catch_clause.is_return = true
         if (!nc_p_at_term(p)) {

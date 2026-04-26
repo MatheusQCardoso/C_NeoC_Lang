@@ -53,7 +53,14 @@ void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
     }
     for (size_t i = 0; i < d->param_count; ++i) {
         if (any_p) sb_append(&sig, ", ");
-        em_type(e, &sig, d->params[i].ty, d->params[i].name);
+        const char *pn = d->params[i].name;
+        if (pn && pn[0] == '_' && pn[1] == '\0') {
+            char up[32];
+            snprintf(up, sizeof(up), "__nc_up_%zu", i);
+            em_type(e, &sig, d->params[i].ty, up);
+        } else {
+            em_type(e, &sig, d->params[i].ty, pn);
+        }
         any_p = true;
     }
     if (d->is_c_varargs) {
