@@ -2,6 +2,9 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.15.1
+- Removed the solid dark background from `assets/neoc_file_icon.png` with smooth anti-aliased RGBA transparency and edge color decontamination for both light and dark themes (synced to `superc_vscode`).
+
 ## 0.15.0
 - Added `_` discard placeholder support and error-less `catch { ... }` handler blocks (`SPEC.md §3.1, §6.2`):
   - `_` is accepted for unused variables (`i32 _ = expr`), assignment discards (`_ = expr`, preserving `ReturnType!` auto-unwrap traps), function/method/generic parameters (`void cb(i32 _, i32 _)`), `for`-loop range/slice/map bindings, `catch (Error _)`, and tagged-union `.Variant(T _)` bindings without entering scope (reading `_` emits a caret error + hint; `_("text")` C macro calls remain untouched).
