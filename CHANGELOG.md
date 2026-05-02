@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.16.0
+- Reorganized bundled pure-NeoC `stdlib/neo/` modules (`SPEC.md §8.4`, `src/loader/loader.c`, `neoc_ideation.nc`, `tests/m3/extensive_suite.nc`):
+  - Renamed `stdlib/neo/mem.nc` → `stdlib/neo/arena.nc` (`neo::arena`; reserving `neo::mem` for future low-level memory utilities) and updated `stdlib/neo/list.nc`.
+  - Split `Thread`/`thread_spawn` into `stdlib/neo/thread.nc` (`neo::thread`), leaving `Mutex<T>`/`MutexGuard<T>`/`mutex_new` in `stdlib/neo/sync.nc` (`neo::sync`).
+  - Replaced `Instant`/`instant_now` in `stdlib/neo/time.nc` (`neo::time`) with plain value-returning helpers (`time_now_unix`, `time_mono_sec`, `time_mono_ms`, `time_mono_us`, `time_since_sec`, `time_since_ms`) and updated `neoc_ideation.nc` accordingly.
+  - Moved `Vec2` out of `stdlib/neo/math.nc` into `stdlib/neo/vec.nc` (`neo::vec`, adding `vec2_sub`, `vec2_scale`, `Vec3`, `vec3_add`, `vec3_dot`) and expanded `neo::math` with `MATH_PI`, `MATH_TAU`, `math_clamp_f64`, and `math_lerp_f64`.
+- Added user documentation under `docs/` (`getting-started.md`, `language-guide.md`, `builtins-and-stdlib.md`) and refreshed `README.md`.
+
 ## 0.15.1
 - Removed the solid dark background from `assets/neoc_file_icon.png` with smooth anti-aliased RGBA transparency and edge color decontamination for both light and dark themes (synced to `superc_vscode`).
 

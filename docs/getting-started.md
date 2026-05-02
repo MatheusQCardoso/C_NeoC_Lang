@@ -1,0 +1,126 @@
+# Getting Started with NeoC
+
+**NeoC** (`.nc`, CLI: `neoc`) is a zero-GC, strict **ISO C11/C23 superset** compiler that lowers `.nc` programs to clean C11 with strictly on-demand C standard library `#include <...>` emission.
+
+## Prerequisites
+
+- A C11 compiler (`cc`, `clang`, or `gcc`)
+- `make`
+- Optional: `sh` for running the test suite
+
+## Building `neoc`
+
+```sh
+git clone <repo-url> superc
+cd superc
+make
+./build/neoc help
+```
+
+You can also run the full line-limit and conformance suite:
+
+```sh
+make check-lines
+make test
+```
+
+## CLI Commands
+
+| Command | Description |
+| --- | --- |
+| `neoc <file.nc> [args...]` | Compiles into an OS temp directory and runs immediately, forwarding program arguments and exit code. |
+| `neoc build <file.nc> [-o <out>] [cc flags...]` | Generates C11 and compiles via `cc` (passing `-fwrapv` by default). Forwards flags like `-O2`, `-g`, `-I...`, `-L...`, `-l...`, `-fno-bounds-check`. |
+| `neoc gen <file.nc> [-o <out.c>] [-fno-bounds-check]` | Emits a single self-contained unity C11 file with `#line` directives pointing back to the original `.nc` files. |
+| `neoc gen --each <file.nc> [-o <out_dir>]` | Emits one `.c` file per referenced `.nc` file plus a shared `neoc_shared.h` header. |
+| `neoc test [<file.nc> \| <dir/>] [-f <substr>] [--exact]` | Discovers and runs `test "..."` blocks with live `[PASS]`/`[FAIL]` output and elapsed timing. |
+| `neoc --version` | Prints the compiler version. |
+| `neoc help` (`-h`, `--help`) | Prints usage and flags. |
+
+Respects the `CC` environment variable or `--cc <path>` to choose the underlying C compiler.
+
+## Your First Program
+
+```nc
+i32 main(const str[] args) {
+    println("Hello, NeoC! argc=${args.len}")
+    for (usize i, const str arg in args) {
+        println("  [${i}] ${arg}")
+    }
+    return 0
+}
+```
+
+Run it directly:
+
+```sh
+./build/neoc hello.nc foo bar
+```
+
+Or compile a standalone binary:
+
+```sh
+./build/neoc build hello.nc -o hello -O2
+./hello foo bar
+```
+
+## Shebang Scripts (POSIX)
+
+If line 1 starts with `#!`, the lexer skips it automatically:
+
+```nc
+#!/usr/bin/env neoc
+i32 main(void) {
+    println("script ok")
+    return 0
+}
+```
+
+```sh
+chmod +x script.nc
+./script.nc
+```
+
+## C Interop
+
+NeoC accepts valid C11 verbatim and interoperates directly with C headers and object/source files:
+
+```nc
+include "ext_c_lib.h"
+
+i32 main(void) {
+    const i32 sum = ext_add(20, 22)
+    println("sum=${sum}")
+    return 0
+}
+```
+
+Compile together with C sources and flags:
+
+```sh
+./build/neoc build app.nc -o app ext_c_lib.c -Iinclude -O2
+```
+
+## Bounds Checks
+
+Slice indexing (`s[i]`) is bounds-checked by default and aborts with source location on out-of-bounds access. Disable checks with `-fno-bounds-check`:
+
+```sh
+./build/neoc build app.nc -o app -fno-bounds-check
+./build/neoc gen app.nc -fno-bounds-check -o app.c
+```
+
+## VSCode Extension
+
+Syntax highlighting, snippets, language configuration, and the `.nc` file icon live in `superc_vscode`:
+
+```sh
+ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.1.1
+```
+
+Then run **Developer: Reload Window** in VSCode.
+
+## Next Steps
+
+- [Language Guide](language-guide.md) — every NeoC syntax and language feature with examples
+- [Built-ins & Standard Library](builtins-and-stdlib.md) — built-in functions, methods, on-demand C STD mapping, and `stdlib/neo/`
+- [SPEC.md](../SPEC.md) — frozen v1.0 language contract and exact C11 lowering rules

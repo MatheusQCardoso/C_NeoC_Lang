@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.15\.1$"
+./build/neoc --version | grep -q "^neoc 0\.16\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -251,7 +251,7 @@ $CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
 
 # Phase 3.1: pure-NeoC stdlib/neo and verbatim neoc_ideation.nc
 ./build/neoc test stdlib/neo/ > tests/tmp/neo_std.out
-grep -q "Summary: 7 passed, 0 failed, 7 total" tests/tmp/neo_std.out
+grep -q "Summary: 9 passed, 0 failed, 9 total" tests/tmp/neo_std.out
 
 ./build/neoc neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
 
@@ -266,7 +266,7 @@ grep -q "Summary: 8 passed, 0 failed, 8 total" tests/tmp/src_nc_test.out
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
 ./build/neoc tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"
 ./build/neoc test tests/m3/extensive_suite.nc > tests/tmp/ext_test.out
-grep -q "Summary: 8 passed, 0 failed, 8 total" tests/tmp/ext_test.out
+grep -q "Summary: 10 passed, 0 failed, 10 total" tests/tmp/ext_test.out
 ./build/neoc gen tests/m3/extensive_suite.nc -o tests/tmp/ext.c
 if grep -q "dead_generic" tests/tmp/ext.c; then
     echo "FAIL: unused generic recipe dead_generic was emitted" >&2

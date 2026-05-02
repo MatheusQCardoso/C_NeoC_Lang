@@ -515,12 +515,14 @@ Post-compiler standard libraries written in **pure NeoC** live under `stdlib/neo
 
 | Include | Contents (plain functions + instance methods) |
 | --- | --- |
-| `include <neo::mem>` | `Arena`, `arena_new` |
+| `include <neo::arena>` | `Arena`, `arena_new` (`neo::mem` is reserved for future low-level memory utilities) |
 | `include <neo::list>` | `List<T>`, `list_new<T>` (contiguous storage: `push_back`, `push_front`, `pop_back`, `pop_front`, `get`, `sort`, `sort_by`, `slice`, `free`) |
-| `include <neo::time>` | `Instant`, `instant_now` |
-| `include <neo::fs>` | `File`, `file_open` |
-| `include <neo::sync>` | `Thread`, `Mutex<T>`, `MutexGuard<T>`, `mutex_new<T>`, `thread_spawn`, `atomic<T>` |
-| `include <neo::math>` | `complex<T>`, extended math/matrix helpers |
+| `include <neo::time>` | Plain value-returning time functions (`time_now_unix`, `time_mono_sec`, `time_mono_ms`, `time_mono_us`, `time_since_sec`, `time_since_ms`) |
+| `include <neo::fs>` | `File`, `FileMode`, `file_open` |
+| `include <neo::thread>` | `Thread`, `thread_spawn<T>` |
+| `include <neo::sync>` | `Mutex<T>`, `MutexGuard<T>`, `mutex_new<T>` |
+| `include <neo::math>` | `MATH_PI`, `MATH_TAU`, `math_clamp_f64`, `math_lerp_f64`, `Complex`, `complex_add` |
+| `include <neo::vec>` | `Vec2`, `Vec3`, `vec2_add`, `vec2_sub`, `vec2_scale`, `vec2_dot`, `vec3_add`, `vec3_dot` |
 | `include <neo::simd>` | `f32x4` and portable SIMD vector helpers |
 
 Built-in on-demand STD stays focused on C STD headers plus minimal NeoC primitives (`str`/`wstr`, array/slice `sort()`/`sort_by()`, `println`/`eprintln`/`fmt_buf`/`wprintln`/`wfmt_buf`, `malloc<T>`/`calloc<T>`/`free`, `map<K, V>`).

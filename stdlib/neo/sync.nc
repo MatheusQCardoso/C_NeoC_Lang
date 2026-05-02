@@ -1,15 +1,4 @@
-/* Pure-NeoC sync primitives (include <neo::sync>) */
-
-struct Thread {
-    pthread_t handle
-    bool active
-}
-
-void Thread.join() {
-    if (self.active) {
-        pthread_join(self.handle, nil)
-    }
-}
+/* Pure-NeoC synchronization primitives (include <neo::sync>) */
 
 struct Mutex<T> {
     pthread_mutex_t mu
@@ -39,29 +28,10 @@ MutexGuard<T> Mutex<T>.lock() {
     return MutexGuard<T>{ .mu = &self.mu, .value = &self.value }
 }
 
-typedef fn<void *>void * nc_thread_fn
-
-Thread! thread_spawn<T>(fn<T *> entry, T *arg) {
-    Thread t = { .active = false }
-    const i32 rc = pthread_create(&t.handle, nil, (nc_thread_fn)entry, arg)
-    if (rc != 0) {
-        fail EmptyError
-    }
-    t.active = true
-    return t
-}
-
-static void sync_test_inc(Mutex<i32> *m) {
-    MutexGuard<i32> g = m->lock()
-    defer g.unlock()
-    *g.value += 7
-}
-
-test "mutex and thread spawn" {
+test "mutex lock and unlock" {
     Mutex<i32> m = mutex_new<i32>(10)
-    Thread th = thread_spawn(sync_test_inc, &m) catch return
-    th.join()
     MutexGuard<i32> g = m.lock()
     defer g.unlock()
+    *g.value += 7
     assert(*g.value == 17)
 }

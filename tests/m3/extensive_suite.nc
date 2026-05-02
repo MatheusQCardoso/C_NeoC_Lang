@@ -1,11 +1,13 @@
 /* Extensive NeoC v1.0 specification compliance & stress test suite */
 
-include <neo::mem>
+include <neo::arena>
 include <neo::list>
 include <neo::time>
 include <neo::fs>
+include <neo::thread>
 include <neo::sync>
 include <neo::math>
+include <neo::vec>
 include <neo::simd>
 
 #define EXT_FLAG 1
@@ -566,11 +568,21 @@ static void test_stdlib_neo() {
     ls.push_front(5) catch return
     assert(ls.get(0) == 5 && ls.get(1) == 10)
 
-    Instant t0 = instant_now()
-    assert(t0.elapsed_sec() >= 0.0)
+    const f64 t0 = time_mono_sec()
+    const f64 m0 = time_mono_ms()
+    assert(time_now_unix() > 0)
+    assert(time_since_sec(t0) >= 0.0)
+    assert(time_since_ms(m0) >= 0.0)
+
+    assert(math_clamp_f64(5.0, 0.0, 2.0) == 2.0)
+    Complex cz = complex_add(Complex{ .re = 1.0, .im = 2.0 },
+                             Complex{ .re = 3.0, .im = 4.0 })
+    assert(cz.re == 4.0 && cz.im == 6.0)
 
     Vec2 v = vec2_add(Vec2{ .x = 1.0, .y = 2.0 }, Vec2{ .x = 3.0, .y = 4.0 })
     assert(v.x == 4.0 && v.y == 6.0)
+    assert(vec3_dot(Vec3{ .x = 1.0, .y = 2.0, .z = 3.0 },
+                    Vec3{ .x = 4.0, .y = 5.0, .z = 6.0 }) == 32.0)
 
     f32x4 s = f32x4_add(f32x4_new(2.0, 2.0, 2.0, 2.0),
                         f32x4_new(3.0, 3.0, 3.0, 3.0))

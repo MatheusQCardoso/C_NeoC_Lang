@@ -1,4 +1,4 @@
-/* Pure-NeoC bump arena allocator (include <neo::mem>) */
+/* Pure-NeoC bump arena allocator (include <neo::arena>) */
 
 struct Arena {
     u8 *base

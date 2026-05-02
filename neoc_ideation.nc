@@ -37,12 +37,14 @@
 
 /*
  * Bundled NeoC libraries (post-compiler pure-NeoC layer; zero C STD includes):
- *   include <neo::mem>    // Arena, arena_new
+ *   include <neo::arena>  // Arena, arena_new
  *   include <neo::list>   // List<T>, list_new, push_back/front, pop_back/front, get, sort/sort_by
- *   include <neo::time>   // Instant, instant_now
- *   include <neo::fs>     // File, file_open
- *   include <neo::sync>   // Thread, Mutex<T>, mutex_new, thread_spawn, atomic<T>
- *   include <neo::math>   // complex<T>, vector/matrix helpers
+ *   include <neo::time>   // time_now_unix, time_mono_sec/ms/us, time_since_sec/ms
+ *   include <neo::fs>     // File, FileMode, file_open
+ *   include <neo::thread> // Thread, thread_spawn
+ *   include <neo::sync>   // Mutex<T>, MutexGuard<T>, mutex_new
+ *   include <neo::math>   // MATH_PI, MATH_TAU, math_clamp_f64, math_lerp_f64, Complex
+ *   include <neo::vec>    // Vec2, Vec3 vector helpers
  *   include <neo::simd>   // f32x4, portable SIMD helpers
  *
  * Project / third-party files use the same single `include` statement:
@@ -691,9 +693,9 @@ i32 library_demo()
 
     /* On-demand math and time (zero #include <math.h> / <time.h>) */
     const f64 math_sum = sqrt(81.0) + sin(0.5) + cos(0.5) + pow(2.0, 3.0)
-    const Instant now_inst = instant_now()
-    const time_t epoch = time(nil)
-    (void)now_inst
+    const f64 now_sec = time_mono_sec()
+    const i64 epoch = time_now_unix()
+    (void)now_sec
     (void)epoch
 
     /* File I/O helper left opt-in just like the original playground. */
@@ -876,8 +878,9 @@ i32 main(const str[] args)
  *   auto-free on scope exit for local values (`map *` pointers never auto-freed;
  *   `const map` literals live in static memory).
  * - Native sorting on arrays/slices: `sort()` and `sort_by(cmp)` built in.
- * - Bundled NeoC libraries (post-compiler pure NeoC): `include <neo::mem>`,
- *   `<neo::list>`, `<neo::time>`, `<neo::fs>`, `<neo::sync>`, `<neo::math>`, `<neo::simd>`.
+ * - Bundled NeoC libraries (post-compiler pure NeoC): `include <neo::arena>`,
+ *   `<neo::list>`, `<neo::time>`, `<neo::fs>`, `<neo::thread>`, `<neo::sync>`,
+ *   `<neo::math>`, `<neo::vec>`, `<neo::simd>`.
  * - No operator overloading on structs; no tuple returns (use plain structs).
  * - Casts: C-style `(Type)expr`, `as`, and `bitcast<T>` all remain valid.
  * - Zero NeoC function modifiers (no `inline`/`noreturn`); keep `packed`, `alignas(N)`,

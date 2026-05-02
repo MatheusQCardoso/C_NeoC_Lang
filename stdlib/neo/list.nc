@@ -1,6 +1,6 @@
 /* Pure-NeoC contiguous generic list (include <neo::list>) */
 
-include <neo::mem>
+include <neo::arena>
 
 struct List<T> {
     T *data

@@ -219,12 +219,15 @@ static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
             const char *sym;
             const char *mod;
         } AUTO_NEO[] = {
-            { "arena_new", "stdlib/neo/mem.nc" },
+            { "arena_new", "stdlib/neo/arena.nc" },
             { "list_new", "stdlib/neo/list.nc" },
-            { "instant_now", "stdlib/neo/time.nc" },
+            { "time_mono_sec", "stdlib/neo/time.nc" },
+            { "time_mono_ms", "stdlib/neo/time.nc" },
+            { "time_mono_us", "stdlib/neo/time.nc" },
+            { "time_now_unix", "stdlib/neo/time.nc" },
             { "file_open", "stdlib/neo/fs.nc" },
             { "mutex_new", "stdlib/neo/sync.nc" },
-            { "thread_spawn", "stdlib/neo/sync.nc" },
+            { "thread_spawn", "stdlib/neo/thread.nc" },
         };
         size_t an = sizeof(AUTO_NEO) / sizeof(AUTO_NEO[0]);
         SourceLoc none = { 0u, 0u, 0u, 0u };
