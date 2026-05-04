@@ -494,6 +494,8 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
             inst->params[i] = recipe->params[i];
             inst->params[i].ty = subst_type(
                 s, recipe->params[i].ty, recipe->type_params, targs, n);
+            inst->params[i].def_val = clone_expr(
+                s, recipe->params[i].def_val, recipe->type_params, targs, n);
             std_mark_type(s->usage, inst->params[i].ty);
         }
     }

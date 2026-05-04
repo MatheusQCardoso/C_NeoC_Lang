@@ -94,7 +94,7 @@ Bump-pointer arena allocator (`neo::mem` is reserved for future low-level memory
 ### `include <neo::list>`
 Contiguous generic dynamic list (optional arena backing):
 - `struct List<T> { T *data; usize len; usize cap; Arena *arena }`
-- `List<T> list_new<T>(Arena *arena)` (pass `nil` for heap backing)
+- `List<T> list_new<T>(Arena *arena = nil)` (defaults to heap `malloc`/`free`; pass `&arena` for arena backing)
 - `void! List<T>.push_back(T value)` / `void! List<T>.push_front(T value)`
 - `T List<T>.pop_back()` / `T List<T>.pop_front()`
 - `T List<T>.get(usize idx)`

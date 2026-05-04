@@ -150,12 +150,13 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
             tcount = fdecl->type_param_count;
         }
         AstDecl *inst = s_instantiate_fn(s, fdecl, targs, tcount, e->loc);
-        if (inst) {
-            e->resolved_fn = inst->c_name;
-            res = inst->ty;
+        if (!inst) {
+            s->in_interp_call = prev_ic;
+            return res;
         }
-        s->in_interp_call = prev_ic;
-        return res;
+        e->resolved_fn = inst->c_name;
+        res = inst->ty;
+        fdecl = inst;
     }
     if (fdecl && fdecl->param_count > 0u &&
         fdecl->params[fdecl->param_count - 1u].is_variadic) {

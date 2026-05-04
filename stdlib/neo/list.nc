@@ -9,7 +9,7 @@ struct List<T> {
     Arena *arena
 }
 
-List<T> list_new<T>(Arena *arena) {
+List<T> list_new<T>(Arena *arena = nil) {
     return List<T>{ .data = nil, .len = 0, .cap = 0, .arena = arena }
 }
 
@@ -100,4 +100,12 @@ test "list push pop front and back" {
     assert(l.pop_front() == 0)
     assert(l.pop_back() == 2)
     assert(l.len == 1)
+
+    /* Default heap-backed list (no arena required) */
+    List<i32> h = list_new<i32>()
+    defer h.free()
+    h.push_back(10) catch return
+    h.push_front(5) catch return
+    assert(h.len == 2)
+    assert(h.get(0) == 5 && h.get(1) == 10)
 }

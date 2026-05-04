@@ -2,6 +2,10 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.16.1
+- Made `Arena *arena = nil` the default parameter for `list_new<T>` in `stdlib/neo/list.nc` so `list_new<T>()` works with plain heap `malloc`/`free` without passing `nil` (and updated `docs/builtins-and-stdlib.md`).
+- Added default/named argument and variadic support for generic function instantiations in `src/sema/sema_gen.c` (cloning `params[i].def_val`) and `src/sema/sema_call.c` (falling through to argument reordering after instantiation).
+
 ## 0.16.0
 - Reorganized bundled pure-NeoC `stdlib/neo/` modules (`SPEC.md §8.4`, `src/loader/loader.c`, `neoc_ideation.nc`, `tests/m3/extensive_suite.nc`):
   - Renamed `stdlib/neo/mem.nc` → `stdlib/neo/arena.nc` (`neo::arena`; reserving `neo::mem` for future low-level memory utilities) and updated `stdlib/neo/list.nc`.
