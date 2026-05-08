@@ -80,6 +80,8 @@ bool s_is_nil_expr(const AstExpr *e);
 bool s_stmt_always_exits(const AstStmt *st);
 
 void s_check_stmt(Sema *s, AstStmt *st);
+void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
+                         const AstType *st_ty, SourceLoc sw_loc);
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
 AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected);

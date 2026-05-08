@@ -233,8 +233,7 @@ i32 pointer_and_slice_demo()
     for (wchar wc in wgreeting) {
         if (wc.is_alpha()) alpha_count += 1
     }
-    const wchar upper_ch = wide_ch.to_upper()
-    (void)upper_ch
+    const wchar _ = wide_ch.to_upper()
 
     /* Built-in UTF-8 <-> `wstr` conversion (passing fixed arrays directly as slices). */
     u8[64] utf8_buf
@@ -550,8 +549,7 @@ i32 memory_demo()
     i32 fallback = 0
     const i32 maybe = *(scores.get("dave") ?? &fallback)
     i32 map_sum = alice + maybe
-    for (const str k, i32 *v in scores) {
-        (void)k
+    for (const str _, i32 *v in scores) {
         *v += 1
         map_sum += *v
     }
@@ -693,10 +691,8 @@ i32 library_demo()
 
     /* On-demand math and time (zero #include <math.h> / <time.h>) */
     const f64 math_sum = sqrt(81.0) + sin(0.5) + cos(0.5) + pow(2.0, 3.0)
-    const f64 now_sec = time_mono_sec()
-    const i64 epoch = time_now_unix()
-    (void)now_sec
-    (void)epoch
+    const f64 _ = time_mono_sec()
+    const i64 _ = time_now_unix()
 
     /* File I/O helper left opt-in just like the original playground. */
     /* write_greeting("example.txt") catch {} */
@@ -771,7 +767,7 @@ static int legacy_c_interop_demo(void)
 }
 
 static void noop_hook() {}
-static void noop_log(const str s) { (void)s }
+static void noop_log(const str _) {}
 
 /*
  * Built-in unit tests: stripped completely in `neoc build`/`neoc gen`.
@@ -812,23 +808,22 @@ i32 main(const str[] args)
     result += callback_values[0]
 
     /* Methods can also be referenced directly as `fn<...>` pointers. */
-    const fn<const Rectangle *>f64 area_fn = Rectangle.area
-    (void)area_fn
+    const fn<const Rectangle *>f64 _ = Rectangle.area
 
     run_hook(noop_hook)
     invoke_logger(noop_log, "ready")
     storage_demo()
 
     /* Touch representative metadata & declarations */
-    (void)NC_VERSION; (void)NC_CONFIG; (void)NC_ARCH_LABEL; (void)NC_HAS_LEGACY_FLAG
-    (void)million; (void)mask; (void)color_hex; (void)hex_float; (void)raw_path; (void)banner
-    (void)answer; (void)signal_flag; (void)restricted_ptr; (void)scratch_byte
-    (void)s8_val; (void)u8_val; (void)s16_val; (void)u16_val
-    (void)s32_val; (void)u32_val; (void)s64_val; (void)u64_val
-    (void)diff_val; (void)size_val; (void)f32_val; (void)f64_val; (void)flag; (void)wch_val
-    (void)wide_ch; (void)wide_banner
-    (void)fixed_array; (void)zero_array; (void)sparse_array; (void)matrix; (void)words
-    (void)args.len; (void)nameof(result)
+    _ = NC_VERSION; _ = NC_CONFIG; _ = NC_ARCH_LABEL; _ = NC_HAS_LEGACY_FLAG
+    _ = million; _ = mask; _ = color_hex; _ = hex_float; _ = raw_path; _ = banner
+    _ = answer; _ = signal_flag; _ = restricted_ptr; _ = scratch_byte
+    _ = s8_val; _ = u8_val; _ = s16_val; _ = u16_val
+    _ = s32_val; _ = u32_val; _ = s64_val; _ = u64_val
+    _ = diff_val; _ = size_val; _ = f32_val; _ = f64_val; _ = flag; _ = wch_val
+    _ = wide_ch; _ = wide_banner
+    _ = fixed_array; _ = zero_array; _ = sparse_array; _ = matrix; _ = words
+    _ = args.len; _ = nameof(result)
 
     println("NeoC result (${NC_ARCH_LABEL}): ${result}")
     return EXIT_SUCCESS

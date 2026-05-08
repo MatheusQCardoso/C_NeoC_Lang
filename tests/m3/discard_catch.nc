@@ -112,6 +112,14 @@ i32 main(void) {
     }
     assert(mv == 9)
 
+    /* Guarded + unguarded fallback on the same tagged-union variant */
+    const i32 mv2 = switch (msg) {
+        .Ping => 0,
+        .Data(i32 x) if x > 200 => x,
+        .Data(i32 _) => 7,
+    }
+    assert(mv2 == 7)
+
     /* catch {}, catch (Error e) {}, catch (Error _) {}, catch { ... } */
     i32 count = 0
     may_boom(true) catch {}

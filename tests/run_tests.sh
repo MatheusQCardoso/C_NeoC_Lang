@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.16\.1$"
+./build/neoc --version | grep -q "^neoc 0\.17\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -295,7 +295,7 @@ i32 main() { return 0 }
 EOF
 ./build/neoc tests/tmp/m_empty.nc
 cat > tests/tmp/m_cargs.nc <<'EOF'
-i32 main(i32 argc, char **argv) { (void)argv; return argc == 2 ? 0 : 1 }
+i32 main(i32 argc, char **_) { return argc == 2 ? 0 : 1 }
 EOF
 ./build/neoc tests/tmp/m_cargs.nc one
 
@@ -432,6 +432,68 @@ if ./build/neoc tests/tmp/trap_discard_err.nc 2> tests/tmp/tde.err; then
     exit 1
 fi
 grep -q "fatal: unhandled error DemoErr.Boom" tests/tmp/tde.err
+
+# Phase 3.3 (0.17.0): duplicate switch pattern & default rejection
+cat > tests/tmp/bad_sw_tu_dup.nc <<'EOF'
+tagged union Event {
+    Quit,
+    Move(i32),
+}
+i32 main(void) {
+    Event ev = Event.Move(10)
+    const i32 code = switch (ev) {
+        .Quit => -1,
+        .Move(i32 dx) => dx,
+        .Move(i32 _) => 0,
+    }
+    return code
+}
+EOF
+if ./build/neoc build tests/tmp/bad_sw_tu_dup.nc -o tests/tmp/bstd 2> tests/tmp/bstd.err; then
+    echo "FAIL: expected compile error for duplicate tagged union arm" >&2
+    exit 1
+fi
+grep -q "duplicate pattern in switch" tests/tmp/bstd.err
+
+cat > tests/tmp/bad_sw_lit_def.nc <<'EOF'
+i32 main(void) {
+    i32 x = 1
+    switch (x) {
+        1 | 2 => {}
+        2 => {}
+        default => {}
+        default => {}
+    }
+    return 0
+}
+EOF
+if ./build/neoc build tests/tmp/bad_sw_lit_def.nc -o tests/tmp/bsld 2> tests/tmp/bsld.err; then
+    echo "FAIL: expected compile error for duplicate pattern/default" >&2
+    exit 1
+fi
+grep -q "duplicate pattern in switch" tests/tmp/bsld.err
+grep -q "duplicate 'default' arm in switch" tests/tmp/bsld.err
+
+cat > tests/tmp/bad_sw_unguarded.nc <<'EOF'
+tagged union Event {
+    Quit,
+    Move(i32),
+}
+i32 main(void) {
+    Event ev = Event.Move(5)
+    const i32 code = switch (ev) {
+        .Quit => -1,
+        .Move(i32 dx) => dx,
+        .Move(i32 x) if x > 0 => x,
+    }
+    return code
+}
+EOF
+if ./build/neoc build tests/tmp/bad_sw_unguarded.nc -o tests/tmp/bsug 2> tests/tmp/bsug.err; then
+    echo "FAIL: expected compile error for arm after unguarded pattern" >&2
+    exit 1
+fi
+grep -q "duplicate pattern in switch" tests/tmp/bsug.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

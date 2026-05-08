@@ -357,8 +357,7 @@ AstType *nc_p_parse_type(Parser *p) {
 }
 
 AstType *nc_p_parse_type_suffixes(Parser *p, AstType *base,
-                                  const char **out_name) {
-    (void)out_name
+                                  const char **_) {
     AstType *t = base
     while (nc_p_check(p, .TOK_LBRACKET)) {
         SourceLoc loc = nc_p_advance(p)->loc

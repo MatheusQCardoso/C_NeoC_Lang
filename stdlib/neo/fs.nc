@@ -51,8 +51,7 @@ void File.close() {
 
 test "file write and reopen" {
     File f = file_open("/tmp/neoc_fs_test.tmp", .write) catch return
-    f.write_all("hello") catch (Error e) {
-        (void)e
+    f.write_all("hello") catch {
         f.close()
         return
     }

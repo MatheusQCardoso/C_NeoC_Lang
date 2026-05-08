@@ -30,13 +30,25 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                 sb_printf(&e->pre, "if (!%s) {\n", mflag);
             } else if (arm->guard && arm->pat_count == 1u &&
                        arm->pats[0].bind_name) {
-                sb_printf(&e->pre, "if (!%s) {\n", mflag);
+                bool tu_bind = is_tu && arm->pats[0].lo &&
+                               arm->pats[0].lo->kind == EX_ENUM_LIT;
+                if (tu_bind) {
+                    sb_printf(&e->pre, "if (!%s && %s.tag == %s__Tag_%s) {\n",
+                              mflag, st, tu->name, arm->pats[0].lo->text);
+                } else {
+                    sb_printf(&e->pre, "if (!%s) {\n", mflag);
+                }
                 e->indent++;
                 if (strcmp(arm->pats[0].bind_name, "_") != 0) {
                     em_indent(e, &e->pre);
                     em_type(e, &e->pre, arm->pats[0].bind_type,
                             arm->pats[0].bind_name);
-                    sb_printf(&e->pre, " = %s;\n", st);
+                    if (tu_bind) {
+                        sb_printf(&e->pre, " = %s.data.%s;\n", st,
+                                  arm->pats[0].lo->text);
+                    } else {
+                        sb_printf(&e->pre, " = %s;\n", st);
+                    }
                 }
                 StrBuf gbuf;
                 sb_init(&gbuf);
@@ -74,7 +86,9 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                 sb_append(&e->pre, "}\n");
                 continue;
             } else {
-                sb_printf(&e->pre, "if (!%s && (", mflag);
+                sb_printf(&e->pre,
+                          arm->guard ? "if (!%s && ((" : "if (!%s && (",
+                          mflag);
                 for (size_t j = 0; j < arm->pat_count; ++j) {
                     const SwitchArmPat *pt = &arm->pats[j];
                     if (j > 0u) sb_append(&e->pre, " || ");
@@ -96,6 +110,10 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                         sb_printf(&e->pre, "%s == ", st);
                         em_expr(e, &e->pre, pt->lo, scrut->ty);
                     }
+                }
+                if (arm->guard) {
+                    sb_append(&e->pre, ") && (");
+                    em_expr(e, &e->pre, arm->guard, NULL);
                 }
                 sb_append(&e->pre, ")) {\n");
             }

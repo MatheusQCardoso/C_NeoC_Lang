@@ -151,15 +151,18 @@ void paint(Color c) {
 tagged union Event {
     Quit,
     Move(i32),
+    Ping(i32),
 }
 
 Event ev = Event.Move(10)
 const i32 code = switch (ev) {
     .Quit => -1,
     .Move(i32 dx) => dx,
-    .Move(i32 _) => 0,
+    .Ping(i32 _) => 0,
 }
 ```
+
+Duplicate unguarded patterns (such as repeating `.Move(i32 dx)` and `.Move(i32 _)`) and duplicate `default` arms in a pattern `switch` are compile-time errors; an earlier arm with an `if` guard may be followed by another guarded or unguarded arm for the same pattern.
 
 ## Control Flow: `guard`, `defer`, `switch`, `for`
 
@@ -228,8 +231,7 @@ i32! parse_pos(i32 n) {
 }
 
 void! check(i32 n) {
-    const i32 v = parse_pos(n)?   // propagates error after running defers
-    (void)v
+    const i32 _ = parse_pos(n)?   // propagates error after running defers
 }
 ```
 

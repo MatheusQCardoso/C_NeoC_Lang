@@ -546,6 +546,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 if (arm->body_stmt) s_check_stmt(s, arm->body_stmt);
                 s_pop_scope(s);
             }
+            s_check_switch_dups(s, e->arms, e->arm_count, st_ty, e->loc);
             if (!has_def) {
                 s->usage->rt_trap = true;
             }

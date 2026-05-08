@@ -46,9 +46,8 @@ i32 main(void) {
     tls_counter += 1
     assert(tls_counter == 1)
 
-    Aligned16 al = Aligned16{}
+    Aligned16 _ = Aligned16{}
     assert(_Alignof(Aligned16) >= 16)
-    (void)al
 
     const i32 a = 5
     assert(a in 0...10)

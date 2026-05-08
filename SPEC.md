@@ -299,6 +299,9 @@ static inline Value Value__Int(int64_t v) { return (Value){ .tag = Value__Tag_In
   - OR patterns: `1 | 2` → `(__s == 1 || __s == 2)`.
   - Guards: `i32 x if x < 100` → bind `int32_t x = __s;` and test `x < 100`.
   - Tagged union arms: `.Int(i64 x)` → test `__s.tag == Value__Tag_Int`, bind `int64_t x = __s.data.Int;`.
+- **Duplicate arm checking:**
+  - Duplicate unguarded patterns (including duplicate enum/tagged-union variants regardless of payload binding name or `_`, duplicate literals/ranges, and duplicates within an OR pattern `|`) and duplicate `default` arms in a pattern `switch` are compile-time errors.
+  - Guarded arms (`if cond`) may share a pattern with subsequent guarded or unguarded fallback arms.
 - **Non-exhaustive semantics:**
   - *Statement `switch`:* unmatched value with no `default` simply does nothing.
   - *Expression `switch`:* unmatched value with no `default` emits:

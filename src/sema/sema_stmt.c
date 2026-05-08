@@ -39,6 +39,122 @@ bool s_stmt_always_exits(const AstStmt *st)
     }
 }
 
+static bool s_member_eq_enum_lit(const AstExpr *mem, const AstExpr *lit,
+                                 const AstType *st_ty)
+{
+    if (!mem || !lit || mem->kind != EX_MEMBER || !mem->is_static_ref) {
+        return false;
+    }
+    if (lit->kind != EX_ENUM_LIT || !mem->a || mem->a->kind != EX_IDENT) {
+        return false;
+    }
+    if (!st_ty || !st_ty->name || !mem->a->text || !mem->text || !lit->text) {
+        return false;
+    }
+    return strcmp(mem->a->text, st_ty->name) == 0 &&
+           strcmp(mem->text, lit->text) == 0;
+}
+
+static bool s_pat_expr_eq(const AstExpr *a, const AstExpr *b,
+                          const AstType *st_ty)
+{
+    if (!a || !b) return false;
+    if (a->kind == EX_ENUM_LIT && b->kind == EX_ENUM_LIT) {
+        return a->text && b->text && strcmp(a->text, b->text) == 0;
+    }
+    if (s_member_eq_enum_lit(a, b, st_ty) ||
+        s_member_eq_enum_lit(b, a, st_ty)) {
+        return true;
+    }
+    if (a->kind == EX_MEMBER && b->kind == EX_MEMBER &&
+        a->is_static_ref && b->is_static_ref) {
+        if (!a->a || !b->a || a->a->kind != EX_IDENT ||
+            b->a->kind != EX_IDENT) {
+            return false;
+        }
+        return a->a->text && b->a->text && a->text && b->text &&
+               strcmp(a->a->text, b->a->text) == 0 &&
+               strcmp(a->text, b->text) == 0;
+    }
+    if (a->kind == EX_UNARY && b->kind == EX_UNARY && a->op == b->op) {
+        return s_pat_expr_eq(a->a, b->a, st_ty);
+    }
+    if (a->kind == b->kind) {
+        switch (a->kind) {
+            case EX_INT:
+            case EX_CHAR:
+            case EX_WCHAR:
+            case EX_BOOL:
+            case EX_STRING:
+            case EX_IDENT:
+                return a->text && b->text && strcmp(a->text, b->text) == 0;
+            default:
+                break;
+        }
+    }
+    return false;
+}
+
+static bool s_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b,
+                     const AstType *st_ty)
+{
+    if (a->is_range || b->is_range) {
+        if (!a->is_range || !b->is_range) return false;
+        if (a->is_inclusive != b->is_inclusive) return false;
+        if (a->is_open_low != b->is_open_low) return false;
+        if (a->is_open_low) return s_pat_expr_eq(a->hi, b->hi, st_ty);
+        return s_pat_expr_eq(a->lo, b->lo, st_ty) &&
+               s_pat_expr_eq(a->hi, b->hi, st_ty);
+    }
+    return s_pat_expr_eq(a->lo, b->lo, st_ty);
+}
+
+void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
+                         const AstType *st_ty, SourceLoc sw_loc)
+{
+    bool seen_def = false;
+    for (size_t i = 0; i < arm_count; ++i) {
+        const SwitchArm *arm = &arms[i];
+        if (arm->is_default) {
+            if (seen_def) {
+                SourceLoc loc = arm->body_expr
+                                    ? arm->body_expr->loc
+                                    : (arm->body_stmt ? arm->body_stmt->loc
+                                                      : sw_loc);
+                diag_error_hint(s->diag, loc,
+                                "keep only one 'default' arm in a switch",
+                                "duplicate 'default' arm in switch");
+            }
+            seen_def = true;
+            continue;
+        }
+        for (size_t j = 0; j < arm->pat_count; ++j) {
+            const SwitchArmPat *pt = &arm->pats[j];
+            bool dup = false;
+            for (size_t pi = 0; pi <= i && !dup; ++pi) {
+                const SwitchArm *prev = &arms[pi];
+                if (prev->is_default) continue;
+                if (pi < i && prev->guard) continue;
+                size_t pmax = (pi == i) ? j : prev->pat_count;
+                for (size_t pj = 0; pj < pmax; ++pj) {
+                    if (s_pat_eq(&prev->pats[pj], pt, st_ty)) {
+                        SourceLoc loc = pt->lo
+                                            ? pt->lo->loc
+                                            : (pt->hi ? pt->hi->loc : sw_loc);
+                        diag_error_hint(
+                            s->diag, loc,
+                            "remove or merge the duplicate switch arm "
+                            "(or add an 'if' guard to the earlier arm)",
+                            "duplicate pattern in switch");
+                        dup = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
 void s_check_stmt(Sema *s, AstStmt *st)
 {
     if (!st) return;
@@ -221,6 +337,7 @@ void s_check_stmt(Sema *s, AstStmt *st)
                 if (arm->body_expr) s_check_expr(s, arm->body_expr, NULL);
                 s_pop_scope(s);
             }
+            s_check_switch_dups(s, st->arms, st->arm_count, st_ty, st->loc);
             break;
         }
         case ST_STATIC_ASSERT:

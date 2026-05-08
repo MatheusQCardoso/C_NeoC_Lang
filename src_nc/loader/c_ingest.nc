@@ -16,9 +16,8 @@ struct LoadedUnit {
     usize known_type_cap
 }
 
-void nc_loader_add_known_type(LoadedUnit *u, Arena *arena,
+void nc_loader_add_known_type(LoadedUnit *u, Arena *_,
                               InternTable *intern, const char *name) {
-    (void)arena
     if (name == nil || name[0] == '\0') return
     const char *inm = nc_intern_cstr(intern, name)
     for (usize i = 0; i < u->known_type_count; ++i) {

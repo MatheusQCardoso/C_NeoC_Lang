@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.17.0
+- Added compile-time duplicate pattern and duplicate `default` arm detection for pattern `switch` statements and expressions (`src/sema/sema.h`, `src/sema/sema_stmt.c`, `src/sema/sema_expr.c`, `SPEC.md §5.1`):
+  - Rejects duplicate unguarded patterns including enum/tagged-union variants regardless of payload binding name or `_` (e.g., `.Move(i32 dx)` and `.Move(i32 _)`), qualified vs dot-shorthand variants, duplicate literals/ranges/OR entries, and arms following an earlier unguarded match of the same pattern.
+  - Allows guarded arms (`if cond`) to precede subsequent guarded or unguarded fallback arms for the same pattern, and fixed tagged-union guarded arm lowering plus non-binding guards in `src/emit/emit_ctrl.c`.
+- Replaced `(void)unused` casts with idiomatic `_` discards (and error-less `catch { ... }` in `stdlib/neo/fs.nc`) across `neoc_ideation.nc`, `docs/language-guide.md`, `src_nc/parser/parse_type.nc`, `src_nc/loader/c_ingest.nc`, and test files, and fixed the duplicate `.Move` example in `docs/language-guide.md`.
+- Added positive guarded tagged-union fallback tests in `tests/m3/discard_catch.nc` and negative duplicate pattern/`default` diagnostic tests in `tests/run_tests.sh`.
+
 ## 0.16.1
 - Made `Arena *arena = nil` the default parameter for `list_new<T>` in `stdlib/neo/list.nc` so `list_new<T>()` works with plain heap `malloc`/`free` without passing `nil` (and updated `docs/builtins-and-stdlib.md`).
 - Added default/named argument and variadic support for generic function instantiations in `src/sema/sema_gen.c` (cloning `params[i].def_val`) and `src/sema/sema_call.c` (falling through to argument reordering after instantiation).

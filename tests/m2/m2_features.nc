@@ -90,8 +90,7 @@ i32 main(void) {
 
     /* Mutable value iteration */
     i32 total = 0
-    for (const str k, i32 *v in scores) {
-        (void)k
+    for (const str _, i32 *v in scores) {
         *v += 1
         total += *v
     }
