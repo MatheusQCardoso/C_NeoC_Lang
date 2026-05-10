@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.17.1
+- Updated `docs/language-guide.md` samples and notes:
+  - Emphasized `_` over C's `(void)unused` idiom (including `_ = expr` trap semantics and `for`-loop discard examples).
+  - Expanded the tagged-union `switch` sample to show both distinct variants (`.Move(i32 dx)` / `.Ping(i32 _)`) and guarded + unguarded fallback arms on the same variant, and added a guarded arm to the unified `switch` sample.
+  - Noted that default and named arguments also work on generic functions (such as `list_new<i32>()`).
+- Cleaned up stale `instant_now`, `Instant`, and `neo::mem` references in `SPEC.md` and refreshed the version and `neoc gen --each` line in `README.md`.
+
 ## 0.17.0
 - Added compile-time duplicate pattern and duplicate `default` arm detection for pattern `switch` statements and expressions (`src/sema/sema.h`, `src/sema/sema_stmt.c`, `src/sema/sema_expr.c`, `SPEC.md §5.1`):
   - Rejects duplicate unguarded patterns including enum/tagged-union variants regardless of payload binding name or `_` (e.g., `.Move(i32 dx)` and `.Move(i32 _)`), qualified vs dot-shorthand variants, duplicate literals/ranges/OR entries, and arms following an earlier unguarded match of the same pattern.

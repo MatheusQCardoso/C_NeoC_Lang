@@ -28,14 +28,14 @@ const i32 answer = 42
 
 ### Discard Placeholder (`_`)
 
-Use `_` for unused variables, parameters, loop bindings, `catch (Error _)`, or tagged-union `.Variant(T _)` bindings. `_` is never added to scope (reading it is a compile error), and multiple `_` bindings never collide:
+Use `_` instead of C's `(void)unused` idiom for unused variables, parameters, loop bindings, `catch (Error _)`, or tagged-union `.Variant(T _)` bindings. `_` is never added to scope (reading it is a compile error), and multiple `_` bindings never collide. `_ = expr` evaluates `expr` and discards its result (still trapping if an unhandled `ReturnType!` fails):
 
 ```nc
 void callback(i32 _, i32 _, i32 *out) {
     *out = 1
 }
 
-i32 _ = compute()
+const i32 _ = compute()
 _ = side_effect()
 for (usize _, i32 v in items) {
     total += v
@@ -160,9 +160,16 @@ const i32 code = switch (ev) {
     .Move(i32 dx) => dx,
     .Ping(i32 _) => 0,
 }
+
+const i32 clamped = switch (ev) {
+    .Quit => -1,
+    .Move(i32 dx) if dx > 0 => dx,
+    .Move(i32 _) => 0,
+    .Ping(i32 _) => 0,
+}
 ```
 
-Duplicate unguarded patterns (such as repeating `.Move(i32 dx)` and `.Move(i32 _)`) and duplicate `default` arms in a pattern `switch` are compile-time errors; an earlier arm with an `if` guard may be followed by another guarded or unguarded arm for the same pattern.
+Repeating the same unguarded pattern (such as `.Move(i32 dx)` followed by `.Move(i32 _)`) or repeating `default` in a pattern `switch` is a compile-time error; an earlier arm with an `if` guard may be followed by another guarded or unguarded fallback arm for the same pattern.
 
 ## Control Flow: `guard`, `defer`, `switch`, `for`
 
@@ -193,21 +200,24 @@ const str label = switch (n) {
     0 => "zero",
     1 | 2 => "small",
     3...10 => "medium",
+    i32 x if x > 100 => "huge",
     default => "large",
 }
 ```
 
-Unmatched expression `switch` arms trap cleanly at runtime with file/line info.
+Duplicate unguarded patterns (and duplicate `default` arms) are rejected at compile time. Unmatched expression `switch` arms trap cleanly at runtime with file/line info.
 
 ### `for` Loops & Labels
 
 ```nc
 for (i32 i in 0..<n) { /* 0 .. n-1 */ }
 for (i32 i in 0...n) { /* 0 .. n   */ }
+for (i32 _ in 0..<n) { /* repeat n times */ }
 for (i32 v in slice) { /* by value */ }
 for (usize i, i32 v in slice) { /* indexed */ }
 for (i32 *p in slice) { *p += 1 } /* in-place mutation */
 for (str k, i32 v in my_map) { /* map entries */ }
+for (str _, i32 v in my_map) { /* discard key */ }
 
 outer:
 for (i32 i in 0..<4) {
@@ -260,6 +270,8 @@ i32 sum_all(i32... xs) {
 }
 const i32 s = sum_all(1, 2, 3, 4)  // stack compound literal, zero heap
 ```
+
+Default and named arguments also work on generic functions (for example, `list_new<i32>()` uses `Arena *arena = nil` by default).
 
 ## Unconstrained Lazy Generics & `comptime`
 

@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **C11 compiler v0.16.0 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
+> Status: **C11 compiler v0.17.1 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
 
 ## Highlights
 
@@ -22,7 +22,7 @@
 neoc <file.nc> [program args...]                  # build into temp dir and run
 neoc build <file.nc> [-o <output>] [cc flags...]  # generate C11 and compile via cc
 neoc gen <file.nc> [-o <out.c>]                   # emit single self-contained C11 file
-neoc gen --each <file.nc> [-o <out_dir>]          # emit one .c per .nc (Milestone 2)
+neoc gen --each <file.nc> [-o <out_dir>]          # emit one .c per .nc
 neoc test [<file.nc> | <dir/>] [-f <s>] [--exact] # run tests with live elapsed timing
 neoc help                                         # print usage and flags
 ```

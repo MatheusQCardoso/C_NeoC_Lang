@@ -251,7 +251,7 @@ for (const str k, i32 *ptr in scores) { ... }  // mutable pointer to value
   - `RetType Struct.method(Args)` lowers to `RetType Struct__method([const] Struct *self, Args)`.
   - **`const`-ness of `self` is inferred from the method body:** if the body never mutates `self->*` or passes `self` to a mutating function/method, `self` is `const Struct *` (callable on both `const Struct` and `Struct`). Otherwise `self` is `Struct *`.
   - Bodyless forward prototypes accept an optional trailing `const` (`f64 Rectangle.area() const`).
-  - There are **no static `Type.method()` calls** in NeoC. Constructors and factory helpers are plain C-style free functions (`arena_new`, `list_new`, `file_open`, `instant_now`, `mutex_new`, `thread_spawn`). Referencing `Rectangle.area` without `()` therefore unambiguously names the method pointer.
+  - There are **no static `Type.method()` calls** in NeoC. Constructors and factory helpers are plain C-style free functions (`arena_new`, `list_new`, `file_open`, `time_mono_sec`, `mutex_new`, `thread_spawn`). Referencing `Rectangle.area` without `()` therefore unambiguously names the method pointer.
 - **Strict member access rule:** `.` always operates on values (`r.area()` → `Rectangle__area(&r)`), `->` always operates on pointers (`rp->area()` → `Rectangle__area(rp)`). No auto-deref.
 
 ### 4.8 Enums & Implicit Member Syntax (`.Variant`)
@@ -489,7 +489,7 @@ test "divmod basic" {
 | `wchar`, `wchar_t`, `wcslen`, `wstr` helpers | `<wchar.h>` |
 | `iswalpha`, `towupper` (`wchar.is_alpha`, `wchar.to_upper`) | `<wctype.h>` |
 | `errno`, `ERANGE`, ... | `<errno.h>` |
-| `time`, `time_t`, `Instant` | `<time.h>` |
+| `time`, `time_t`, `clock`, `clock_t` | `<time.h>` |
 | `assert` | `<assert.h>` |
 | `CHAR_BIT`, `INT_MAX`, ... | `<limits.h>` |
 | `atomic_*`, `_Atomic` *(C11 pass-through; `atomic<T>` in `<neo::sync>`)* | `<stdatomic.h>` |
@@ -514,7 +514,7 @@ test "divmod basic" {
 
 ### 8.4 Bundled NeoC Libraries (`include <neo::...>`)
 
-Post-compiler standard libraries written in **pure NeoC** live under `stdlib/neo/` (`::` maps to `/`, e.g. `include <neo::mem>` → `stdlib/neo/mem.nc`). This keeps the compiler core lean while dogfooding NeoC itself:
+Post-compiler standard libraries written in **pure NeoC** live under `stdlib/neo/` (`::` maps to `/`, e.g. `include <neo::arena>` → `stdlib/neo/arena.nc`). This keeps the compiler core lean while dogfooding NeoC itself:
 
 | Include | Contents (plain functions + instance methods) |
 | --- | --- |
@@ -581,4 +581,4 @@ neoc/
   - **Exit criterion:** Compile [neoc_ideation.nc](file:///Users/matheusquirino/Documents/Workspace/superc/neoc_ideation.nc) and existing C11 test programs verbatim.
 - **Milestone 3 — Incremental Self-Hosting & Bundled `<neo::...>` Libraries:**
   - Port compiler source files incrementally from `.c` to `.nc` and verify bootstrap fixpoint (`stage1` compiles `stage2`, `stage2` compiles `stage3`, identical output).
-  - Build bundled pure-NeoC libraries under `stdlib/neo/` (`include <neo::mem>`, `<neo::list>`, `<neo::time>`, `<neo::fs>`, `<neo::sync>`, `<neo::math>`, `<neo::simd>`).
+  - Build bundled pure-NeoC libraries under `stdlib/neo/` (`include <neo::arena>`, `<neo::list>`, `<neo::time>`, `<neo::fs>`, `<neo::thread>`, `<neo::sync>`, `<neo::math>`, `<neo::vec>`, `<neo::simd>`).
