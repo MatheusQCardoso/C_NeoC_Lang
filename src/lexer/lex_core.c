@@ -42,7 +42,7 @@ static const KwPair KW_TABLE[] = {
     { "bool", TOK_KW_BOOL }, { "wchar", TOK_KW_WCHAR },
     { "str", TOK_KW_STR }, { "wstr", TOK_KW_WSTR },
     { "true", TOK_KW_TRUE }, { "false", TOK_KW_FALSE },
-    { "fn", TOK_KW_FN }, { "error", TOK_KW_ERROR },
+    { "fn", TOK_KW_FN },
     { "fail", TOK_KW_FAIL }, { "catch", TOK_KW_CATCH },
     { "defer", TOK_KW_DEFER }, { "guard", TOK_KW_GUARD },
     { "in", TOK_KW_IN }, { "tagged", TOK_KW_TAGGED },

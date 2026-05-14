@@ -8,7 +8,7 @@ enum Color : u8 {
     Blue = 3,
 }
 
-error MathErr {
+enum MathErr : Error {
     Neg,
     Zero,
 }

@@ -9,7 +9,7 @@ struct KwPair {
 }
 
 TokenKind nc_lex_lookup_kw(const char *s, usize len) {
-    static const KwPair tbl[82] = {
+    static const KwPair tbl[81] = {
         { "auto", .TOK_KW_AUTO }, { "break", .TOK_KW_BREAK },
         { "case", .TOK_KW_CASE }, { "char", .TOK_KW_CHAR },
         { "const", .TOK_KW_CONST }, { "continue", .TOK_KW_CONTINUE },
@@ -43,7 +43,7 @@ TokenKind nc_lex_lookup_kw(const char *s, usize len) {
         { "bool", .TOK_KW_BOOL }, { "wchar", .TOK_KW_WCHAR },
         { "str", .TOK_KW_STR }, { "wstr", .TOK_KW_WSTR },
         { "true", .TOK_KW_TRUE }, { "false", .TOK_KW_FALSE },
-        { "fn", .TOK_KW_FN }, { "error", .TOK_KW_ERROR },
+        { "fn", .TOK_KW_FN },
         { "fail", .TOK_KW_FAIL }, { "catch", .TOK_KW_CATCH },
         { "defer", .TOK_KW_DEFER }, { "guard", .TOK_KW_GUARD },
         { "in", .TOK_KW_IN }, { "tagged", .TOK_KW_TAGGED },
@@ -56,7 +56,7 @@ TokenKind nc_lex_lookup_kw(const char *s, usize len) {
         { "nameof", .TOK_KW_NAMEOF }, { "typeinfo", .TOK_KW_TYPEINFO },
         { "embed", .TOK_KW_EMBED },
     }
-    for (usize i = 0; i < 82; ++i) {
+    for (usize i = 0; i < 81; ++i) {
         if (strlen(tbl[i].name) == len &&
             memcmp(tbl[i].name, s, len) == 0) {
             return tbl[i].kind

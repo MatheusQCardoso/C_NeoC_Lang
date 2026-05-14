@@ -606,7 +606,7 @@ i32 reflection_and_atomic_demo()
 }
 
 /* 11. Open Error Handling (replacing errno globals & setjmp/longjmp) */
-error ParseError {
+enum ParseError : Error {
     Empty,
     InvalidSyntax,
     OutOfRange,

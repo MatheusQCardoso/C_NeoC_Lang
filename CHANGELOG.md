@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.18.0
+- Replaced the `error Name { ... }` declaration syntax and removed `error` as a keyword in both the C11 compiler (`src/`) and self-hosted front-end (`src_nc/`), unifying error enums under `enum Name : Error { ... }` (freeing `error` as a normal C identifier for variables, parameters, and labels).
+- Rejected explicit `= value` initializers on `enum Name : Error` variants at compile time with an actionable hint (`src/parser/parse_decl.c`, `src_nc/parser/parse_decl.nc`).
+- Updated `SPEC.md`, `docs/language-guide.md`, `README.md`, `neoc_ideation.nc`, tests, and the companion `superc_vscode` grammar and snippets.
+- Added positive tests for using `error` as a variable, parameter, and `goto` label, plus negative tests rejecting `= value` on error enums and the removed `error Name { ... }` syntax (`tests/run_tests.sh`).
+
 ## 0.17.1
 - Updated `docs/language-guide.md` samples and notes:
   - Emphasized `_` over C's `(void)unused` idiom (including `_ = expr` trap semantics and `for`-loop discard examples).

@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.17\.1$"
+./build/neoc --version | grep -q "^neoc 0\.18\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -150,7 +150,7 @@ grep -q "trap_todo.nc:2: fatal: not yet implemented" tests/tmp/todo.err
 
 # Negative runtime trap: unhandled ReturnType!
 cat > tests/tmp/trap_err.nc <<'EOF'
-error DemoErr { Boom }
+enum DemoErr : Error { Boom }
 i32! explode() {
     fail DemoErr.Boom
 }
@@ -418,7 +418,7 @@ grep -q "'_' is a discard placeholder and cannot be read" tests/tmp/bdr.err
 grep -q "hint:" tests/tmp/bdr.err
 
 cat > tests/tmp/trap_discard_err.nc <<'EOF'
-error DemoErr { Boom }
+enum DemoErr : Error { Boom }
 i32! explode() {
     fail DemoErr.Boom
 }
@@ -494,6 +494,45 @@ if ./build/neoc build tests/tmp/bad_sw_unguarded.nc -o tests/tmp/bsug 2> tests/t
     exit 1
 fi
 grep -q "duplicate pattern in switch" tests/tmp/bsug.err
+
+# Phase 3.4 (0.18.0): enum Name : Error replaces 'error' keyword
+cat > tests/tmp/error_ident_ok.nc <<'EOF'
+enum IoErr : Error { Closed }
+i32! check_err(i32 error) {
+    if (error == 1) goto error
+    if (error == 2) fail IoErr.Closed
+    return error
+error:
+    return -1
+}
+i32 main(void) {
+    const i32 error = check_err(1) catch -9
+    assert(error == -1)
+    assert((check_err(2) catch -9) == -9)
+    assert((check_err(7) catch -9) == 7)
+    return 0
+}
+EOF
+./build/neoc tests/tmp/error_ident_ok.nc
+
+cat > tests/tmp/bad_err_val.nc <<'EOF'
+enum BadErr : Error { A = 1 }
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_err_val.nc -o tests/tmp/bev 2> tests/tmp/bev.err; then
+    echo "FAIL: expected compile error for explicit value on error enum" >&2
+    exit 1
+fi
+grep -q "cannot have an explicit value" tests/tmp/bev.err
+
+cat > tests/tmp/bad_old_err_kw.nc <<'EOF'
+error OldErr { A }
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_old_err_kw.nc -o tests/tmp/boec 2> tests/tmp/boec.err; then
+    echo "FAIL: expected compile error for removed 'error' keyword" >&2
+    exit 1
+fi
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

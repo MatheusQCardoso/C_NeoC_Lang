@@ -122,7 +122,7 @@ void nc_p_prescan_types(Parser *p) {
             p->toks[i + 2].kind == .TOK_IDENT) {
             nc_p_register_type(p, p->toks[i + 2].text)
         } else if ((k == .TOK_KW_STRUCT || k == .TOK_KW_UNION ||
-                    k == .TOK_KW_ENUM || k == .TOK_KW_ERROR) &&
+                    k == .TOK_KW_ENUM) &&
                    p->toks[i + 1].kind == .TOK_IDENT) {
             nc_p_register_type(p, p->toks[i + 1].text)
         } else if (k == .TOK_KW_TYPEDEF) {

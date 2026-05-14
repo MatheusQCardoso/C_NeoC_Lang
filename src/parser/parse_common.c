@@ -121,7 +121,7 @@ void p_prescan_types(Parser *p)
             p->toks[i + 2u].kind == TOK_IDENT) {
             p_register_type(p, p->toks[i + 2u].text);
         } else if ((k == TOK_KW_STRUCT || k == TOK_KW_UNION ||
-             k == TOK_KW_ENUM || k == TOK_KW_ERROR) &&
+             k == TOK_KW_ENUM) &&
             p->toks[i + 1u].kind == TOK_IDENT) {
             p_register_type(p, p->toks[i + 1u].text);
         } else if (k == TOK_KW_TYPEDEF) {

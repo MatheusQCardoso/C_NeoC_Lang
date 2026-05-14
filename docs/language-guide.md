@@ -140,6 +140,7 @@ Use `packed struct` and `alignas(N)` (on structs or fields) for explicit layout 
 
 ```nc
 enum Color : u8 { Red, Green, Blue }
+enum ParseErr : Error { Empty, BadDigit }  // error enum (no `= value`)
 
 void paint(Color c) {
     switch (c) {
@@ -232,7 +233,7 @@ for (i32 i in 0..<4) {
 ## Open Error Handling
 
 ```nc
-error ParseErr { Empty, BadDigit }
+enum ParseErr : Error { Empty, BadDigit }
 
 i32! parse_pos(i32 n) {
     guard (n >= 0) else { fail ParseErr.BadDigit }

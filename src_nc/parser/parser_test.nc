@@ -31,7 +31,7 @@ test "nc parser core" {
     nc_sb_append(&sb, "}\n")
     nc_sb_append(&sb, "tagged union Shape { Circle(f64), Dot }\n")
     nc_sb_append(&sb, "enum Color : u8 { Red, Blue }\n")
-    nc_sb_append(&sb, "error MyErr { Bad }\n")
+    nc_sb_append(&sb, "enum MyErr : Error { Bad }\n")
     nc_sb_append(&sb, "i32! run(i32 x) {\n")
     nc_sb_append(&sb, "    guard (x > 0) else { fail MyErr.Bad }\n")
     nc_sb_append(&sb, "    defer { x = 0 }\n")

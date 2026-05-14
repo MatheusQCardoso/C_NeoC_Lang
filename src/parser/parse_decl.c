@@ -216,13 +216,17 @@ static AstDecl *parse_tagged_union(Parser *p, SourceLoc loc)
     return d;
 }
 
-static AstDecl *parse_enum_or_error(Parser *p, SourceLoc loc, bool is_error)
+static AstDecl *parse_enum(Parser *p, SourceLoc loc)
 {
-    AstDecl *d = p_alloc_decl(p, is_error ? DK_ERROR : DK_ENUM, loc);
-    d->name = p_expect(p, TOK_IDENT, "enum/error name")->text;
+    AstDecl *d = p_alloc_decl(p, DK_ENUM, loc);
+    d->name = p_expect(p, TOK_IDENT, "enum name")->text;
     p_register_type(p, d->name);
-    if (!is_error && p_match(p, TOK_COLON)) {
+    if (p_match(p, TOK_COLON)) {
         d->ty = p_parse_type(p);
+        if (d->ty && d->ty->kind == TY_ERROR) {
+            d->kind = DK_ERROR;
+            d->ty = NULL;
+        }
     }
     p_skip_nl(p);
     p_expect(p, TOK_LBRACE, "'{'");
@@ -236,6 +240,14 @@ static AstDecl *parse_enum_or_error(Parser *p, SourceLoc loc, bool is_error)
         it.loc = p_cur(p)->loc;
         it.name = p_expect(p, TOK_IDENT, "variant name")->text;
         if (p_match(p, TOK_EQ)) {
+            if (d->kind == DK_ERROR) {
+                diag_error_hint(
+                    p->diag, it.loc,
+                    "remove '= value'; error enum variants receive "
+                    "automatic identities",
+                    "error enum variant '%s' cannot have an explicit value",
+                    it.name);
+            }
             it.val = p_parse_assign_expr(p);
         }
         if (ic == icap) {
@@ -421,10 +433,7 @@ AstDecl *p_parse_decl(Parser *p)
         return parse_struct_or_union(p, loc, true, is_packed, align_expr);
     }
     if (p_match(p, TOK_KW_ENUM)) {
-        return parse_enum_or_error(p, loc, false);
-    }
-    if (p_match(p, TOK_KW_ERROR)) {
-        return parse_enum_or_error(p, loc, true);
+        return parse_enum(p, loc);
     }
     if (p_match(p, TOK_KW_TYPEDEF)) {
         return parse_typedef(p, loc);

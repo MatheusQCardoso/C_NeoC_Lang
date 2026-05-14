@@ -48,7 +48,7 @@ alignas(16) struct Align16 {
 
 /* Enums, errors, tagged union */
 enum Kind : u8 { Alpha = 1, Beta = 2, Gamma = 3 }
-error ExtErr { Bad, NotFound, Overflow }
+enum ExtErr : Error { Bad, NotFound, Overflow }
 
 tagged union Event {
     Quit,

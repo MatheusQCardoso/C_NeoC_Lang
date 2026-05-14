@@ -44,7 +44,7 @@
 | Primitive types | `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `isize`, `usize`, `f32`, `f64`, `bool`, `wchar` |
 | Built-in text / meta / collection types | `str`, `wstr`, `map`, `any`, `Error` |
 | Includes & linkage | `include` (first-class statement; `#include` stays valid) |
-| Error & control flow | `error`, `fail`, `catch`, `defer`, `guard`, `tagged`, `in`, `test`, `todo` |
+| Error & control flow | `fail`, `catch`, `defer`, `guard`, `tagged`, `in`, `test`, `todo` *(`error` is a normal identifier for C interop)* |
 | Functions & type keywords | `fn`, `packed`, `alignas`, `alignof`, `static_assert`, `thread_local` *(legacy C `inline`, `_Noreturn`, `extern`, `restrict`, `register` pass through unchanged)* |
 | Metaprogramming | `comptime`, `typeof`, `nameof`, `typeinfo`, `embed` |
 | Conversions & init | `as`, `bitcast`, `uninit` |
@@ -267,6 +267,7 @@ enum { Color__Red = 0, Color__Green = 4, Color__Blue = 5 };
 - **Target-typed `.Variant`:** When the type checker has an expected enum or tagged-union type (function argument, variable initializer, assignment, `==`/`!=` operand, struct field initializer, `switch` arm), `.Green` resolves directly to `Color__Green`.
 - If no expected type exists (e.g. an untyped `any` variadic argument or `.Red == .Blue`), emit a compile error asking for explicit `Color.Red`.
 - Explicit `Color.Green` is always valid. Classic C unscoped `enum` syntax remains valid for legacy C code.
+- **Error enums (`enum Name : Error`):** Declares an error enum whose variants receive automatic unique identities (see §6). Explicit `= value` initializers are rejected at compile time.
 
 ### 4.9 Tagged Unions
 
@@ -352,7 +353,7 @@ typedef const nc_error_info *nc_error; /* NULL = no error */
 /* Built-in EmptyError (emitted once when referenced) */
 const nc_error_info NC_ERR_EmptyError = { "EmptyError" };
 
-/* User error enum: `error ParseError { Empty, InvalidSyntax, OutOfRange }` */
+/* User error enum: `enum ParseError : Error { Empty, InvalidSyntax, OutOfRange }` */
 extern const nc_error_info NC_ERR_ParseError_Empty;
 const nc_error_info NC_ERR_ParseError_Empty = { "ParseError.Empty" };
 ```

@@ -219,14 +219,16 @@ static AstDecl *nc_parse_tagged_union(Parser *p, SourceLoc loc) {
     return d
 }
 
-static AstDecl *nc_parse_enum_or_error(Parser *p, SourceLoc loc,
-                                       bool is_error) {
-    DeclKind dk = is_error ? .DK_ERROR : .DK_ENUM
-    AstDecl *d = nc_p_alloc_decl(p, dk, loc)
-    d->name = nc_p_expect(p, .TOK_IDENT, "enum/error name")->text
+static AstDecl *nc_parse_enum(Parser *p, SourceLoc loc) {
+    AstDecl *d = nc_p_alloc_decl(p, .DK_ENUM, loc)
+    d->name = nc_p_expect(p, .TOK_IDENT, "enum name")->text
     nc_p_register_type(p, d->name)
-    if (!is_error && nc_p_match(p, .TOK_COLON)) {
+    if (nc_p_match(p, .TOK_COLON)) {
         d->ty = nc_p_parse_type(p)
+        if (d->ty != nil && d->ty->kind == .TY_ERROR) {
+            d->kind = .DK_ERROR
+            d->ty = nil
+        }
     }
     nc_p_skip_nl(p)
     nc_p_expect(p, .TOK_LBRACE, "'{'")
@@ -241,6 +243,11 @@ static AstDecl *nc_parse_enum_or_error(Parser *p, SourceLoc loc,
         it.loc = nc_p_cur(p)->loc
         it.name = nc_p_expect(p, .TOK_IDENT, "variant name")->text
         if (nc_p_match(p, .TOK_EQ)) {
+            if (d->kind == .DK_ERROR) {
+                nc_diag_error(
+                    p->diag, it.loc,
+                    "error enum variant cannot have an explicit value")
+            }
             it.val = nc_p_parse_assign_expr(p)
         }
         if (ic == icap) {
@@ -437,10 +444,7 @@ AstDecl *nc_p_parse_decl(Parser *p) {
         return nc_parse_struct_or_union(p, loc, true, is_packed, align_expr)
     }
     if (nc_p_match(p, .TOK_KW_ENUM)) {
-        return nc_parse_enum_or_error(p, loc, false)
-    }
-    if (nc_p_match(p, .TOK_KW_ERROR)) {
-        return nc_parse_enum_or_error(p, loc, true)
+        return nc_parse_enum(p, loc)
     }
     if (nc_p_match(p, .TOK_KW_TYPEDEF)) {
         return nc_parse_typedef(p, loc)

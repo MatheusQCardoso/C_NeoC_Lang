@@ -1,6 +1,6 @@
 /* Positive tests for '_' discard placeholder and error-less catch blocks */
 
-error DiscErr { Boom }
+enum DiscErr : Error { Boom }
 
 tagged union Msg {
     Ping,

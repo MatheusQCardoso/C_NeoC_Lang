@@ -30,7 +30,7 @@ static void test_neoc_decls_and_methods(void)
         "include \"helpers.nc\"\n"
         "include <zlib.h>\n"
         "enum Color : u8 { Red, Green = 4, Blue }\n"
-        "error ParseError { Empty, Bad }\n"
+        "enum ParseError : Error { Empty, Bad }\n"
         "packed struct Flags { u8 r:1\n u8 w:1 }\n"
         "struct Rect { f64 w = 1.0\n f64 h = 1.0 }\n"
         "f64 Rect.area() => self.w * self.h\n"

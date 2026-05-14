@@ -155,7 +155,6 @@ typedef enum TokenKind {
     TOK_KW_TRUE,
     TOK_KW_FALSE,
     TOK_KW_FN,
-    TOK_KW_ERROR,
     TOK_KW_FAIL,
     TOK_KW_CATCH,
     TOK_KW_DEFER,
