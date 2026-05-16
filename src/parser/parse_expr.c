@@ -325,13 +325,16 @@ static AstExpr *parse_primary(Parser *p)
             e->a = p_parse_expr(p, 17);
             return e;
         }
-        default:
+        default: {
+            AstExpr *pe = p_try_prim_owner_expr(p);
+            if (pe) return pe;
             diag_error(p->diag, loc, "expected expression");
             if (!p_check(p, TOK_EOF) && !p_check(p, TOK_RBRACE) &&
                 !p_check(p, TOK_RPAREN)) {
                 p_advance(p);
             }
             return p_alloc_expr(p, EX_INT, loc);
+        }
     }
 }
 

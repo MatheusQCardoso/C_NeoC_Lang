@@ -216,7 +216,8 @@ static AstType *parse_base_type(Parser *p)
             has_short = true; has_any_spec = true; p_advance(p);
         } else if (k == TOK_KW_LONG) {
             long_count++; has_any_spec = true; p_advance(p);
-        } else if (k == TOK_KW_CHAR && !base) {
+        } else if (k == TOK_KW_CHAR && !base && !has_char &&
+                   p_peek(p, 1u)->kind != TOK_DOT) {
             has_char = true; has_any_spec = true; p_advance(p);
         } else if (k == TOK_KW_INT && !base) {
             has_int = true; has_any_spec = true; p_advance(p);

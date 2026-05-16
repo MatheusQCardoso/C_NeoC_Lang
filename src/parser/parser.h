@@ -46,6 +46,8 @@ bool p_check(const Parser *p, TokenKind k);
 bool p_match(Parser *p, TokenKind k);
 const Token *p_expect(Parser *p, TokenKind k, const char *what);
 const Token *p_expect_name(Parser *p, const char *what);
+bool p_is_prim_owner_kw(TokenKind k);
+AstExpr *p_try_prim_owner_expr(Parser *p);
 void p_skip_nl(Parser *p);
 void p_expect_term(Parser *p);
 bool p_at_term(const Parser *p);

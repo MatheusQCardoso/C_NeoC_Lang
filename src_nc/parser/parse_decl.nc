@@ -452,7 +452,13 @@ AstDecl *nc_p_parse_decl(Parser *p) {
 
     usize saved_tn = nc_push_temp_type_params(p, p->pos)
     AstType *ty = nc_p_parse_type(p)
-    const char *first = nc_p_expect_name(p, "declaration name")->text
+    const char *first = nil
+    if (nc_p_is_prim_owner_kw(nc_p_cur(p)->kind) &&
+        nc_p_peek(p, 1)->kind == .TOK_DOT) {
+        first = nc_p_advance(p)->text
+    } else {
+        first = nc_p_expect_name(p, "declaration name")->text
+    }
     const char *owner = nil
     const char *name = first
     const char **tparams = nil

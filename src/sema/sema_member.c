@@ -2,10 +2,39 @@
 
 #include <string.h>
 
+static bool is_classic_c_prim(TypeKind k)
+{
+    switch (k) {
+        case TY_INT: case TY_UINT: case TY_SHORT: case TY_USHORT:
+        case TY_LONG: case TY_ULONG: case TY_LLONG: case TY_ULLONG:
+        case TY_SCHAR: case TY_UCHAR: case TY_LDOUBLE:
+            return true;
+        default:
+            return false;
+    }
+}
+
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
 {
     /* Check Type.variant / Type.method (static ref, enum, error) */
     if (e->a && e->a->kind == EX_IDENT && e->a->text) {
+        if (s_prim_owner_kind(e->a->text) != TY_VOID) {
+            if (e->is_arrow) {
+                diag_error(s->diag, e->loc,
+                           "cannot use '->' on type name '%s'", e->a->text);
+            }
+            Symbol *pm = s_lookup_method(s, e->a->text, e->text);
+            if (pm) {
+                if (is_callee) {
+                    diag_error_hint(s->diag, e->loc,
+                                    "use a plain free function instead",
+                                    "static Type.method() is disallowed");
+                }
+                e->is_static_ref = true;
+                e->resolved_fn = pm->c_name;
+                return pm->ty;
+            }
+        }
         Symbol *ts = s_lookup_type(s, e->a->text);
         Symbol *ls = s_lookup(s, e->a->text);
         if (ts && (!ls || ls->kind == SYM_TYPE || ls->kind == SYM_ENUM ||
@@ -54,6 +83,7 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
     AstType *ub = s_unwrap_typedef(s, bt);
 
     bool is_implicit_self = (s->cur_fn && s->cur_fn->owner_type &&
+                             !s->cur_fn->owner_ty &&
                              e->a && e->a->kind == EX_IDENT && e->a->text &&
                              strcmp(e->a->text, "self") == 0);
     if (e->is_arrow && ub->kind != TY_PTR) {
@@ -179,6 +209,25 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
         if (strcmp(e->text, "free") == 0) {
             return s_make_type(s, TY_VOID, e->loc);
+        }
+    }
+
+    if (target) {
+        const char *pn = s_prim_type_name(target->kind);
+        if (pn) {
+            Symbol *m = s_lookup_method(s, pn, e->text);
+            if (m) {
+                e->is_method_call = true;
+                e->is_value_method = true;
+                e->resolved_fn = m->c_name;
+                return m->ty;
+            }
+        } else if (is_callee && is_classic_c_prim(target->kind)) {
+            diag_error_hint(s->diag, e->loc,
+                            "use a NeoC primitive type (e.g. i32, f64, "
+                            "char) instead",
+                            "primitive methods are only supported on "
+                            "NeoC primitive types");
         }
     }
 

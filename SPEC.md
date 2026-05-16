@@ -253,6 +253,12 @@ for (const str k, i32 *ptr in scores) { ... }  // mutable pointer to value
   - Bodyless forward prototypes accept an optional trailing `const` (`f64 Rectangle.area() const`).
   - There are **no static `Type.method()` calls** in NeoC. Constructors and factory helpers are plain C-style free functions (`arena_new`, `list_new`, `file_open`, `time_mono_sec`, `mutex_new`, `thread_spawn`). Referencing `Rectangle.area` without `()` therefore unambiguously names the method pointer.
 - **Strict member access rule:** `.` always operates on values (`r.area()` → `Rectangle__area(&r)`), `->` always operates on pointers (`rp->area()` → `Rectangle__area(rp)`). No auto-deref.
+- **Primitive methods (read-only, NeoC primitives only):**
+  - User-defined methods are supported on the 17 NeoC primitive types: `i8`, `i16`, `i32`, `i64`, `isize`, `u8`, `u16`, `u32`, `u64`, `usize`, `f32`, `f64`, `bool`, `char`, `wchar`, `str`, `wstr` (not classic C types like `int`, `short`, `long`, `unsigned`, or `long double`).
+  - `RetType prim.method(Args)` lowers to `RetType prim__method(const <C type> self, Args)` (by value, never pointer). `self` is strictly read-only — mutating `self` or taking `&self` is a compile-time error.
+  - On pointers (`prim *p`), `p->method(...)` passes `*p`. Rvalue expressions (`(a + b).is_even()`, `'a'.is_alpha()`, `"hi".is_empty()`) work directly; numeric literals require parens (`(42).is_even()`) because `42.` is a C float literal.
+  - Built-in primitive members (`str.len`, `str.ptr`, `str.to_wstr`, `wstr.len`, `wstr.ptr`, `wstr.starts_with`, `wstr.to_utf8`, `wchar.is_alpha`, `wchar.to_upper`) cannot be overridden.
+  - `prim.method` without `()` yields a `fn<...>` function pointer; static `prim.method(...)` calls are disallowed.
 
 ### 4.8 Enums & Implicit Member Syntax (`.Variant`)
 

@@ -47,8 +47,12 @@ void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
 
     bool any_p = false;
     if (d->owner_type) {
-        if (d->is_method_const) sb_append(&sig, "const ");
-        sb_printf(&sig, "%s *self", d->owner_type);
+        if (d->owner_ty) {
+            em_type(e, &sig, d->owner_ty, "self");
+        } else {
+            if (d->is_method_const) sb_append(&sig, "const ");
+            sb_printf(&sig, "%s *self", d->owner_type);
+        }
         any_p = true;
     }
     for (size_t i = 0; i < d->param_count; ++i) {

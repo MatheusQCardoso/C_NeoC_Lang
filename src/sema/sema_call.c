@@ -126,6 +126,17 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
     if (e->a && e->a->kind == EX_IDENT) {
         Symbol *fs = s_lookup(s, e->a->text);
         if (fs && fs->kind == SYM_FUNC) fdecl = fs->decl;
+    } else if (e->a && e->a->kind == EX_MEMBER && e->a->is_method_call &&
+               e->a->a && e->a->a->ty) {
+        AstType *rt = s_unwrap_typedef(s, e->a->a->ty);
+        if (rt && rt->kind == TY_PTR) rt = s_unwrap_typedef(s, rt->base);
+        const char *own = NULL;
+        if (rt && rt->kind == TY_NAMED) own = rt->name;
+        else if (rt) own = s_prim_type_name(rt->kind);
+        if (own) {
+            Symbol *ms = s_lookup_method(s, own, e->a->text);
+            if (ms && ms->kind == SYM_METHOD) fdecl = ms->decl;
+        }
     }
     if (fdecl && fdecl->type_param_count > 0u) {
         AstType **targs = e->type_args;

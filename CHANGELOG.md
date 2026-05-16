@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.19.0
+- Added read-only user-defined methods for the 17 NeoC primitive types (`i8`..`i64`, `isize`, `u8`..`u64`, `usize`, `f32`, `f64`, `bool`, `char`, `wchar`, `str`, `wstr`) in both the C11 compiler (`src/`) and self-hosted parser (`src_nc/`):
+  - Lowers `RetType prim.method(Args)` to by-value `RetType prim__method(const <C type> self, Args)` with zero pointer indirection; supports variables, rvalues, chaining, `->` pointer deref (`*p`), default/named arguments (also enabled on struct methods via `src/sema/sema_call.c`), and `prim.method` function pointers.
+  - Rejects `self` mutation / `&self`, overriding built-in `str`/`wstr`/`wchar` members, static `prim.method(...)` calls, and classic C primitive receivers (`int`, `short`, `long`, `unsigned`, `long double`, etc.).
+  - Ordered `is_method_call` before hardcoded built-in emitters in `src/emit/emit_call.c` so user `char.is_alpha()`, `char.to_upper()`, and `str.starts_with()` work cleanly.
+- Updated `SPEC.md §4.7`, `docs/language-guide.md`, and `README.md`.
+- Added `tests/m3/prim_methods.nc` (compiled with `-Wall -Wextra -Werror`) and 5 negative diagnostic tests in `tests/run_tests.sh`.
+
 ## 0.18.0
 - Replaced the `error Name { ... }` declaration syntax and removed `error` as a keyword in both the C11 compiler (`src/`) and self-hosted front-end (`src_nc/`), unifying error enums under `enum Name : Error { ... }` (freeing `error` as a normal C identifier for variables, parameters, and labels).
 - Rejected explicit `= value` initializers on `enum Name : Error` variants at compile time with an actionable hint (`src/parser/parse_decl.c`, `src_nc/parser/parse_decl.nc`).

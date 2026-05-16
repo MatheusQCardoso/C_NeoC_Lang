@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.18\.0$"
+./build/neoc --version | grep -q "^neoc 0\.19\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -533,6 +533,66 @@ if ./build/neoc build tests/tmp/bad_old_err_kw.nc -o tests/tmp/boec 2> tests/tmp
     echo "FAIL: expected compile error for removed 'error' keyword" >&2
     exit 1
 fi
+
+# Phase 3.5 (0.19.0): read-only user-defined methods on NeoC primitives
+./build/neoc build tests/m3/prim_methods.nc -o tests/tmp/prim_methods -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/prim_methods | grep -q "^prim_methods: OK$"
+
+cat > tests/tmp/bad_pm_mut.nc <<'EOF'
+void i32.inc() {
+    self += 1
+}
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_pm_mut.nc -o tests/tmp/bpm 2> tests/tmp/bpm.err; then
+    echo "FAIL: expected compile error for mutating primitive self" >&2
+    exit 1
+fi
+grep -q "cannot mutate 'self'" tests/tmp/bpm.err
+
+cat > tests/tmp/bad_pm_override.nc <<'EOF'
+usize str.len() => 0
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_pm_override.nc -o tests/tmp/bpo 2> tests/tmp/bpo.err; then
+    echo "FAIL: expected compile error for overriding built-in str.len" >&2
+    exit 1
+fi
+grep -q "cannot override built-in" tests/tmp/bpo.err
+
+cat > tests/tmp/bad_pm_static.nc <<'EOF'
+bool i32.is_even() => self % 2 == 0
+i32 main(void) {
+    return i32.is_even(4) ? 0 : 1
+}
+EOF
+if ./build/neoc build tests/tmp/bad_pm_static.nc -o tests/tmp/bps 2> tests/tmp/bps.err; then
+    echo "FAIL: expected compile error for static primitive method call" >&2
+    exit 1
+fi
+grep -q "static Type.method() is disallowed" tests/tmp/bps.err
+
+cat > tests/tmp/bad_pm_c_decl.nc <<'EOF'
+bool int.foo() => true
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_pm_c_decl.nc -o tests/tmp/bpc 2> tests/tmp/bpc.err; then
+    echo "FAIL: expected compile error for method on classic C type int" >&2
+    exit 1
+fi
+
+cat > tests/tmp/bad_pm_c_call.nc <<'EOF'
+bool i32.is_even() => self % 2 == 0
+i32 main(void) {
+    int x = 4
+    return x.is_even() ? 0 : 1
+}
+EOF
+if ./build/neoc build tests/tmp/bad_pm_c_call.nc -o tests/tmp/bpcc 2> tests/tmp/bpcc.err; then
+    echo "FAIL: expected compile error calling i32 method on C int" >&2
+    exit 1
+fi
+grep -q "only supported on NeoC primitive types" tests/tmp/bpcc.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

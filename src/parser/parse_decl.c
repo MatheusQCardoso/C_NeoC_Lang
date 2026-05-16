@@ -441,7 +441,10 @@ AstDecl *p_parse_decl(Parser *p)
 
     size_t saved_tn = push_temp_type_params(p, p->pos);
     AstType *ty = p_parse_type(p);
-    const char *first = p_expect_name(p, "declaration name")->text;
+    const char *first = (p_is_prim_owner_kw(p_cur(p)->kind) &&
+                         p_peek(p, 1u)->kind == TOK_DOT)
+                            ? p_advance(p)->text
+                            : p_expect_name(p, "declaration name")->text;
     const char *owner = NULL;
     const char *name = first;
     const char **tparams = NULL;

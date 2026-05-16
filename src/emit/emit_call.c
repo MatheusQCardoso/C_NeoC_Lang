@@ -74,6 +74,24 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (ex->a && ex->a->kind == EX_MEMBER && !ex->a->is_static_ref) {
         const char *mn = ex->a->text;
         const AstExpr *recv = ex->a->a;
+        if (ex->a->is_method_call && ex->a->resolved_fn) {
+            if (ex->a->is_value_method) {
+                sb_printf(sb, "%s(%s", ex->a->resolved_fn,
+                          ex->a->is_arrow ? "*(" : "");
+                em_expr(e, sb, recv, NULL);
+                if (ex->a->is_arrow) sb_append_c(sb, ')');
+            } else {
+                sb_printf(sb, "%s(%s", ex->a->resolved_fn,
+                          ex->a->is_arrow ? "" : "&");
+                em_expr(e, sb, recv, NULL);
+            }
+            for (size_t i = 0; i < ex->arg_count; ++i) {
+                sb_append(sb, ", ");
+                em_expr(e, sb, ex->args[i], NULL);
+            }
+            sb_append_c(sb, ')');
+            return;
+        }
         if (strcmp(mn, "is_alpha") == 0) {
             sb_append(sb, "(iswalpha(");
             em_expr(e, sb, recv, NULL);
@@ -113,17 +131,6 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
             em_expr(e, sb, recv, NULL);
             sb_append(sb, ", ");
             em_slice_or_arr(e, sb, ex->args[0], &wct);
-            sb_append_c(sb, ')');
-            return;
-        }
-        if (ex->a->is_method_call && ex->a->resolved_fn) {
-            sb_printf(sb, "%s(%s", ex->a->resolved_fn,
-                      ex->a->is_arrow ? "" : "&");
-            em_expr(e, sb, recv, NULL);
-            for (size_t i = 0; i < ex->arg_count; ++i) {
-                sb_append(sb, ", ");
-                em_expr(e, sb, ex->args[i], NULL);
-            }
             sb_append_c(sb, ')');
             return;
         }

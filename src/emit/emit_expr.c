@@ -389,7 +389,8 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 }
             } else if (ex->a && ex->a->kind == EX_IDENT &&
                        strcmp(ex->a->text, "self") == 0 &&
-                       e->cur_fn && e->cur_fn->owner_type) {
+                       e->cur_fn && e->cur_fn->owner_type &&
+                       !e->cur_fn->owner_ty) {
                 sb_printf(sb, "self->%s", ex->text);
             } else if (ex->a && ex->a->ty && ex->a->ty->kind == TY_ARRAY &&
                        strcmp(ex->text, "len") == 0) {

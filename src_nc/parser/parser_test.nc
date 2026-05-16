@@ -42,6 +42,7 @@ test "nc parser core" {
     nc_sb_append(&sb, "    }\n")
     nc_sb_append(&sb, "    return y + m[\"a\"]\n")
     nc_sb_append(&sb, "}\n")
+    nc_sb_append(&sb, "bool i32.is_even() => self % 2 == 0\n")
     nc_sb_append(&sb, "test \"inner\" { assert(1) }\n")
 
     const char *src = nc_sb_cstr(&sb)
@@ -51,7 +52,7 @@ test "nc parser core" {
     bool pok = nc_parse_file(&a, &it, &d, fid, "sample.nc", &tl, &af)
     assert(pok)
     assert(d.error_count == 0)
-    assert(af.decl_count == 7)
+    assert(af.decl_count == 8)
     assert(af.decls[0]->kind == .DK_INCLUDE)
     assert(af.decls[1]->kind == .DK_STRUCT)
     assert(af.decls[1]->type_param_count == 1)
@@ -60,5 +61,7 @@ test "nc parser core" {
     assert(af.decls[4]->kind == .DK_ERROR)
     assert(af.decls[5]->kind == .DK_FUNC)
     assert(af.decls[5]->body->stmt_count == 5)
-    assert(af.decls[6]->kind == .DK_TEST)
+    assert(af.decls[6]->kind == .DK_FUNC)
+    assert(strcmp(af.decls[6]->owner_type, "i32") == 0)
+    assert(af.decls[7]->kind == .DK_TEST)
 }

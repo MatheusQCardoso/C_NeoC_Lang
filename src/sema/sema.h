@@ -77,6 +77,8 @@ AstType *s_make_type(Sema *s, TypeKind kind, SourceLoc loc);
 bool s_is_numeric(const AstType *ty);
 bool s_is_ptr(const AstType *ty);
 bool s_is_nil_expr(const AstExpr *e);
+TypeKind s_prim_owner_kind(const char *owner);
+const char *s_prim_type_name(TypeKind k);
 bool s_stmt_always_exits(const AstStmt *st);
 
 void s_check_stmt(Sema *s, AstStmt *st);

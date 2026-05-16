@@ -74,6 +74,33 @@ const Token *p_expect_name(Parser *p, const char *what)
     return t;
 }
 
+bool p_is_prim_owner_kw(TokenKind k)
+{
+    switch (k) {
+        case TOK_KW_I8: case TOK_KW_I16: case TOK_KW_I32: case TOK_KW_I64:
+        case TOK_KW_U8: case TOK_KW_U16: case TOK_KW_U32: case TOK_KW_U64:
+        case TOK_KW_ISIZE: case TOK_KW_USIZE: case TOK_KW_F32: case TOK_KW_F64:
+        case TOK_KW_BOOL: case TOK_KW_CHAR: case TOK_KW_WCHAR:
+        case TOK_KW_STR: case TOK_KW_WSTR:
+            return true;
+        default:
+            return false;
+    }
+}
+
+AstExpr *p_try_prim_owner_expr(Parser *p)
+{
+    const Token *t = p_cur(p);
+    if (p_is_prim_owner_kw(t->kind) && p_peek(p, 1u)->kind == TOK_DOT) {
+        p_advance(p);
+        AstExpr *e = p_alloc_expr(p, EX_IDENT, t->loc);
+        e->text = t->text;
+        e->text_len = t->len;
+        return e;
+    }
+    return NULL;
+}
+
 void p_skip_nl(Parser *p)
 {
     while (p_check(p, TOK_NEWLINE)) {

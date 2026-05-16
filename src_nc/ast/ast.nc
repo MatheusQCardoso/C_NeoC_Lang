@@ -176,6 +176,7 @@ struct AstExpr {
     CatchClause catch_clause
     const char *resolved_fn
     bool is_method_call
+    bool is_value_method
     bool is_static_ref
     u32 owner_file_id
     bool is_c_array_decay
@@ -297,6 +298,7 @@ struct AstDecl {
     u32 file_id
     const char *name
     const char *owner_type
+    AstType *owner_ty
     const char *text
     bool is_angle
     bool is_static

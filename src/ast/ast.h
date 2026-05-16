@@ -188,6 +188,7 @@ struct AstExpr {
     /* Resolved metadata filled by sema */
     const char *resolved_fn;
     bool is_method_call;
+    bool is_value_method;
     bool is_static_ref;
     uint32_t owner_file_id;
     bool is_c_array_decay;
@@ -308,7 +309,8 @@ struct AstDecl {
     SourceLoc loc;
     uint32_t file_id;
     const char *name;
-    const char *owner_type;  /* Struct.method */
+    const char *owner_type;  /* Struct.method / prim.method */
+    AstType *owner_ty;       /* non-NULL for NeoC primitive receivers */
     const char *text;        /* DK_INCLUDE, DK_PREPROC, DK_TEST name */
     bool is_angle;           /* DK_INCLUDE <...> */
     bool is_static;

@@ -226,7 +226,8 @@ static AstType *nc_parse_base_type(Parser *p) {
             long_count += 1
             has_any_spec = true
             nc_p_advance(p)
-        } else if (k == .TOK_KW_CHAR && base == nil) {
+        } else if (k == .TOK_KW_CHAR && base == nil && !has_char &&
+                   nc_p_peek(p, 1)->kind != .TOK_DOT) {
             has_char = true
             has_any_spec = true
             nc_p_advance(p)

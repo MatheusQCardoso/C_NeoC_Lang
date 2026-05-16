@@ -136,6 +136,26 @@ assert(cp->get() == 5)
 
 Use `packed struct` and `alignas(N)` (on structs or fields) for explicit layout control.
 
+### Primitive Methods (Read-Only)
+
+NeoC primitives (`i8`..`i64`, `isize`, `u8`..`u64`, `usize`, `f32`, `f64`, `bool`, `char`, `wchar`, `str`, `wstr`) support read-only user-defined methods passed by value (`const T self`):
+
+```nc
+bool char.is_alpha() => (self >= 'a' && self <= 'z') || (self >= 'A' && self <= 'Z')
+bool i32.is_even() => self % 2 == 0
+bool str.is_empty() => self.len == 0
+
+const i32 n = 4
+const i32 *p = &n
+assert(n.is_even() && p->is_even() && (42).is_even())
+assert('z'.is_alpha() && "".is_empty())
+
+const fn<i32>bool even_fn = i32.is_even
+assert(even_fn(8))
+```
+
+Mutating `self`, overriding built-in members (like `str.len`), static `T.method(...)` calls, and defining/calling methods on classic C types (like `int` or `long double`) are rejected at compile time.
+
 ## Enums & Tagged Unions
 
 ```nc

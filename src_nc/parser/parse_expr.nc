@@ -250,13 +250,16 @@ static AstExpr *nc_parse_primary(Parser *p) {
             e->a = nc_p_parse_expr(p, 17)
             return e
         }
-        default:
+        default: {
+            AstExpr *pe = nc_p_try_prim_owner_expr(p)
+            if (pe != nil) return pe
             nc_diag_error(p->diag, loc, "expected expression")
             if (!nc_p_check(p, .TOK_EOF) && !nc_p_check(p, .TOK_RBRACE) &&
                 !nc_p_check(p, .TOK_RPAREN)) {
                 nc_p_advance(p)
             }
             return nc_p_alloc_expr(p, .EX_INT, loc)
+        }
     }
 }
 
