@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.19\.0$"
+./build/neoc --version | grep -q "^neoc 0\.20\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -593,6 +593,43 @@ if ./build/neoc build tests/tmp/bad_pm_c_call.nc -o tests/tmp/bpcc 2> tests/tmp/
     exit 1
 fi
 grep -q "only supported on NeoC primitive types" tests/tmp/bpcc.err
+
+# Phase 3.6 (0.20.0): owned SBO String & standalone interpolation
+./build/neoc build tests/m3/owned_string.nc -o tests/tmp/owned_string -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/owned_string | grep -q "^owned_string: OK$"
+
+cat > tests/tmp/bad_interp_str.nc <<'EOF'
+struct Person {
+    str first
+    str last
+}
+const str Person.full_name() => "${self.first} ${self.last}"
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_interp_str.nc -o tests/tmp/bis 2> tests/tmp/bis.err; then
+    echo "FAIL: expected compile error assigning interp to borrowed str" >&2
+    exit 1
+fi
+grep -q "interpolated string produces an owned 'String', not a borrowed 'str'" tests/tmp/bis.err
+grep -q "hint:" tests/tmp/bis.err
+
+cat > tests/tmp/bad_interp_wide.nc <<'EOF'
+i32 main(void) {
+    i32 x = 1
+    const wstr w = L"x=${x}"
+    return (i32)w.len
+}
+EOF
+if ./build/neoc build tests/tmp/bad_interp_wide.nc -o tests/tmp/biw 2> tests/tmp/biw.err; then
+    echo "FAIL: expected compile error for standalone wide interp" >&2
+    exit 1
+fi
+grep -q "standalone wide interpolated strings are disallowed" tests/tmp/biw.err
+
+if grep -q "nc_string\|<stdarg.h>" tests/tmp/m_bare.c; then
+    echo "FAIL: minimal program emitted unused String runtime" >&2
+    exit 1
+fi
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

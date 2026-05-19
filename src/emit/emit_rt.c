@@ -197,6 +197,8 @@ void em_runtime_core(Emitter *e)
         sb_append_c(o, '\n');
     }
 
+    em_string_runtime(e);
+
     if (u->rt_typeinfo) {
         sb_append(o,
             "typedef struct {\n"

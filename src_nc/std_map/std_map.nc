@@ -193,6 +193,12 @@ void nc_std_mark_type(StdUsage *u, const AstType *ty) {
             u->headers |= NC_STD_STDINT | NC_STD_STDDEF
             u->rt_str = true
             break
+        case .TY_STRING:
+            u->headers |= NC_STD_STDIO | NC_STD_STDLIB | NC_STD_STDINT |
+                          NC_STD_STDDEF | NC_STD_STRING | NC_STD_STDBOOL
+            u->rt_str = true
+            u->rt_trap = true
+            break
         case .TY_WSTR:
             u->headers |= NC_STD_WCHAR | NC_STD_STDDEF
             u->rt_wstr = true
@@ -291,6 +297,7 @@ static void nc_write_type_key(StrBuf *sb, const AstType *ty) {
         case .TY_LDOUBLE: nc_sb_append(sb, "ldbl"); break
         case .TY_WCHAR: nc_sb_append(sb, "wchar"); break
         case .TY_STR: nc_sb_append(sb, "str"); break
+        case .TY_STRING: nc_sb_append(sb, "string"); break
         case .TY_WSTR: nc_sb_append(sb, "wstr"); break
         case .TY_ERROR: nc_sb_append(sb, "err"); break
         case .TY_NAMED:

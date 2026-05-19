@@ -155,6 +155,13 @@ void std_mark_type(StdUsage *u, const AstType *ty)
             u->headers |= STD_STDINT | STD_STDDEF;
             u->rt_str = true;
             break;
+        case TY_STRING:
+            u->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                          STD_STRING | STD_STDBOOL;
+            u->rt_str = true;
+            u->rt_string = true;
+            u->rt_trap = true;
+            break;
         case TY_WSTR:
             u->headers |= STD_WCHAR | STD_STDDEF;
             u->rt_wstr = true;
@@ -254,6 +261,7 @@ static void write_type_key(StrBuf *sb, const AstType *ty)
         case TY_LDOUBLE: sb_append(sb, "ldbl"); break;
         case TY_WCHAR: sb_append(sb, "wchar"); break;
         case TY_STR: sb_append(sb, "str"); break;
+        case TY_STRING: sb_append(sb, "string"); break;
         case TY_WSTR: sb_append(sb, "wstr"); break;
         case TY_ERROR: sb_append(sb, "err"); break;
         case TY_NAMED: sb_append(sb, ty->name ? ty->name : "named"); break;

@@ -32,6 +32,7 @@ enum TypeKind : u8 {
     TY_WCHAR,
     TY_STR,
     TY_WSTR,
+    TY_STRING,
     TY_ERROR,
     TY_NAMED,
     TY_PTR,
@@ -250,6 +251,8 @@ struct AstStmt {
     bool is_unhandled_res
     bool is_map_local
     bool is_map_clone
+    bool is_string_local
+    bool is_string_clone
 }
 
 enum DeclKind : u8 {

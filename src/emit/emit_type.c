@@ -56,6 +56,7 @@ static void write_prim(StrBuf *sb, TypeKind k)
         case TY_WCHAR:   sb_append(sb, "wchar_t"); break;
         case TY_STR:     sb_append(sb, "nc_str"); break;
         case TY_WSTR:    sb_append(sb, "nc_wstr"); break;
+        case TY_STRING:  sb_append(sb, "nc_string"); break;
         case TY_ERROR:   sb_append(sb, "nc_error"); break;
         default:         sb_append(sb, "int"); break;
     }
@@ -164,6 +165,7 @@ void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty)
         case TY_SLICE:
         case TY_STR:
         case TY_WSTR:
+        case TY_STRING:
         case TY_NAMED:
         case TY_RESULT:
             sb_append(sb, "{0}");

@@ -87,7 +87,7 @@ void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
 AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected);
-void s_check_interp(Sema *s, AstExpr *e);
+AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected);
 
 /* Lazy generics & comptime helpers (sema_gen.c) */
 bool s_type_eq(Sema *s, const AstType *a, const AstType *b);

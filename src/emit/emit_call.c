@@ -53,6 +53,9 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (em_map_call(e, sb, ex)) {
         return;
     }
+    if (em_string_call(e, sb, ex)) {
+        return;
+    }
     if (ex->a && ex->a->kind == EX_IDENT &&
         strcmp(ex->a->text, "to_cstr") == 0 && ex->arg_count >= 2u) {
         AstType u8t;

@@ -15,7 +15,7 @@ Types are always explicit (no `let`, `var`, or `auto`):
 - Signed integers: `i8`, `i16`, `i32`, `i64`, `isize`
 - Unsigned integers: `u8`, `u16`, `u32`, `u64`, `usize`
 - Floats: `f32`, `f64`
-- Other built-ins: `bool`, `wchar`, `str`, `wstr`, `Error`, `any`
+- Other built-ins: `bool`, `wchar`, `str`, `String`, `wstr`, `Error`, `any`
 - Classic C types remain valid: `void`, `char`, `short`, `int`, `long`, `float`, `double`, `double complex`, `_Atomic`, `size_t`, etc.
 
 Variables are zero-initialized by default unless opted out with `= uninit`:
@@ -73,13 +73,44 @@ assert(wc.to_upper() == L'A')
 assert(ws.starts_with(L"Neo"))
 ```
 
-Compile-time interpolation (`"${expr}"` / `L"${expr}"`) performs zero hidden heap allocation and is allowed inside `println`, `eprintln`, `wprintln`, `fmt_buf`, and `wfmt_buf` (escape literal `$` with `\$`):
+Compile-time interpolation (`"${expr}"` / `L"${expr}"`) inside `println`, `eprintln`, `wprintln`, `fmt_buf`, and `wfmt_buf` performs zero hidden heap allocation (escape literal `$` with `\$`):
 
 ```nc
 u8[64] buf
 const str msg = fmt_buf(buf, "value=${42}, literal=\${x}")
 println("${msg}")
 ```
+
+### Borrowed `str` vs Owned `String`
+
+NeoC distinguishes two UTF-8 string types so returning formatted text stays ergonomic with zero leaks:
+
+- **`str`** — borrowed, non-owning `{ ptr, len }` view (literals, stack buffers, function parameters). Zero allocation, never freed.
+- **`String`** — owned, always NUL-terminated buffer with **32-byte inline Small-Buffer Optimization (SBO)** (same ownership model as `map<K, V>`). Short strings (`< 32` bytes) never touch the heap; longer strings spill to the heap automatically and free on scope exit via implicit `defer` (`return s` moves without cloning; `String b = a` deep-clones; temporaries free at the end of the statement; `String *` pointers are never auto-freed).
+
+Standalone `"${expr}"` produces an owned **`String`** (assigning it to a borrowed `str` is a compile error; use `String` or `fmt_buf`). `String` coerces implicitly to `str` when passed where `str` is expected:
+
+```nc
+struct Person {
+    str first
+    str last
+    i32 age
+}
+
+String Person.full_name() => "${self.first} ${self.last}"
+bool Person.is_adult() => self.age >= 18
+
+Person p = { "John", "Doe", 35 }
+println("${p.full_name()} is an adult? ${p.is_adult()}")
+
+String greeting = "Hello"
+greeting.push_str(", ")
+greeting.push_str(p.full_name())
+greeting.push_char('!')
+assert(greeting == "Hello, John Doe!")
+```
+
+`String` methods: `.len`, `.ptr`, `.as_str()`, `.cstr()` (for C APIs), `.push_str(s)`, `.push_char(c)`, `.clear()`, `.free()`. Standalone wide `L"${expr}"` still requires `wfmt_buf` or `wprintln`.
 
 Convert between UTF-8 and native `wchar` (`UTF-16` on Win32, `UTF-32` on POSIX) using caller-provided buffers:
 

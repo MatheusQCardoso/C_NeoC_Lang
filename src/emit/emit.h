@@ -29,6 +29,7 @@ typedef struct Emitter {
     Sema *sema;
     StrBuf out;
     StrBuf pre;       /* hoisted statements for current stmt */
+    StrBuf post;      /* temporary cleanup after current stmt */
     int tmp_id;
     int indent;
     bool is_test_mode;
@@ -70,6 +71,7 @@ void em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
              const AstType *expected);
 void em_stmt(Emitter *e, const AstStmt *st);
 void em_flush_pre(Emitter *e);
+void em_flush_post(Emitter *e);
 void em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label);
 void em_loop_stmt(Emitter *e, const AstStmt *st);
 void em_defers(Emitter *e, bool stop_at_loop, const char *label);
@@ -90,6 +92,17 @@ void em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg,
 bool em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 bool em_bsearch_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
+const char *em_interp_fmt_spec(const AstType *ty, bool is_wide);
+void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se);
+void em_string_runtime(Emitter *e);
+void em_string_ptr_arg(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                       bool is_arrow);
+void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex);
+bool em_string_call(Emitter *e, StrBuf *sb, const AstExpr *ex);
+bool em_string_member(Emitter *e, StrBuf *sb, const AstExpr *ex);
+bool em_string_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
+void em_string_lit(StrBuf *sb, const char *text, size_t len, bool is_raw);
+void em_string_index(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty);
 void em_emit_test_runner(Emitter *e);

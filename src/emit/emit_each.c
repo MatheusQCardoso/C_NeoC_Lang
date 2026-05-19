@@ -198,6 +198,7 @@ bool emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage,
     e.cur_file_id = (uint32_t)-1;
     sb_init(&e.out);
     sb_init(&e.pre);
+    sb_init(&e.post);
 
     em_prepare_usage(arena, usage);
     emit_shared_header(&e, out_dir);
@@ -210,6 +211,7 @@ bool emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage,
     }
 
     sb_free(&e.out);
+    sb_free(&e.post);
     sb_free(&e.pre);
     return ok && diag->error_count == 0u;
 }

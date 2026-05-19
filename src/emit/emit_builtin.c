@@ -143,15 +143,30 @@ void em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg,
         em_slice_or_arr(e, sb, arg, param_ty->base);
         return;
     }
+    if (param_ty && param_ty->kind == TY_STRING && arg->ty &&
+        arg->ty->kind == TY_STR) {
+        sb_append(sb, "nc_string_from_str(");
+        em_expr(e, sb, arg, param_ty);
+        sb_append_c(sb, ')');
+        return;
+    }
+    if (param_ty && param_ty->kind == TY_STR && arg->ty &&
+        arg->ty->kind == TY_STRING) {
+        sb_append(sb, "nc_string_as_str(");
+        em_string_ptr_arg(e, sb, arg, false);
+        sb_append_c(sb, ')');
+        return;
+    }
     em_expr(e, sb, arg, param_ty);
 }
 
-static const char *fmt_spec_for(const AstType *ty, bool is_wide)
+const char *em_interp_fmt_spec(const AstType *ty, bool is_wide)
 {
     if (!ty) return "%d";
     (void)is_wide;
     switch (ty->kind) {
-        case TY_STR:     return "%.*s";
+        case TY_STR:
+        case TY_STRING:  return "%.*s";
         case TY_WSTR:    return "%.*ls";
         case TY_F32:
         case TY_F64:     return "%g";
@@ -175,11 +190,18 @@ static const char *fmt_spec_for(const AstType *ty, bool is_wide)
     }
 }
 
-static void append_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se)
+void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se)
 {
     const AstType *st = se->ty;
     sb_append(args, ", ");
-    if (st && st->kind == TY_STR) {
+    if (st && st->kind == TY_STRING) {
+        StrBuf pbuf;
+        sb_init(&pbuf);
+        em_string_ptr_arg(e, &pbuf, se, false);
+        sb_printf(args, "(int)(%s)->len, (const char *)nc_string_ptr(%s)",
+                  sb_cstr(&pbuf), sb_cstr(&pbuf));
+        sb_free(&pbuf);
+    } else if (st && st->kind == TY_STR) {
         const char *t = em_tmp(e, "sp");
         StrBuf sbuf;
         sb_init(&sbuf);
@@ -243,8 +265,8 @@ void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call)
             sb_append_n(&fmt, farg->parts[i].text, farg->parts[i].text_len);
             const AstExpr *se = farg->parts[i].expr;
             if (!se) continue;
-            sb_append(&fmt, fmt_spec_for(se->ty, is_w));
-            append_interp_arg(e, &args, se);
+            sb_append(&fmt, em_interp_fmt_spec(se->ty, is_w));
+            em_interp_arg(e, &args, se);
         }
     } else if (farg->kind == EX_STRING || farg->kind == EX_RAW_STRING ||
                farg->kind == EX_WSTRING) {

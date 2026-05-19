@@ -126,6 +126,33 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
             return rt;
         }
     }
+    if (target && target->kind == TY_STRING) {
+        if (strcmp(e->text, "len") == 0) {
+            return s_make_type(s, TY_USIZE, e->loc);
+        }
+        if (strcmp(e->text, "ptr") == 0) {
+            AstType *bp = s_make_type(s, TY_PTR, e->loc);
+            bp->base = s_make_type(s, TY_U8, e->loc);
+            bp->base->is_const = true;
+            return bp;
+        }
+        if (strcmp(e->text, "as_str") == 0) {
+            s->usage->rt_str = true;
+            return s_make_type(s, TY_STR, e->loc);
+        }
+        if (strcmp(e->text, "cstr") == 0) {
+            AstType *cp = s_make_type(s, TY_PTR, e->loc);
+            cp->base = s_make_type(s, TY_CHAR, e->loc);
+            cp->base->is_const = true;
+            return cp;
+        }
+        if (strcmp(e->text, "push_str") == 0 ||
+            strcmp(e->text, "push_char") == 0 ||
+            strcmp(e->text, "clear") == 0 ||
+            strcmp(e->text, "free") == 0) {
+            return s_make_type(s, TY_VOID, e->loc);
+        }
+    }
     if (target && target->kind == TY_STR) {
         if (strcmp(e->text, "ptr") == 0) {
             AstType *bp = s_make_type(s, TY_PTR, e->loc);

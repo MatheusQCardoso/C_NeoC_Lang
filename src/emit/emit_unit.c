@@ -356,6 +356,15 @@ void em_prototypes(Emitter *e)
 
 void em_prepare_usage(Arena *arena, StdUsage *usage)
 {
+    if (usage->rt_string) {
+        usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                          STD_STRING | STD_STDBOOL;
+        usage->rt_str = true;
+        usage->rt_trap = true;
+    }
+    if (usage->rt_string_fmt) {
+        usage->headers |= STD_STDARG;
+    }
     if (usage->rt_trap || usage->rt_bounds) {
         usage->headers |= STD_STDIO | STD_STDLIB;
     }
@@ -447,6 +456,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     e.cur_file_id = (uint32_t)-1;
     sb_init(&e.out);
     sb_init(&e.pre);
+    sb_init(&e.post);
 
     em_prepare_usage(arena, usage);
 
@@ -547,6 +557,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     }
 
     *out = e.out;
+    sb_free(&e.post);
     sb_free(&e.pre);
     return diag->error_count == 0u;
 }

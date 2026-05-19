@@ -42,7 +42,7 @@
 | Category | Identifiers |
 | --- | --- |
 | Primitive types | `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `isize`, `usize`, `f32`, `f64`, `bool`, `wchar` |
-| Built-in text / meta / collection types | `str`, `wstr`, `map`, `any`, `Error` |
+| Built-in text / meta / collection types | `str`, `String`, `wstr`, `map`, `any`, `Error` |
 | Includes & linkage | `include` (first-class statement; `#include` stays valid) |
 | Error & control flow | `fail`, `catch`, `defer`, `guard`, `tagged`, `in`, `test`, `todo` *(`error` is a normal identifier for C interop)* |
 | Functions & type keywords | `fn`, `packed`, `alignas`, `alignof`, `static_assert`, `thread_local` *(legacy C `inline`, `_Noreturn`, `extern`, `restrict`, `register` pass through unchanged)* |
@@ -152,27 +152,36 @@
 - **Slice indexing:** `s[i]` lowers to `s.ptr[nc_bounds_check(i, s.len, __FILE__, __LINE__)]`. Passing `-fno-bounds-check` replaces `nc_bounds_check(i, len, f, l)` with `(i)`.
 - **Native in-place sorting:** Fixed arrays (`T[N]`) and slices (`T[]`) have built-in `sort()` (ascending) and `sort_by(fn<T, T>bool cmp)` methods emitted lazily on-demand — zero include needed. Growable operations (`push_back`, `push_front`, `pop_back`, `pop_front`) live in `include <neo::list>`.
 
-### 4.4 Strings (`str`, `wstr`) & Native Wide Text
+### 4.4 Strings (`str`, `String`, `wstr`) & Native Wide Text
 
 ```c
 typedef struct { const uint8_t *ptr; size_t len; } nc_str;
+typedef struct { uint8_t sbo[32]; uint8_t *heap; size_t len; size_t cap; } nc_string;
 typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;
 ```
 
+- **`str` (borrowed non-owning view)** vs **`String` (owned SBO string):**
+  - `str` is a lightweight `{ ptr, len }` slice over existing UTF-8 bytes (literals, stack buffers, or borrowed views) — never allocated and never freed.
+  - `String` is an owned, always NUL-terminated UTF-8 buffer with **32-byte inline Small-Buffer Optimization (SBO)**: strings `< 32` bytes stay inline with **zero heap allocation**, while longer strings spill to the heap automatically.
+  - Local `String` values auto-free at scope exit via implicit `defer` (using non-mutating `nc_string_drop` for `const String`). Direct `return s` moves ownership without cloning; `String b = a` performs an independent deep clone; temporaries (like `println("${p.full_name()}")` or `if (p.full_name() == "John Doe")`) auto-free at the end of the enclosing statement. `String *` pointers are **never** auto-freed.
+  - `String` coerces implicitly to `str` when passed where `str` is expected, and `str` coerces to `String` when assigned/passed where `String` is expected.
+  - Methods: `.len`, `.ptr`, `.as_str()`, `.cstr()`, `.push_str(s)`, `.push_char(c)`, `.clear()`, `.free()` (idempotent). Indexing `s[i]` is bounds-checked and yields `u8`. `==` / `!=` compare contents against both `String` and `str`.
 - String literals `"hello"` and `L"wide"` are always null-terminated.
   - In `str` / `wstr` context: `(nc_str){ (const uint8_t *)"hello", 5 }` / `(nc_wstr){ L"wide", 4 }`.
+  - In `String` context: constructs an owned `nc_string` (SBO when `< 32` bytes).
   - In raw C pointer context (`const char *` / `const wchar_t *`): passed straight through as `"hello"` / `L"wide"`.
 - Value equality `a == b` lowers to:
   ```c
   (a.len == b.len && (a.len == 0 || memcmp(a.ptr, b.ptr, a.len * sizeof(*a.ptr)) == 0))
   ```
 - Built-in `wchar`/`wstr` utilities (`wc.is_alpha()`, `wc.to_upper()`, `ws.starts_with(...)`, `ws.to_utf8(buf)`, `s.to_wstr(wbuf)`, `wfmt_buf(wbuf, ...)`, `wprintln(...)`) are emitted lazily as `static inline` helpers using `<wchar.h>` / `<wctype.h>`.
-- **String interpolation (`"${expr}"` / `L"${expr}"`):** Desugared at compile time with zero hidden heap allocation:
-  - Inside `println`, `eprintln`, `wprintln`: lowers directly to `printf`/`fprintf(stderr, ...)`/`wprintf` calls using the expression's known static type (manual C `printf` / `snprintf` remain valid on-demand).
-  - Inside `fmt_buf(buf, "...")` / `wfmt_buf(wbuf, L"...")`: writes into the caller-provided buffer and truncates safely like `snprintf`.
-  - Standalone `const str s = "hello ${x}"` is disallowed so NeoC never hides heap allocation behind a literal (use `fmt_buf`).
+- **String interpolation (`"${expr}"` / `L"${expr}"`):**
+  - Inside `println`, `eprintln`, `wprintln`: lowers directly to `printf`/`fprintf(stderr, ...)`/`wprintf` calls using the expression's known static type (zero buffer needed).
+  - Inside `fmt_buf(buf, "...")` / `wfmt_buf(wbuf, L"...")`: writes into the caller-provided buffer and truncates safely like `snprintf` (zero heap allocation).
+  - Standalone `"${expr}"` produces an **owned `String`** (formatted via `nc_string_fmt` into 32-byte SBO with automatic heap fallback when `>= 32` bytes). Assigning a standalone `"${expr}"` directly to a borrowed `str` is a compile error with a hint to use `String` or `fmt_buf`.
+  - Standalone wide `L"${expr}"` remains disallowed (use `wfmt_buf` or `wprintln`).
   - Raw strings (`r"..."`) never interpolate; `\$` escapes a literal `$`.
-- **UTF-8 indexing:** `str.len` is O(1) UTF-8 byte length and `s[i]` yields a `u8` byte (character-level indexing uses native `wstr` / `wchar`).
+- **UTF-8 indexing:** `str.len` / `String.len` is O(1) UTF-8 byte length and `s[i]` yields a `u8` byte (character-level indexing uses native `wstr` / `wchar`).
 
 ### 4.5 Pointers, `nil` & `??` (No Optionals)
 

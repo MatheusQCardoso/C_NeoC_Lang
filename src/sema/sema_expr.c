@@ -29,26 +29,45 @@ static bool is_assign_op(TokenKind op)
     }
 }
 
-void s_check_interp(Sema *s, AstExpr *e)
+AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
 {
-    if (!s->in_interp_call) {
-        diag_error_hint(s->diag, e->loc,
-                        "use fmt_buf(buf, \"...\") or println(\"...\")",
-                        "standalone interpolated strings are disallowed "
-                        "(no hidden heap allocation)");
-    }
     for (size_t i = 0; i < e->part_count; ++i) {
         if (e->parts[i].expr) {
             s_check_expr(s, e->parts[i].expr, NULL);
         }
     }
-    if (e->is_wide) {
-        s->usage->headers |= STD_WCHAR;
-        s->usage->rt_wstr = true;
-    } else {
+    if (s->in_interp_call) {
+        if (e->is_wide) {
+            s->usage->headers |= STD_WCHAR;
+            s->usage->rt_wstr = true;
+            return s_make_type(s, TY_WSTR, e->loc);
+        }
         s->usage->headers |= STD_STDIO;
         s->usage->rt_str = true;
+        return s_make_type(s, TY_STR, e->loc);
     }
+    if (e->is_wide) {
+        diag_error_hint(s->diag, e->loc,
+                        "use wfmt_buf(wbuf, L\"...\") or wprintln(L\"...\")",
+                        "standalone wide interpolated strings are disallowed");
+        s->usage->headers |= STD_WCHAR;
+        s->usage->rt_wstr = true;
+        return s_make_type(s, TY_WSTR, e->loc);
+    }
+    s->usage->rt_string = true;
+    s->usage->rt_string_fmt = true;
+    s->usage->rt_str = true;
+    s->usage->rt_trap = true;
+    s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                         STD_STRING | STD_STDBOOL | STD_STDARG;
+    if (expected && expected->kind == TY_STR) {
+        diag_error_hint(s->diag, e->loc,
+                        "change the type to 'String' (owned, auto-freed) "
+                        "or use fmt_buf(buf, \"...\")",
+                        "interpolated string produces an owned 'String', "
+                        "not a borrowed 'str'");
+    }
+    return s_make_type(s, TY_STRING, e->loc);
 }
 
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
@@ -84,6 +103,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 (expected->base->kind == TY_CHAR ||
                  expected->base->kind == TY_VOID)) {
                 res = expected;
+            } else if (expected && expected->kind == TY_STRING) {
+                std_mark_type(s->usage, expected);
+                res = expected;
             } else {
                 s->usage->headers |= STD_STDINT | STD_STDDEF;
                 s->usage->rt_str = true;
@@ -101,8 +123,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             }
             break;
         case EX_INTERP:
-            s_check_interp(s, e);
-            res = s_make_type(s, e->is_wide ? TY_WSTR : TY_STR, e->loc);
+            res = s_check_interp(s, e, expected);
             break;
         case EX_ENUM_LIT: {
             AstDecl *ed = s_resolve_type_decl(s, expected);
@@ -285,7 +306,13 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 break;
             }
             if ((e->op == TOK_EQEQ || e->op == TOK_BANGEQ) &&
-                lt && (lt->kind == TY_STR || lt->kind == TY_WSTR)) {
+                ((lt && lt->kind == TY_STRING) ||
+                 (rt && rt->kind == TY_STRING))) {
+                s->usage->rt_string = true;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+                res = s_make_type(s, TY_BOOL, e->loc);
+            } else if ((e->op == TOK_EQEQ || e->op == TOK_BANGEQ) &&
+                       lt && (lt->kind == TY_STR || lt->kind == TY_WSTR)) {
                 s->usage->headers |= STD_STRING | STD_STDBOOL;
                 if (lt->kind == TY_STR) s->usage->rt_str_eq = true;
                 else s->usage->rt_wstr_eq = true;
@@ -389,6 +416,10 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 res = bt->base;
             } else if (bt && bt->kind == TY_STR) {
                 s->usage->rt_bounds = true;
+                res = s_make_type(s, TY_U8, e->loc);
+            } else if (bt && bt->kind == TY_STRING) {
+                s->usage->rt_bounds = true;
+                s->usage->rt_string = true;
                 res = s_make_type(s, TY_U8, e->loc);
             } else if (bt && bt->kind == TY_WSTR) {
                 s->usage->rt_bounds = true;

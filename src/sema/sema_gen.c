@@ -34,6 +34,7 @@ static const char *prim_pretty_name(TypeKind k)
         case TY_WCHAR:   return "wchar";
         case TY_STR:     return "str";
         case TY_WSTR:    return "wstr";
+        case TY_STRING:  return "String";
         case TY_ERROR:   return "Error";
         default:         return "unknown";
     }

@@ -27,23 +27,31 @@ void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st)
     }
     if (dst == &e->pre) {
         StrBuf saved_out = e->out;
+        StrBuf saved_post = e->post;
         e->out = *dst;
         sb_init(&e->pre);
+        sb_init(&e->post);
         em_stmt(e, st);
+        sb_free(&e->post);
         sb_free(&e->pre);
         *dst = e->out;
         e->out = saved_out;
+        e->post = saved_post;
         return;
     }
     StrBuf saved_pre = e->pre;
+    StrBuf saved_post = e->post;
     StrBuf saved_out = e->out;
     sb_init(&e->pre);
+    sb_init(&e->post);
     e->out = *dst;
     em_stmt(e, st);
+    sb_free(&e->post);
     sb_free(&e->pre);
     *dst = e->out;
     e->out = saved_out;
     e->pre = saved_pre;
+    e->post = saved_post;
 }
 
 void em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop,
@@ -81,6 +89,14 @@ void em_flush_pre(Emitter *e)
     if (e->pre.len > 0u) {
         sb_append_n(&e->out, sb_cstr(&e->pre), e->pre.len);
         sb_clear(&e->pre);
+    }
+}
+
+void em_flush_post(Emitter *e)
+{
+    if (e->post.len > 0u) {
+        sb_append_n(&e->out, sb_cstr(&e->post), e->post.len);
+        sb_clear(&e->post);
     }
 }
 
@@ -203,6 +219,10 @@ void em_stmt(Emitter *e, const AstStmt *st)
                     sb_printf(&e->out, "%s_clone(&", mn);
                     sb_append_n(&e->out, sb_cstr(&ex), ex.len);
                     sb_append_c(&e->out, ')');
+                } else if (st->is_string_clone) {
+                    sb_append(&e->out, "nc_string_clone(&(");
+                    sb_append_n(&e->out, sb_cstr(&ex), ex.len);
+                    sb_append(&e->out, "))");
                 } else if (st->init_expr) {
                     sb_append_n(&e->out, sb_cstr(&ex), ex.len);
                 } else {
@@ -210,21 +230,30 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 }
             }
             sb_append(&e->out, ";\n");
+            em_flush_post(e);
             if (disc) {
                 em_indent(e, &e->out);
                 sb_printf(&e->out, "(void)%s;\n", vname);
             }
-            if (st->is_map_local && e->defer_top) {
-                const char *mn = em_map_name(e, st->var_type);
+            if ((st->is_map_local || st->is_string_local) && e->defer_top) {
+                const char *drop_fn = NULL;
+                if (st->is_map_local) {
+                    const char *mn = em_map_name(e, st->var_type);
+                    StrBuf fnb;
+                    sb_init(&fnb);
+                    sb_printf(&fnb, "%s_free", mn);
+                    drop_fn = arena_strdup(e->arena, sb_cstr(&fnb), fnb.len);
+                    sb_free(&fnb);
+                } else {
+                    bool is_c = (st->is_const ||
+                                 (st->var_type && st->var_type->is_const));
+                    drop_fn = is_c ? "nc_string_drop" : "nc_string_free";
+                }
                 AstExpr *fn = (AstExpr *)arena_alloc_zero(
                     e->arena, sizeof(AstExpr));
                 fn->kind = EX_IDENT;
-                StrBuf fnb;
-                sb_init(&fnb);
-                sb_printf(&fnb, "%s_free", mn);
-                fn->text = arena_strdup(e->arena, sb_cstr(&fnb), fnb.len);
-                fn->text_len = fnb.len;
-                sb_free(&fnb);
+                fn->text = drop_fn;
+                fn->text_len = strlen(drop_fn);
                 AstExpr *id = (AstExpr *)arena_alloc_zero(
                     e->arena, sizeof(AstExpr));
                 id->kind = EX_IDENT;
@@ -278,6 +307,7 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 em_indent(e, &e->out);
                 sb_printf(&e->out, "%s;\n", sb_cstr(&ex));
             }
+            em_flush_post(e);
             sb_free(&ex);
             break;
         }
@@ -286,14 +316,23 @@ void em_stmt(Emitter *e, const AstStmt *st)
             sb_init(&ex);
             em_expr(e, &ex, st->expr, NULL);
             em_flush_pre(e);
-            em_indent(e, &e->out);
-            const char *cs = sb_cstr(&ex);
-            if (st->expr && st->expr->kind == EX_BINARY &&
-                (st->expr->op == TOK_EQEQ || st->expr->op == TOK_BANGEQ) &&
-                ex.len >= 2u && cs[0] == '(' && cs[ex.len - 1u] == ')') {
-                sb_printf(&e->out, "if %s\n", cs);
+            if (e->post.len > 0u) {
+                const char *ct = em_tmp(e, "ifc");
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "int %s = (%s) != 0;\n", ct, sb_cstr(&ex));
+                em_flush_post(e);
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "if (%s)\n", ct);
             } else {
-                sb_printf(&e->out, "if (%s)\n", cs);
+                em_indent(e, &e->out);
+                const char *cs = sb_cstr(&ex);
+                if (st->expr && st->expr->kind == EX_BINARY &&
+                    (st->expr->op == TOK_EQEQ || st->expr->op == TOK_BANGEQ) &&
+                    ex.len >= 2u && cs[0] == '(' && cs[ex.len - 1u] == ')') {
+                    sb_printf(&e->out, "if %s\n", cs);
+                } else {
+                    sb_printf(&e->out, "if (%s)\n", cs);
+                }
             }
             sb_free(&ex);
             emit_braced_stmt(e, st->then_stmt);
@@ -310,8 +349,17 @@ void em_stmt(Emitter *e, const AstStmt *st)
             sb_init(&ex);
             em_expr(e, &ex, st->expr, NULL);
             em_flush_pre(e);
-            em_indent(e, &e->out);
-            sb_printf(&e->out, "if (!(%s))\n", sb_cstr(&ex));
+            if (e->post.len > 0u) {
+                const char *ct = em_tmp(e, "grc");
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "int %s = (%s) != 0;\n", ct, sb_cstr(&ex));
+                em_flush_post(e);
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "if (!%s)\n", ct);
+            } else {
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "if (!(%s))\n", sb_cstr(&ex));
+            }
             sb_free(&ex);
             em_stmt(e, st->else_stmt);
             break;
@@ -320,11 +368,20 @@ void em_stmt(Emitter *e, const AstStmt *st)
             bool is_res = (e->cur_fn && e->cur_fn->ty &&
                            e->cur_fn->ty->kind == TY_RESULT);
             if (st->expr) {
+                AstType *rt_exp = is_res ? e->cur_fn->ty->base
+                                         : (e->cur_fn ? e->cur_fn->ty : NULL);
                 StrBuf ex;
                 sb_init(&ex);
-                em_expr(e, &ex, st->expr,
-                        is_res ? e->cur_fn->ty->base
-                               : (e->cur_fn ? e->cur_fn->ty : NULL));
+                if (rt_exp && rt_exp->kind == TY_STRING && st->expr->ty &&
+                    st->expr->ty->kind == TY_STRING &&
+                    (st->expr->kind == EX_MEMBER ||
+                     st->expr->kind == EX_INDEX)) {
+                    sb_append(&ex, "nc_string_clone(&(");
+                    em_expr(e, &ex, st->expr, NULL);
+                    sb_append(&ex, "))");
+                } else {
+                    em_arg_maybe_slice(e, &ex, st->expr, rt_exp);
+                }
                 em_flush_pre(e);
                 const char *ret_t = em_tmp(e, "ret");
                 em_indent(e, &e->out);
@@ -340,9 +397,11 @@ void em_stmt(Emitter *e, const AstStmt *st)
                     sb_printf(&e->out, " = %s;\n", sb_cstr(&ex));
                 }
                 sb_free(&ex);
+                em_flush_post(e);
                 const char *prev_skip = e->skip_defer_map;
                 if (st->expr->kind == EX_IDENT && st->expr->ty &&
-                    st->expr->ty->kind == TY_MAP) {
+                    (st->expr->ty->kind == TY_MAP ||
+                     st->expr->ty->kind == TY_STRING)) {
                     e->skip_defer_map = st->expr->text;
                 }
                 em_defers(e, false, NULL);

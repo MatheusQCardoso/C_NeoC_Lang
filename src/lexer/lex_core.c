@@ -54,7 +54,8 @@ static const KwPair KW_TABLE[] = {
     { "nameof", TOK_KW_NAMEOF }, { "typeinfo", TOK_KW_TYPEINFO },
     { "embed", TOK_KW_EMBED }, { "test", TOK_KW_TEST },
     { "todo", TOK_KW_TODO }, { "map", TOK_KW_MAP },
-    { "Error", TOK_KW_ERROR_TYPE }, { "any", TOK_KW_ANY }
+    { "Error", TOK_KW_ERROR_TYPE }, { "String", TOK_KW_STRING_TYPE },
+    { "any", TOK_KW_ANY }
 };
 
 TokenKind lex_lookup_kw(const char *interned, size_t len)

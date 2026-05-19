@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **C11 compiler v0.19.0 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
+> Status: **C11 compiler v0.20.0 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
 
 ## Highlights
 
@@ -14,7 +14,7 @@
 - **Zero STD includes:** All C STD headers are tracked and emitted strictly on-demand into the generated C11 output.
 - **Headerless `include` statements:** `include "utils"` / `include "utils.nc"` / `include <neo::list>` for NeoC files (automatic include-once); `.h`/`.c` for C interop.
 - **Explicit static typing & optional semicolons:** C-style `Type name = value` everywhere (no `let`/`var`/`auto`), with `\n`, `\r\n`, or `;` as statement terminators.
-- **Practical safety & ergonomics:** `T[]` slices with implicit `T[N]` coercion, `str` / native `wstr` (`L"..."`), compile-time `"${expr}"` interpolation, `nil` + `??` (no optionals), `_` discard placeholder, `ReturnType!` + `EmptyError` + `catch {}` / `catch { ... }` + auto-trap, `guard (...) else { ... }`, `defer { ... }`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` vs `->`, including read-only primitive methods), `fn<...>` pointers (no closures), `malloc<T>`/`calloc<T>`, `map<K, V>`, `embed("path")`, `todo()`, and built-in `test "..." { ... }`.
+- **Practical safety & ergonomics:** `T[]` slices with implicit `T[N]` coercion, `str` / owned SBO `String` / native `wstr` (`L"..."`), `"${expr}"` interpolation (direct in `println`/`fmt_buf`, owned `String` standalone), `nil` + `??` (no optionals), `_` discard placeholder, `ReturnType!` + `EmptyError` + `catch {}` / `catch { ... }` + auto-trap, `guard (...) else { ... }`, `defer { ... }`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` vs `->`, including read-only primitive methods), `fn<...>` pointers (no closures), `malloc<T>`/`calloc<T>`, `map<K, V>`, `embed("path")`, `todo()`, and built-in `test "..." { ... }`.
 
 ## CLI Commands
 
