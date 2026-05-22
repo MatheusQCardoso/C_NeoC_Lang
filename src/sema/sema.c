@@ -209,7 +209,10 @@ static bool s_is_builtin_prim_member(TypeKind k, const char *name)
     if (!name) return false;
     if (k == TY_STR) {
         return strcmp(name, "len") == 0 || strcmp(name, "ptr") == 0 ||
-               strcmp(name, "to_wstr") == 0;
+               strcmp(name, "to_wstr") == 0 || strcmp(name, "cstr") == 0 ||
+               strcmp(name, "push_str") == 0 ||
+               strcmp(name, "push_char") == 0 ||
+               strcmp(name, "clear") == 0 || strcmp(name, "free") == 0;
     }
     if (k == TY_WSTR) {
         return strcmp(name, "len") == 0 || strcmp(name, "ptr") == 0 ||

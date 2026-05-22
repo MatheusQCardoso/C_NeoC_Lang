@@ -187,8 +187,8 @@ void s_check_stmt(Sema *s, AstStmt *st)
                     st->is_map_local = true;
                 }
             }
-            if (st->var_type && st->var_type->kind == TY_STRING) {
-                if (!st->is_static) st->is_string_local = true;
+            if (st->var_type && st->var_type->kind == TY_STR) {
+                if (!st->is_static) st->is_str_local = true;
             }
             if (st->init_expr) {
                 AstType *rt = s_check_expr(s, st->init_expr, st->var_type);
@@ -198,12 +198,12 @@ void s_check_stmt(Sema *s, AstStmt *st)
                     st->init_expr->kind != EX_CALL) {
                     st->is_map_clone = true;
                 }
-                if (st->var_type && st->var_type->kind == TY_STRING && rt &&
-                    rt->kind == TY_STRING &&
+                if (st->var_type && st->var_type->kind == TY_STR && rt &&
+                    rt->kind == TY_STR &&
                     (st->init_expr->kind == EX_IDENT ||
                      st->init_expr->kind == EX_MEMBER ||
                      st->init_expr->kind == EX_INDEX)) {
-                    st->is_string_clone = true;
+                    st->is_str_clone = true;
                 }
                 if (rt && rt->kind == TY_RESULT &&
                     (!st->var_type || st->var_type->kind != TY_RESULT)) {

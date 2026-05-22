@@ -41,8 +41,7 @@ NeoC keeps its compiler core lean by splitting functionality into three layers:
 
 | Type | Fields / Methods |
 | --- | --- |
-| `str` | `.len`, `.ptr`, `==`, `!=`, `.to_wstr(wchar[]) -> wstr!` |
-| `String` | Owned 32-byte SBO UTF-8 string (auto-freed on scope exit): `.len`, `.ptr`, `s[i]`, `==`, `!=` (vs `String`/`str`), `.as_str() -> str`, `.cstr() -> const char *`, `.push_str(str)`, `.push_char(u8)`, `.clear()`, `.free()` |
+| `str` | Unified UTF-8 string (`cap == 0` borrowed/literal, `cap > 0` owned + auto-freed): `.len`, `.ptr`, `s[i]`, `==`, `!=`, `.cstr() -> const char *`, `.push_str(str)`, `.push_char(u8)`, `.clear()`, `.free()`, `.to_wstr(wchar[]) -> wstr!` |
 | `wstr` | `.len`, `.ptr`, `==`, `!=`, `.starts_with(wstr) -> bool`, `.to_utf8(u8[]) -> str!` |
 | `wchar` | `.is_alpha() -> bool`, `.to_upper() -> wchar` |
 | `T[N]` / `T[]` | `.len`, `.ptr`, `.sort()`, `.sort_by(fn<T, T>bool)`, `.binary_search(T) -> const T *` |
@@ -77,7 +76,7 @@ Generated C11 files `#include <...>` **only** the headers required by symbols or
 | `<complex.h>` | `double complex`, `I`, `creal`, `cimag` |
 | `<pthread.h>` | `pthread_t`, `pthread_mutex_t`, `pthread_create`, `pthread_join`, `pthread_mutex_*` |
 | `<ctype.h>` | `isalnum`, `isalpha`, `isdigit`, `isxdigit`, `isspace`, `isprint`, `tolower`, `toupper` |
-| `<stdarg.h>` | `va_list`, `va_start`, `va_end`, `va_copy`, standalone `"${...}"` (`String`) |
+| `<stdarg.h>` | `va_list`, `va_start`, `va_end`, `va_copy`, standalone `"${...}"` (`str`) |
 
 ---
 

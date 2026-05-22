@@ -131,35 +131,31 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             sb_printf(sb, "L'%.*s'", (int)ex->text_len, ex->text);
             break;
         case EX_STRING:
-            if (expected && expected->kind == TY_STRING) {
-                em_string_lit(sb, ex->text, ex->text_len, false);
-            } else if (expected && expected->kind == TY_PTR &&
-                       expected->base &&
-                       (expected->base->kind == TY_CHAR ||
-                        expected->base->kind == TY_VOID)) {
+            if (expected && expected->kind == TY_PTR &&
+                expected->base &&
+                (expected->base->kind == TY_CHAR ||
+                 expected->base->kind == TY_VOID)) {
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
                 sb_append(sb, ", sizeof(");
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
-                sb_append(sb, ") - 1 }");
+                sb_append(sb, ") - 1, 0 }");
             }
             break;
         case EX_RAW_STRING:
-            if (expected && expected->kind == TY_STRING) {
-                em_string_lit(sb, ex->text, ex->text_len, true);
-            } else if (expected && expected->kind == TY_PTR &&
-                       expected->base &&
-                       (expected->base->kind == TY_CHAR ||
-                        expected->base->kind == TY_VOID)) {
+            if (expected && expected->kind == TY_PTR &&
+                expected->base &&
+                (expected->base->kind == TY_CHAR ||
+                 expected->base->kind == TY_VOID)) {
                 em_raw_str_lit(sb, ex->text, ex->text_len);
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
                 em_raw_str_lit(sb, ex->text, ex->text_len);
                 sb_append(sb, ", sizeof(");
                 em_raw_str_lit(sb, ex->text, ex->text_len);
-                sb_append(sb, ") - 1 }");
+                sb_append(sb, ") - 1, 0 }");
             }
             break;
         case EX_WSTRING:
@@ -287,7 +283,7 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_printf(sb, "(%s != NULL ? %s : (", qt, qt);
                 em_expr(e, sb, ex->b, ex->a->ty);
                 sb_append(sb, "))");
-            } else if (em_string_binop(e, sb, ex)) {
+            } else if (em_str_binop(e, sb, ex)) {
                 /* emitted by emit_string.c */
             } else if ((ex->op == TOK_EQEQ || ex->op == TOK_BANGEQ) &&
                        ex->a->ty && ex->a->ty->kind == TY_STR) {
@@ -384,7 +380,7 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             sb_append_c(sb, ')');
             break;
         case EX_MEMBER:
-            if (em_string_member(e, sb, ex)) break;
+            if (em_str_member(e, sb, ex)) break;
             if (ex->is_static_ref) {
                 if (ex->resolved_fn) {
                     sb_printf(sb, "&%s", ex->resolved_fn);
@@ -439,14 +435,14 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");
                 em_c_str_lit(sb, nm, nlen, false);
-                sb_printf(sb, ", %zu }", nlen);
+                sb_printf(sb, ", %zu, 0 }", nlen);
             }
             break;
         }
         case EX_TYPEINFO: {
             const char *pn = s_pretty_type_name(e->sema, ex->target_type);
             sb_printf(sb,
-                      "(nc_type_info){ { (const uint8_t *)\"%s\", %zu }, "
+                      "(nc_type_info){ { (const uint8_t *)\"%s\", %zu, 0 }, "
                       "sizeof(", pn, strlen(pn));
             em_type_plain(e, sb, ex->target_type);
             sb_append(sb, "), _Alignof(");
@@ -467,10 +463,9 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_printf(sb, ", \"%s\", %u)",
                           e->cur_file_path ? e->cur_file_path : "",
                           ex->loc.line);
-            } else if (ex->a->ty && ex->a->ty->kind == TY_STRING) {
-                em_string_index(e, sb, ex);
+            } else if (ex->a->ty && ex->a->ty->kind == TY_STR) {
+                em_str_index(e, sb, ex);
             } else if (ex->a->ty && (ex->a->ty->kind == TY_SLICE ||
-                              ex->a->ty->kind == TY_STR ||
                               ex->a->ty->kind == TY_WSTR)) {
                 em_expr(e, sb, ex->a, NULL);
                 sb_append(sb, ".ptr[nc_bounds_check(");

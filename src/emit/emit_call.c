@@ -53,7 +53,7 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (em_map_call(e, sb, ex)) {
         return;
     }
-    if (em_string_call(e, sb, ex)) {
+    if (em_str_call(e, sb, ex)) {
         return;
     }
     if (ex->a && ex->a->kind == EX_IDENT &&
@@ -81,7 +81,12 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
             if (ex->a->is_value_method) {
                 sb_printf(sb, "%s(%s", ex->a->resolved_fn,
                           ex->a->is_arrow ? "*(" : "");
-                em_expr(e, sb, recv, NULL);
+                if (!ex->a->is_arrow && e->usage->rt_str_own &&
+                    recv->ty && recv->ty->kind == TY_STR) {
+                    em_str_temp(e, sb, recv);
+                } else {
+                    em_expr(e, sb, recv, NULL);
+                }
                 if (ex->a->is_arrow) sb_append_c(sb, ')');
             } else {
                 sb_printf(sb, "%s(%s", ex->a->resolved_fn,

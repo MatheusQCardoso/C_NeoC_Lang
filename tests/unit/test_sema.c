@@ -72,7 +72,7 @@ static void test_negative_diagnostics(void)
         "enum Color { Red }\nvoid f() { println(\"${.Red}\") }\n",
         "struct R { f64 w }\nvoid R.a() {}\nvoid f() { R.a() }\n",
         "struct R { f64 w }\nvoid f(R *p) { f64 x = p.w }\n",
-        "void f(i32 x) { const str s = \"hi ${x}\" }\n",
+        "void f(i32 x) { const wstr s = L\"hi ${x}\" }\n",
         "void f() { fail EmptyError }\n"
     };
     const char *path = "tests/tmp/sema_bad.nc";

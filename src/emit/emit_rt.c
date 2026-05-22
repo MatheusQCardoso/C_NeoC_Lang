@@ -66,7 +66,7 @@ static void emit_utf8_helpers(StrBuf *o)
         "            dst.ptr[out++] = (uint8_t)(0x80u | (cp & 0x3Fu));\n"
         "        }\n"
         "    }\n"
-        "    return (nc_res_str){ NULL, { dst.ptr, out } };\n"
+        "    return (nc_res_str){ NULL, { dst.ptr, out, 0 } };\n"
         "}\n\n");
 }
 
@@ -186,7 +186,8 @@ void em_runtime_core(Emitter *e)
 
     if (u->rt_str) {
         sb_append(o,
-            "typedef struct { const uint8_t *ptr; size_t len; } nc_str;\n");
+            "typedef struct { const uint8_t *ptr; size_t len; "
+            "size_t cap; } nc_str;\n");
         if (u->rt_str_eq) {
             sb_append(o,
                 "static inline bool nc_str_eq(nc_str a, nc_str b) {\n"
@@ -197,7 +198,7 @@ void em_runtime_core(Emitter *e)
         sb_append_c(o, '\n');
     }
 
-    em_string_runtime(e);
+    em_str_runtime(e);
 
     if (u->rt_typeinfo) {
         sb_append(o,

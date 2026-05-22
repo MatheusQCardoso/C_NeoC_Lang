@@ -28,7 +28,6 @@ static i32 nc_prim_kind(TokenKind k) {
         case .TOK_KW_WCHAR: return (i32)TypeKind.TY_WCHAR
         case .TOK_KW_STR: return (i32)TypeKind.TY_STR
         case .TOK_KW_WSTR: return (i32)TypeKind.TY_WSTR
-        case .TOK_KW_STRING_TYPE: return (i32)TypeKind.TY_STRING
         case .TOK_KW_ERROR_TYPE: return (i32)TypeKind.TY_ERROR
         default: return -1
     }

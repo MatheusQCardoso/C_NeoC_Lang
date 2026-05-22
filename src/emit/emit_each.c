@@ -159,6 +159,7 @@ static bool emit_single_nc(Emitter *e, const AstFile *af, size_t fi,
             "        size_t n = 0; while (argv[i][n]) ++n;\n"
             "        args_buf[i].ptr = (const uint8_t *)argv[i];\n"
             "        args_buf[i].len = n;\n"
+            "        args_buf[i].cap = 0;\n"
             "    }\n"
             "    return __nc_user_main((nc_slice_c_str){ args_buf, "
             "(size_t)argc });\n"

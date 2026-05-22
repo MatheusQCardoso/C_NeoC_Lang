@@ -29,7 +29,6 @@ static TypeKind prim_kind(TokenKind k)
         case TOK_KW_WCHAR: return TY_WCHAR;
         case TOK_KW_STR: return TY_STR;
         case TOK_KW_WSTR: return TY_WSTR;
-        case TOK_KW_STRING_TYPE: return TY_STRING;
         case TOK_KW_ERROR_TYPE: return TY_ERROR;
         default: return (TypeKind)-1;
     }

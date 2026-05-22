@@ -66,7 +66,6 @@ TokenKind nc_lex_lookup_kw(const char *s, usize len) {
     if (len == 4 && memcmp(s, "todo", 4) == 0) return .TOK_KW_TODO
     if (len == 3 && memcmp(s, "map", 3) == 0) return .TOK_KW_MAP
     if (len == 5 && memcmp(s, "Error", 5) == 0) return .TOK_KW_ERROR_TYPE
-    if (len == 6 && memcmp(s, "String", 6) == 0) return .TOK_KW_STRING_TYPE
     if (len == 3 && memcmp(s, "any", 3) == 0) return .TOK_KW_ANY
     return .TOK_IDENT
 }

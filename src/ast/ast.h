@@ -43,7 +43,6 @@ typedef enum TypeKind {
     TY_WCHAR,
     TY_STR,
     TY_WSTR,
-    TY_STRING,
     TY_ERROR,
     TY_NAMED,
     TY_PTR,
@@ -263,8 +262,8 @@ struct AstStmt {
     bool is_unhandled_res;/* ST_EXPR returning ReturnType! */
     bool is_map_local;    /* auto-free local mutable map value */
     bool is_map_clone;    /* deep clone from another map value */
-    bool is_string_local; /* auto-free local String value */
-    bool is_string_clone; /* deep clone from another String value */
+    bool is_str_local;    /* auto-free local str if owned (cap > 0) */
+    bool is_str_clone;    /* clone str if owned (cap > 0) */
 };
 
 typedef enum DeclKind {

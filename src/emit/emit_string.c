@@ -2,164 +2,130 @@
 
 #include <string.h>
 
-void em_string_runtime(Emitter *e)
+void em_str_runtime(Emitter *e)
 {
     StdUsage *u = e->usage;
     StrBuf *o = &e->out;
-    if (!u->rt_string) return;
+    if (!u->rt_str_own) return;
 
     sb_append(o,
-        "typedef struct {\n"
-        "    uint8_t sbo[32];\n"
-        "    uint8_t *heap;\n"
-        "    size_t len;\n"
-        "    size_t cap;\n"
-        "} nc_string;\n"
-        "static inline const uint8_t *nc_string_ptr(const nc_string *s) {\n"
-        "    return s->heap ? s->heap : s->sbo;\n"
+        "static inline const char *nc_str_cstr(nc_str s) {\n"
+        "    return s.ptr ? (const char *)s.ptr : \"\";\n"
         "}\n"
-        "static inline uint8_t *nc_string_mptr(nc_string *s) {\n"
-        "    return s->heap ? s->heap : s->sbo;\n"
+        "static inline void nc_str_free(nc_str *s) {\n"
+        "    if (s->cap) free((void *)s->ptr);\n"
+        "    s->ptr = NULL; s->len = 0; s->cap = 0;\n"
         "}\n"
-        "static inline nc_str nc_string_as_str(const nc_string *s) {\n"
-        "    return (nc_str){ nc_string_ptr(s), s->len };\n"
+        "static inline void nc_str_drop(const nc_str *s) {\n"
+        "    if (s->cap) free((void *)s->ptr);\n"
         "}\n"
-        "static inline const char *nc_string_cstr(const nc_string *s) {\n"
-        "    return (const char *)nc_string_ptr(s);\n"
+        "static inline nc_str nc_str_clone(nc_str s) {\n"
+        "    if (!s.cap) return s;\n"
+        "    uint8_t *b = (uint8_t *)malloc(s.len + 1u);\n"
+        "    if (!b) nc_trap(\"out of memory\", \"str\", 0);\n"
+        "    if (s.len > 0) memcpy(b, s.ptr, s.len);\n"
+        "    b[s.len] = 0;\n"
+        "    return (nc_str){ b, s.len, s.len + 1u };\n"
         "}\n"
-        "static inline void nc_string_free(nc_string *s) {\n"
-        "    if (s->heap) { free(s->heap); s->heap = NULL; }\n"
-        "    s->sbo[0] = 0; s->len = 0; s->cap = 0;\n"
-        "}\n"
-        "static inline void nc_string_drop(const nc_string *s) {\n"
-        "    if (s->heap) free(s->heap);\n"
-        "}\n");
-
-    sb_append(o,
-        "static inline nc_string nc_string_from_bytes("
-        "const uint8_t *p, size_t n) {\n"
-        "    nc_string s = {0};\n"
-        "    if (n < sizeof(s.sbo)) {\n"
-        "        if (n > 0) memcpy(s.sbo, p, n);\n"
-        "        s.sbo[n] = 0; s.len = n;\n"
-        "        return s;\n"
-        "    }\n"
-        "    s.cap = n + 1u;\n"
-        "    s.heap = (uint8_t *)malloc(s.cap);\n"
-        "    if (!s.heap) nc_trap(\"out of memory\", \"String\", 0);\n"
-        "    memcpy(s.heap, p, n); s.heap[n] = 0; s.len = n;\n"
-        "    return s;\n"
-        "}\n"
-        "static inline nc_string nc_string_from_str(nc_str s) {\n"
-        "    return nc_string_from_bytes(s.ptr, s.len);\n"
-        "}\n"
-        "static inline nc_string nc_string_clone(const nc_string *s) {\n"
-        "    return nc_string_from_bytes(nc_string_ptr(s), s->len);\n"
-        "}\n"
-        "static inline nc_string nc_string_assign("
-        "nc_string *dst, nc_string src) {\n"
-        "    if (dst->heap) free(dst->heap);\n"
+        "static inline nc_str nc_str_assign(nc_str *dst, nc_str src) {\n"
+        "    if (dst->cap) free((void *)dst->ptr);\n"
         "    *dst = src;\n"
         "    return *dst;\n"
         "}\n");
 
     sb_append(o,
-        "static inline bool nc_string_eq("
-        "const nc_string *a, const nc_string *b) {\n"
-        "    return a->len == b->len && (a->len == 0 ||\n"
-        "           memcmp(nc_string_ptr(a), nc_string_ptr(b), "
-        "a->len) == 0);\n"
-        "}\n"
-        "static inline bool nc_string_eq_str("
-        "const nc_string *a, nc_str b) {\n"
-        "    return a->len == b.len && (a->len == 0 ||\n"
-        "           memcmp(nc_string_ptr(a), b.ptr, a->len) == 0);\n"
-        "}\n"
-        "static inline void nc_string_reserve(nc_string *s, size_t need) {\n"
-        "    if (need + 1u <= (s->heap ? s->cap : sizeof(s->sbo))) return;\n"
-        "    size_t nc = s->heap ? s->cap * 2u : 64u;\n"
+        "static inline void nc_str_reserve(nc_str *s, size_t need) {\n"
+        "    if (s->cap && need + 1u <= s->cap) return;\n"
+        "    size_t nc = s->cap ? s->cap * 2u : 32u;\n"
         "    while (nc < need + 1u) nc *= 2u;\n"
         "    uint8_t *nb = (uint8_t *)malloc(nc);\n"
-        "    if (!nb) nc_trap(\"out of memory\", \"String\", 0);\n"
-        "    if (s->len > 0) memcpy(nb, nc_string_ptr(s), s->len);\n"
+        "    if (!nb) nc_trap(\"out of memory\", \"str\", 0);\n"
+        "    if (s->len > 0 && s->ptr) memcpy(nb, s->ptr, s->len);\n"
         "    nb[s->len] = 0;\n"
-        "    if (s->heap) free(s->heap);\n"
-        "    s->heap = nb; s->cap = nc;\n"
-        "}\n");
-
-    sb_append(o,
-        "static inline void nc_string_push_str(nc_string *s, nc_str src) {\n"
+        "    if (s->cap) free((void *)s->ptr);\n"
+        "    s->ptr = nb; s->cap = nc;\n"
+        "}\n"
+        "static inline void nc_str_push_str(nc_str *s, nc_str src) {\n"
         "    if (src.len == 0u) return;\n"
         "    size_t ol = s->len;\n"
-        "    const uint8_t *cur = nc_string_ptr(s);\n"
-        "    bool alias = (src.ptr >= cur && src.ptr < cur + ol);\n"
-        "    size_t off = alias ? (size_t)(src.ptr - cur) : 0u;\n"
-        "    nc_string_reserve(s, ol + src.len);\n"
-        "    uint8_t *dst = nc_string_mptr(s);\n"
+        "    bool alias = (s->ptr && src.ptr >= s->ptr &&\n"
+        "                  src.ptr < s->ptr + ol);\n"
+        "    size_t off = alias ? (size_t)(src.ptr - s->ptr) : 0u;\n"
+        "    nc_str_reserve(s, ol + src.len);\n"
+        "    uint8_t *dst = (uint8_t *)s->ptr;\n"
         "    const uint8_t *sp = alias ? (dst + off) : src.ptr;\n"
         "    memmove(dst + ol, sp, src.len);\n"
         "    s->len = ol + src.len; dst[s->len] = 0;\n"
         "}\n"
-        "static inline void nc_string_push_char(nc_string *s, uint8_t c) {\n"
-        "    nc_string_reserve(s, s->len + 1u);\n"
-        "    uint8_t *dst = nc_string_mptr(s);\n"
+        "static inline void nc_str_push_char(nc_str *s, uint8_t c) {\n"
+        "    nc_str_reserve(s, s->len + 1u);\n"
+        "    uint8_t *dst = (uint8_t *)s->ptr;\n"
         "    dst[s->len++] = c; dst[s->len] = 0;\n"
         "}\n"
-        "static inline void nc_string_clear(nc_string *s) {\n"
-        "    s->len = 0; nc_string_mptr(s)[0] = 0;\n"
+        "static inline void nc_str_clear(nc_str *s) {\n"
+        "    s->len = 0;\n"
+        "    if (s->cap) ((uint8_t *)s->ptr)[0] = 0;\n"
+        "    else s->ptr = (const uint8_t *)\"\";\n"
         "}\n");
 
-    if (u->rt_string_fmt) {
+    if (u->rt_str_fmt) {
         sb_append(o,
-            "static inline nc_string nc_string_fmt(const char *fmt, ...) {\n"
-            "    nc_string s = {0};\n"
+            "static inline nc_str nc_str_fmt(const char *fmt, ...) {\n"
             "    va_list ap, ap2;\n"
             "    va_start(ap, fmt);\n"
             "    va_copy(ap2, ap);\n"
-            "    int n = vsnprintf((char *)s.sbo, sizeof(s.sbo), fmt, ap);\n"
+            "    int n = vsnprintf(NULL, 0, fmt, ap);\n"
             "    va_end(ap);\n"
-            "    if (n < 0) { va_end(ap2); return s; }\n"
-            "    if ((size_t)n < sizeof(s.sbo)) {\n"
-            "        va_end(ap2); s.len = (size_t)n; return s;\n"
-            "    }\n"
-            "    s.cap = (size_t)n + 1u;\n"
-            "    s.heap = (uint8_t *)malloc(s.cap);\n"
-            "    if (!s.heap) {\n"
+            "    if (n < 0) {\n"
             "        va_end(ap2);\n"
-            "        nc_trap(\"out of memory\", \"String\", 0);\n"
+            "        return (nc_str){ (const uint8_t *)\"\", 0, 0 };\n"
             "    }\n"
-            "    vsnprintf((char *)s.heap, s.cap, fmt, ap2);\n"
-            "    va_end(ap2); s.len = (size_t)n;\n"
-            "    return s;\n"
+            "    size_t cap = (size_t)n + 1u;\n"
+            "    uint8_t *b = (uint8_t *)malloc(cap);\n"
+            "    if (!b) {\n"
+            "        va_end(ap2);\n"
+            "        nc_trap(\"out of memory\", \"str\", 0);\n"
+            "    }\n"
+            "    vsnprintf((char *)b, cap, fmt, ap2);\n"
+            "    va_end(ap2);\n"
+            "    return (nc_str){ b, (size_t)n, cap };\n"
             "}\n");
     }
     sb_append_c(o, '\n');
 }
 
-void em_string_ptr_arg(Emitter *e, StrBuf *sb, const AstExpr *ex,
-                       bool is_arrow)
+static bool is_str_rvalue(const AstExpr *ex)
 {
-    if (is_arrow) {
-        em_expr(e, sb, ex, NULL);
-        return;
+    if (!ex || !ex->ty || ex->ty->kind != TY_STR) return false;
+    switch (ex->kind) {
+        case EX_STRING:
+        case EX_RAW_STRING:
+        case EX_NAMEOF:
+        case EX_IDENT:
+        case EX_MEMBER:
+        case EX_INDEX:
+            return false;
+        default:
+            return true;
     }
-    if (ex->kind == EX_IDENT || ex->kind == EX_MEMBER ||
-        ex->kind == EX_INDEX) {
-        sb_append(sb, "&(");
+}
+
+void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex)
+{
+    if (!e->usage->rt_str_own || !is_str_rvalue(ex)) {
         em_expr(e, sb, ex, NULL);
-        sb_append_c(sb, ')');
         return;
     }
     const char *t = em_tmp(e, "st");
     StrBuf eb;
     sb_init(&eb);
-    em_expr(e, &eb, ex, ex->ty);
+    em_expr(e, &eb, ex, NULL);
     em_indent(e, &e->pre);
-    sb_printf(&e->pre, "nc_string %s = %s;\n", t, sb_cstr(&eb));
+    sb_printf(&e->pre, "nc_str %s = %s;\n", t, sb_cstr(&eb));
     sb_free(&eb);
     em_indent(e, &e->post);
-    sb_printf(&e->post, "nc_string_free(&%s);\n", t);
-    sb_printf(sb, "&%s", t);
+    sb_printf(&e->post, "nc_str_free(&%s);\n", t);
+    sb_append(sb, t);
 }
 
 void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex)
@@ -175,7 +141,7 @@ void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex)
         sb_append(&fmt, em_interp_fmt_spec(se->ty, false));
         em_interp_arg(e, &args, se);
     }
-    sb_append(sb, "nc_string_fmt(\"");
+    sb_append(sb, "nc_str_fmt(\"");
     sb_append_n(sb, sb_cstr(&fmt), fmt.len);
     sb_append_c(sb, '"');
     sb_append_n(sb, sb_cstr(&args), args.len);
@@ -184,7 +150,7 @@ void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex)
     sb_free(&args);
 }
 
-bool em_string_call(Emitter *e, StrBuf *sb, const AstExpr *ex)
+bool em_str_call(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
     if (!ex->a || ex->a->kind != EX_MEMBER || ex->a->is_static_ref) {
         return false;
@@ -193,139 +159,110 @@ bool em_string_call(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (!recv || !recv->ty) return false;
     const AstType *rt = recv->ty;
     if (rt->kind == TY_PTR && rt->base) rt = rt->base;
-    if (rt->kind != TY_STRING) return false;
+    if (rt->kind != TY_STR) return false;
 
     const char *mn = ex->a->text;
-    if (strcmp(mn, "as_str") == 0) {
-        sb_append(sb, "nc_string_as_str(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
-        sb_append_c(sb, ')');
-        return true;
-    }
     if (strcmp(mn, "cstr") == 0) {
-        sb_append(sb, "nc_string_cstr(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
+        sb_append(sb, "nc_str_cstr(");
+        if (ex->a->is_arrow) {
+            sb_append(sb, "*(");
+            em_expr(e, sb, recv, NULL);
+            sb_append_c(sb, ')');
+        } else {
+            em_str_temp(e, sb, recv);
+        }
         sb_append_c(sb, ')');
         return true;
     }
     if (strcmp(mn, "push_str") == 0 && ex->arg_count >= 1u) {
-        AstType str_ty;
-        memset(&str_ty, 0, sizeof(str_ty));
-        str_ty.kind = TY_STR;
-        sb_append(sb, "nc_string_push_str(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
+        AstType st;
+        memset(&st, 0, sizeof(st));
+        st.kind = TY_STR;
+        sb_append(sb, "nc_str_push_str(");
+        if (!ex->a->is_arrow) sb_append_c(sb, '&');
+        em_expr(e, sb, recv, NULL);
         sb_append(sb, ", ");
-        em_arg_maybe_slice(e, sb, ex->args[0], &str_ty);
+        em_arg_maybe_slice(e, sb, ex->args[0], &st);
         sb_append_c(sb, ')');
         return true;
     }
     if (strcmp(mn, "push_char") == 0 && ex->arg_count >= 1u) {
-        sb_append(sb, "nc_string_push_char(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
+        sb_append(sb, "nc_str_push_char(");
+        if (!ex->a->is_arrow) sb_append_c(sb, '&');
+        em_expr(e, sb, recv, NULL);
         sb_append(sb, ", (uint8_t)(");
         em_expr(e, sb, ex->args[0], NULL);
         sb_append(sb, "))");
         return true;
     }
     if (strcmp(mn, "clear") == 0) {
-        sb_append(sb, "nc_string_clear(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
+        sb_append(sb, "nc_str_clear(");
+        if (!ex->a->is_arrow) sb_append_c(sb, '&');
+        em_expr(e, sb, recv, NULL);
         sb_append_c(sb, ')');
         return true;
     }
     if (strcmp(mn, "free") == 0) {
-        sb_append(sb, "nc_string_free(");
-        em_string_ptr_arg(e, sb, recv, ex->a->is_arrow);
+        sb_append(sb, "nc_str_free(");
+        if (!ex->a->is_arrow) sb_append_c(sb, '&');
+        em_expr(e, sb, recv, NULL);
         sb_append_c(sb, ')');
         return true;
     }
     return false;
 }
 
-bool em_string_member(Emitter *e, StrBuf *sb, const AstExpr *ex)
+bool em_str_member(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
-    if (!ex->a || !ex->a->ty || ex->is_static_ref) return false;
-    const AstType *rt = ex->a->ty;
-    if (rt->kind == TY_PTR && rt->base) rt = rt->base;
-    if (rt->kind != TY_STRING) return false;
-    if (strcmp(ex->text, "len") == 0) {
-        sb_append_c(sb, '(');
-        em_string_ptr_arg(e, sb, ex->a, ex->is_arrow);
-        sb_append(sb, ")->len");
-        return true;
+    if (!e->usage->rt_str_own || ex->is_static_ref || ex->is_arrow) {
+        return false;
     }
-    if (strcmp(ex->text, "ptr") == 0) {
-        sb_append(sb, "nc_string_ptr(");
-        em_string_ptr_arg(e, sb, ex->a, ex->is_arrow);
-        sb_append_c(sb, ')');
+    if (!ex->a || !is_str_rvalue(ex->a)) return false;
+    if (strcmp(ex->text, "len") == 0 || strcmp(ex->text, "ptr") == 0) {
+        em_str_temp(e, sb, ex->a);
+        sb_printf(sb, ".%s", ex->text);
         return true;
     }
     return false;
 }
 
-void em_string_lit(StrBuf *sb, const char *text, size_t len, bool is_raw)
+void em_str_index(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
-    sb_append(sb, "nc_string_from_bytes((const uint8_t *)");
-    if (is_raw) em_raw_str_lit(sb, text, len);
-    else em_c_str_lit(sb, text, len, false);
-    sb_append(sb, ", sizeof(");
-    if (is_raw) em_raw_str_lit(sb, text, len);
-    else em_c_str_lit(sb, text, len, false);
-    sb_append(sb, ") - 1)");
-}
-
-void em_string_index(Emitter *e, StrBuf *sb, const AstExpr *ex)
-{
-    StrBuf pb;
-    sb_init(&pb);
-    em_string_ptr_arg(e, &pb, ex->a, false);
-    sb_printf(sb, "nc_string_ptr(%s)[nc_bounds_check(", sb_cstr(&pb));
+    StrBuf tb;
+    sb_init(&tb);
+    em_str_temp(e, &tb, ex->a);
+    sb_printf(sb, "%s.ptr[nc_bounds_check(", sb_cstr(&tb));
     em_expr(e, sb, ex->b, NULL);
-    sb_printf(sb, ", (%s)->len, \"%s\", %u)]", sb_cstr(&pb),
+    sb_printf(sb, ", %s.len, \"%s\", %u)]", sb_cstr(&tb),
               e->cur_file_path ? e->cur_file_path : "", ex->loc.line);
-    sb_free(&pb);
+    sb_free(&tb);
 }
 
-bool em_string_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
+bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
-    bool la = (ex->a && ex->a->ty && ex->a->ty->kind == TY_STRING);
-    bool rb = (ex->b && ex->b->ty && ex->b->ty->kind == TY_STRING);
-    if (ex->op == TOK_EQ && la) {
-        sb_append(sb, "nc_string_assign(&(");
+    bool la = (ex->a && ex->a->ty && ex->a->ty->kind == TY_STR);
+    bool rb = (ex->b && ex->b->ty && ex->b->ty->kind == TY_STR);
+    if (ex->op == TOK_EQ && la && e->usage->rt_str_own) {
+        sb_append(sb, "nc_str_assign(&(");
         em_expr(e, sb, ex->a, NULL);
         sb_append(sb, "), ");
         if (rb && (ex->b->kind == EX_IDENT || ex->b->kind == EX_MEMBER ||
                    ex->b->kind == EX_INDEX)) {
-            sb_append(sb, "nc_string_clone(&(");
+            sb_append(sb, "nc_str_clone(");
             em_expr(e, sb, ex->b, NULL);
-            sb_append(sb, "))");
+            sb_append_c(sb, ')');
         } else {
-            em_arg_maybe_slice(e, sb, ex->b, ex->a->ty);
+            em_expr(e, sb, ex->b, ex->a->ty);
         }
         sb_append_c(sb, ')');
         return true;
     }
-    if ((ex->op == TOK_EQEQ || ex->op == TOK_BANGEQ) && (la || rb)) {
-        bool a_lit = (ex->a && (ex->a->kind == EX_STRING ||
-                                ex->a->kind == EX_RAW_STRING));
-        bool b_lit = (ex->b && (ex->b->kind == EX_STRING ||
-                                ex->b->kind == EX_RAW_STRING));
+    if ((ex->op == TOK_EQEQ || ex->op == TOK_BANGEQ) && la) {
         if (ex->op == TOK_BANGEQ) sb_append_c(sb, '!');
-        if (la && rb && !a_lit && !b_lit) {
-            sb_append(sb, "nc_string_eq(");
-            em_string_ptr_arg(e, sb, ex->a, false);
-            sb_append(sb, ", ");
-            em_string_ptr_arg(e, sb, ex->b, false);
-        } else {
-            AstType st;
-            memset(&st, 0, sizeof(st));
-            st.kind = TY_STR;
-            bool left_owned = (la && !a_lit);
-            sb_append(sb, "nc_string_eq_str(");
-            em_string_ptr_arg(e, sb, left_owned ? ex->a : ex->b, false);
-            sb_append(sb, ", ");
-            em_expr(e, sb, left_owned ? ex->b : ex->a, &st);
-        }
+        sb_append(sb, "nc_str_eq(");
+        em_str_temp(e, sb, ex->a);
+        sb_append(sb, ", ");
+        em_str_temp(e, sb, ex->b);
         sb_append_c(sb, ')');
         return true;
     }

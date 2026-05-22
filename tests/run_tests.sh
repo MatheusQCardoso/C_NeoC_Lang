@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.20\.0$"
+./build/neoc --version | grep -q "^neoc 0\.21\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -186,12 +186,12 @@ grep -q "trap_sw.nc:3: fatal: unmatched switch expression" tests/tmp/sw.err
 cat > tests/tmp/bad_diag.nc <<'EOF'
 i32 main(void) {
     const i32 x = 1
-    const str s = "hi ${x}"
+    const wstr s = L"hi ${x}"
     return 0
 }
 EOF
 if ./build/neoc build tests/tmp/bad_diag.nc -o tests/tmp/bad_diag 2> tests/tmp/diag.err; then
-    echo "FAIL: expected compile error for standalone interpolation" >&2
+    echo "FAIL: expected compile error for standalone wide interpolation" >&2
     exit 1
 fi
 grep -q "error:" tests/tmp/diag.err
@@ -594,24 +594,23 @@ if ./build/neoc build tests/tmp/bad_pm_c_call.nc -o tests/tmp/bpcc 2> tests/tmp/
 fi
 grep -q "only supported on NeoC primitive types" tests/tmp/bpcc.err
 
-# Phase 3.6 (0.20.0): owned SBO String & standalone interpolation
+# Phase 3.6 (0.21.0): unified owned/borrowed str & standalone interpolation
 ./build/neoc build tests/m3/owned_string.nc -o tests/tmp/owned_string -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/owned_string | grep -q "^owned_string: OK$"
 
-cat > tests/tmp/bad_interp_str.nc <<'EOF'
-struct Person {
-    str first
-    str last
+cat > tests/tmp/bad_const_str_mut.nc <<'EOF'
+i32 main(void) {
+    const str s = "hello"
+    s.push_str("!")
+    return 0
 }
-const str Person.full_name() => "${self.first} ${self.last}"
-i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_interp_str.nc -o tests/tmp/bis 2> tests/tmp/bis.err; then
-    echo "FAIL: expected compile error assigning interp to borrowed str" >&2
+if ./build/neoc build tests/tmp/bad_const_str_mut.nc -o tests/tmp/bcsm 2> tests/tmp/bcsm.err; then
+    echo "FAIL: expected compile error mutating const str" >&2
     exit 1
 fi
-grep -q "interpolated string produces an owned 'String', not a borrowed 'str'" tests/tmp/bis.err
-grep -q "hint:" tests/tmp/bis.err
+grep -q "cannot call mutating method 'push_str' on 'const str'" tests/tmp/bcsm.err
+grep -q "hint:" tests/tmp/bcsm.err
 
 cat > tests/tmp/bad_interp_wide.nc <<'EOF'
 i32 main(void) {
@@ -626,8 +625,8 @@ if ./build/neoc build tests/tmp/bad_interp_wide.nc -o tests/tmp/biw 2> tests/tmp
 fi
 grep -q "standalone wide interpolated strings are disallowed" tests/tmp/biw.err
 
-if grep -q "nc_string\|<stdarg.h>" tests/tmp/m_bare.c; then
-    echo "FAIL: minimal program emitted unused String runtime" >&2
+if grep -q "nc_str_free\|nc_str_fmt\|<stdarg.h>" tests/tmp/m_bare.c; then
+    echo "FAIL: minimal program emitted unused owned-str runtime" >&2
     exit 1
 fi
 

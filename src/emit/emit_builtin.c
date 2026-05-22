@@ -143,18 +143,9 @@ void em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg,
         em_slice_or_arr(e, sb, arg, param_ty->base);
         return;
     }
-    if (param_ty && param_ty->kind == TY_STRING && arg->ty &&
-        arg->ty->kind == TY_STR) {
-        sb_append(sb, "nc_string_from_str(");
-        em_expr(e, sb, arg, param_ty);
-        sb_append_c(sb, ')');
-        return;
-    }
-    if (param_ty && param_ty->kind == TY_STR && arg->ty &&
-        arg->ty->kind == TY_STRING) {
-        sb_append(sb, "nc_string_as_str(");
-        em_string_ptr_arg(e, sb, arg, false);
-        sb_append_c(sb, ')');
+    if (param_ty && param_ty->kind == TY_STR && arg && arg->ty &&
+        arg->ty->kind == TY_STR && e->usage->rt_str_own) {
+        em_str_temp(e, sb, arg);
         return;
     }
     em_expr(e, sb, arg, param_ty);
@@ -165,8 +156,7 @@ const char *em_interp_fmt_spec(const AstType *ty, bool is_wide)
     if (!ty) return "%d";
     (void)is_wide;
     switch (ty->kind) {
-        case TY_STR:
-        case TY_STRING:  return "%.*s";
+        case TY_STR:     return "%.*s";
         case TY_WSTR:    return "%.*ls";
         case TY_F32:
         case TY_F64:     return "%g";
@@ -194,18 +184,11 @@ void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se)
 {
     const AstType *st = se->ty;
     sb_append(args, ", ");
-    if (st && st->kind == TY_STRING) {
-        StrBuf pbuf;
-        sb_init(&pbuf);
-        em_string_ptr_arg(e, &pbuf, se, false);
-        sb_printf(args, "(int)(%s)->len, (const char *)nc_string_ptr(%s)",
-                  sb_cstr(&pbuf), sb_cstr(&pbuf));
-        sb_free(&pbuf);
-    } else if (st && st->kind == TY_STR) {
+    if (st && st->kind == TY_STR) {
         const char *t = em_tmp(e, "sp");
         StrBuf sbuf;
         sb_init(&sbuf);
-        em_expr(e, &sbuf, se, NULL);
+        em_str_temp(e, &sbuf, se);
         em_indent(e, &e->pre);
         sb_printf(&e->pre, "nc_str %s = %s;\n", t, sb_cstr(&sbuf));
         sb_free(&sbuf);
@@ -307,8 +290,9 @@ void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call)
                   "((size_t)%s >= %s.len ? (%s.len ? %s.len - 1 : 0) : "
                   "(size_t)%s);\n",
                   t_n, t_n, t_n, t_buf, t_buf, t_buf, t_n);
-        sb_printf(sb, "(%s){ %s.ptr, %s_len }",
-                  is_wfmt ? "nc_wstr" : "nc_str", t_buf, t_n);
+        sb_printf(sb, is_wfmt ? "(nc_wstr){ %s.ptr, %s_len }"
+                              : "(nc_str){ %s.ptr, %s_len, 0 }",
+                  t_buf, t_n);
     } else if (is_w) {
         sb_append(sb, "wprintf(L\"");
         sb_append_n(sb, sb_cstr(&fmt), fmt.len);

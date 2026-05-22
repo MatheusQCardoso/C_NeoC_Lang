@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.21.0
+- Removed the separate `String` type and unified all UTF-8 strings onto a single `str` type (`nc_str` = `{ ptr, len, cap }` where `cap == 0` is borrowed/literal with zero allocation and `cap > 0` is heap-owned and auto-freed via implicit `defer`):
+  - Standalone `"${expr}"` interpolation now directly returns `str` (so `const str Person.full_name() => "${self.first} ${self.last}"` works verbatim), while literals, `println`, and `fmt_buf` stay completely zero-allocation.
+  - Added `.cstr()`, `.push_str()`, `.push_char()`, `.clear()`, and `.free()` directly on `str` (rejecting mutating methods on `const str`), temporary cleanup for rvalues (`println("${p.full_name()}")`, `p.full_name().len`, `p.full_name()[0]`, `p.full_name().is_empty()`), clone-if-owned on copy/reassignment, and move on `return`.
+  - Emits zero `nc_str_free` / `nc_str_fmt` / `<stdarg.h>` when owned-str features are unused.
+- Updated `SPEC.md`, `docs/language-guide.md`, `docs/builtins-and-stdlib.md`, `README.md`, `superc_vscode/syntaxes/neoc.tmLanguage.json`, `tests/m3/owned_string.nc`, and `tests/run_tests.sh`.
+
 ## 0.20.0
 - Added owned, auto-freed SBO `String` type (`nc_string`, 32-byte inline small-buffer optimization with automatic heap spill) and enabled standalone `"${expr}"` interpolation returning `String` (`src/emit/emit_string.c`, `src/sema/`, `src/parser/`, `src/lexer/`, `src/std_map/`, mirrored in `src_nc/`):
   - Zero hidden heap allocation for short strings (`< 32` bytes), zero-cost implicit `defer` cleanup (`nc_string_drop` for `const String`, `nc_string_free` for mutable `String`), move on `return`, deep clone on copy/reassignment, self-push/self-assign safety, and statement-end cleanup for rvalue temporaries (`println("${p.full_name()}")`, `if (p.full_name() == "John Doe")`).

@@ -168,7 +168,6 @@ enum TokenKind : u16 {
     TOK_KW_TODO,
     TOK_KW_MAP,
     TOK_KW_ERROR_TYPE,
-    TOK_KW_STRING_TYPE,
     TOK_KW_ANY,
 }
 

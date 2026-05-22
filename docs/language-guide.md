@@ -15,7 +15,7 @@ Types are always explicit (no `let`, `var`, or `auto`):
 - Signed integers: `i8`, `i16`, `i32`, `i64`, `isize`
 - Unsigned integers: `u8`, `u16`, `u32`, `u64`, `usize`
 - Floats: `f32`, `f64`
-- Other built-ins: `bool`, `wchar`, `str`, `String`, `wstr`, `Error`, `any`
+- Other built-ins: `bool`, `wchar`, `str`, `wstr`, `Error`, `any`
 - Classic C types remain valid: `void`, `char`, `short`, `int`, `long`, `float`, `double`, `double complex`, `_Atomic`, `size_t`, etc.
 
 Variables are zero-initialized by default unless opted out with `= uninit`:
@@ -81,14 +81,12 @@ const str msg = fmt_buf(buf, "value=${42}, literal=\${x}")
 println("${msg}")
 ```
 
-### Borrowed `str` vs Owned `String`
+### Unified `str` (Borrowed & Owned)
 
-NeoC distinguishes two UTF-8 string types so returning formatted text stays ergonomic with zero leaks:
+NeoC has **one** UTF-8 string type, `str` (`{ ptr, len, cap }`):
 
-- **`str`** — borrowed, non-owning `{ ptr, len }` view (literals, stack buffers, function parameters). Zero allocation, never freed.
-- **`String`** — owned, always NUL-terminated buffer with **32-byte inline Small-Buffer Optimization (SBO)** (same ownership model as `map<K, V>`). Short strings (`< 32` bytes) never touch the heap; longer strings spill to the heap automatically and free on scope exit via implicit `defer` (`return s` moves without cloning; `String b = a` deep-clones; temporaries free at the end of the statement; `String *` pointers are never auto-freed).
-
-Standalone `"${expr}"` produces an owned **`String`** (assigning it to a borrowed `str` is a compile error; use `String` or `fmt_buf`). `String` coerces implicitly to `str` when passed where `str` is expected:
+- **Literals, `fmt_buf`, and borrowed views** set `cap = 0` — zero heap allocation, `free` is a no-op, and copying is just a 24-byte value copy.
+- **Standalone `"${expr}"`** (and mutating methods `push_str` / `push_char`) allocates an owned buffer (`cap > 0`) that auto-frees on scope exit via implicit `defer` (`return s` moves without cloning; `str b = a` deep-clones only if `a.cap > 0`; temporaries like `println("${p.full_name()}")` free at the end of the statement; `str *` pointers are never auto-freed).
 
 ```nc
 struct Person {
@@ -97,20 +95,20 @@ struct Person {
     i32 age
 }
 
-String Person.full_name() => "${self.first} ${self.last}"
+const str Person.full_name() => "${self.first} ${self.last}"
 bool Person.is_adult() => self.age >= 18
 
 Person p = { "John", "Doe", 35 }
 println("${p.full_name()} is an adult? ${p.is_adult()}")
 
-String greeting = "Hello"
+str greeting = "Hello"
 greeting.push_str(", ")
 greeting.push_str(p.full_name())
 greeting.push_char('!')
 assert(greeting == "Hello, John Doe!")
 ```
 
-`String` methods: `.len`, `.ptr`, `.as_str()`, `.cstr()` (for C APIs), `.push_str(s)`, `.push_char(c)`, `.clear()`, `.free()`. Standalone wide `L"${expr}"` still requires `wfmt_buf` or `wprintln`.
+`str` methods: `.len`, `.ptr`, `.cstr()` (for C APIs), `.push_str(s)`, `.push_char(c)`, `.clear()`, `.free()`, `.to_wstr(wbuf)`. Mutating methods (`push_str`, `push_char`, `clear`) require mutable `str` (not `const str`). Storing an owned interpolated `str` inside a plain C struct field requires calling `.free()` manually (same rule as `map<K, V>`). Standalone wide `L"${expr}"` still requires `wfmt_buf` or `wprintln`.
 
 Convert between UTF-8 and native `wchar` (`UTF-16` on Win32, `UTF-32` on POSIX) using caller-provided buffers:
 

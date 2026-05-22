@@ -80,6 +80,8 @@ void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
     } else if (strcmp(d->name, "main") == 0 && !d->owner_type &&
                !e->usage->has_str_args_main) {
         sb_printf(o, "int %s", sb_cstr(&sig));
+    } else if (d->ty && d->ty->kind == TY_STR) {
+        sb_printf(o, "nc_str %s", sb_cstr(&sig));
     } else {
         em_type(e, o, d->ty, sb_cstr(&sig));
     }
@@ -356,13 +358,13 @@ void em_prototypes(Emitter *e)
 
 void em_prepare_usage(Arena *arena, StdUsage *usage)
 {
-    if (usage->rt_string) {
+    if (usage->rt_str_own) {
         usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
                           STD_STRING | STD_STDBOOL;
         usage->rt_str = true;
         usage->rt_trap = true;
     }
-    if (usage->rt_string_fmt) {
+    if (usage->rt_str_fmt) {
         usage->headers |= STD_STDARG;
     }
     if (usage->rt_trap || usage->rt_bounds) {
@@ -550,6 +552,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
             "        size_t n = 0; while (argv[i][n]) ++n;\n"
             "        args_buf[i].ptr = (const uint8_t *)argv[i];\n"
             "        args_buf[i].len = n;\n"
+            "        args_buf[i].cap = 0;\n"
             "    }\n"
             "    return __nc_user_main((nc_slice_c_str){ args_buf, "
             "(size_t)argc });\n"
