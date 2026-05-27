@@ -108,7 +108,7 @@ greeting.push_char('!')
 assert(greeting == "Hello, John Doe!")
 ```
 
-`str` methods: `.len`, `.ptr`, `.cstr()` (for C APIs), `.push_str(s)`, `.push_char(c)`, `.clear()`, `.free()`, `.to_wstr(wbuf)`. Mutating methods (`push_str`, `push_char`, `clear`) require mutable `str` (not `const str`). Storing an owned interpolated `str` inside a plain C struct field requires calling `.free()` manually (same rule as `map<K, V>`). Standalone wide `L"${expr}"` still requires `wfmt_buf` or `wprintln`.
+`str` methods: `.len`, `.ptr`, `.cstr()` (for C APIs), `.push_str(s)` (or `s += expr`), `.push_char(c)`, `.clear()`, `.free()`, `.to_wstr(wbuf)`. Slicing `s[lo..<hi]` / `s[lo...hi]` returns a zero-copy borrowed `str` (`cap = 0`) with runtime bounds checks. Mutating methods (`push_str`, `push_char`, `clear`, `+=`) require mutable `str` (not `const str`). Storing an owned interpolated `str` inside a plain C struct field requires calling `.free()` manually (same rule as `map<K, V>`). Standalone wide `L"${expr}"` still requires `wfmt_buf` or `wprintln`.
 
 Convert between UTF-8 and native `wchar` (`UTF-16` on Win32, `UTF-32` on POSIX) using caller-provided buffers:
 
@@ -242,7 +242,7 @@ defer {
 ```
 
 ### Unified `switch`
-Supports classic C `switch`/`case` as well as NeoC pattern `switch` (statements and expressions) with OR patterns (`1 | 2`), ranges (`10..<20`, `20...30`, `..<0`), `.Variant`, tagged-union bindings, and guard arms (`i32 x if x > 0 =>`):
+Supports classic C `switch`/`case` as well as NeoC pattern `switch` (statements and expressions) with OR patterns (`1 | 2`, `"run" | "build"`), ranges (`10..<20`, `20...30`, `..<0`), `.Variant`, tagged-union bindings, `str`/`wstr` equality, and guard arms (`i32 x if x > 0 =>`):
 
 ```nc
 const str label = switch (n) {

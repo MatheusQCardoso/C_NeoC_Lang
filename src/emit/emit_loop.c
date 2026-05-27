@@ -14,15 +14,35 @@ void em_loop_stmt(Emitter *e, const AstStmt *st)
             StrBuf ex;
             sb_init(&ex);
             em_expr(e, &ex, st->expr, NULL);
-            em_flush_pre(e);
-            em_indent(e, &e->out);
-            sb_printf(&e->out, "while (%s)\n", sb_cstr(&ex));
-            sb_free(&ex);
-            if (st->then_stmt && st->then_stmt->kind == ST_BLOCK) {
-                em_block(e, st->then_stmt, true, NULL);
+            if (e->pre.len > 0u || e->post.len > 0u) {
+                const char *wc = em_tmp(e, "wc");
+                em_indent(e, &e->out);
+                sb_append(&e->out, "for (;;) {\n");
+                e->indent++;
+                em_flush_pre(e);
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "int %s = (%s) != 0;\n", wc, sb_cstr(&ex));
+                em_flush_post(e);
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "if (!%s) break;\n", wc);
+                if (st->then_stmt && st->then_stmt->kind == ST_BLOCK) {
+                    em_block(e, st->then_stmt, true, NULL);
+                } else {
+                    em_stmt(e, st->then_stmt);
+                }
+                e->indent--;
+                em_indent(e, &e->out);
+                sb_append(&e->out, "}\n");
             } else {
-                em_stmt(e, st->then_stmt);
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "while (%s)\n", sb_cstr(&ex));
+                if (st->then_stmt && st->then_stmt->kind == ST_BLOCK) {
+                    em_block(e, st->then_stmt, true, NULL);
+                } else {
+                    em_stmt(e, st->then_stmt);
+                }
             }
+            sb_free(&ex);
             break;
         }
         case ST_DO_WHILE:
@@ -102,6 +122,9 @@ void em_loop_stmt(Emitter *e, const AstStmt *st)
                                   : (st->name2 ? st->name2 : st->name);
             const AstType *vty = st->name2 ? st->var_type2 : st->var_type;
             bool is_arr = (st->expr->ty && st->expr->ty->kind == TY_ARRAY);
+            bool own_str_col = (!is_arr && e->usage->rt_str_own &&
+                                st->expr->ty && st->expr->ty->kind == TY_STR &&
+                                em_is_str_rvalue(st->expr));
             const char *col = is_arr ? NULL : em_tmp(e, "col");
             if (!is_arr) {
                 StrBuf cex;
@@ -112,6 +135,7 @@ void em_loop_stmt(Emitter *e, const AstStmt *st)
                 em_type(e, &e->out, st->expr->ty, col);
                 sb_printf(&e->out, " = %s;\n", sb_cstr(&cex));
                 sb_free(&cex);
+                em_flush_post(e);
             }
             em_indent(e, &e->out);
             sb_printf(&e->out, "for (size_t %s = 0; %s < ", idx, idx);
@@ -149,6 +173,10 @@ void em_loop_stmt(Emitter *e, const AstStmt *st)
             em_indent(e, &e->out);
             sb_append(&e->out, "}\n");
             if (st->msg) sb_printf(&e->out, "__nc_brk_%s: ;\n", st->msg);
+            if (own_str_col) {
+                em_indent(e, &e->out);
+                sb_printf(&e->out, "nc_str_drop(&%s);\n", col);
+            }
             break;
         }
         default:

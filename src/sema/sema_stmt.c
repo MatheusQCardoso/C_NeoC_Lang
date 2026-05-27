@@ -155,6 +155,41 @@ void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
     }
 }
 
+AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
+{
+    for (size_t i = 0; i < e->part_count; ++i) {
+        if (e->parts[i].expr) {
+            s_check_expr(s, e->parts[i].expr, NULL);
+        }
+    }
+    if (s->in_interp_call) {
+        if (e->is_wide) {
+            s->usage->headers |= STD_WCHAR;
+            s->usage->rt_wstr = true;
+            return s_make_type(s, TY_WSTR, e->loc);
+        }
+        s->usage->headers |= STD_STDIO;
+        s->usage->rt_str = true;
+        return s_make_type(s, TY_STR, e->loc);
+    }
+    if (e->is_wide) {
+        diag_error_hint(s->diag, e->loc,
+                        "use wfmt_buf(wbuf, L\"...\") or wprintln(L\"...\")",
+                        "standalone wide interpolated strings are disallowed");
+        s->usage->headers |= STD_WCHAR;
+        s->usage->rt_wstr = true;
+        return s_make_type(s, TY_WSTR, e->loc);
+    }
+    (void)expected;
+    s->usage->rt_str = true;
+    s->usage->rt_str_own = true;
+    s->usage->rt_str_fmt = true;
+    s->usage->rt_trap = true;
+    s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                         STD_STRING | STD_STDBOOL | STD_STDARG;
+    return s_make_type(s, TY_STR, e->loc);
+}
+
 void s_check_stmt(Sema *s, AstStmt *st)
 {
     if (!st) return;
@@ -326,6 +361,15 @@ void s_check_stmt(Sema *s, AstStmt *st)
         }
         case ST_SWITCH_PAT: {
             AstType *st_ty = s_check_expr(s, st->expr, NULL);
+            if (st_ty && st_ty->kind == TY_STR) {
+                s->usage->rt_str = true;
+                s->usage->rt_str_eq = true;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+            } else if (st_ty && st_ty->kind == TY_WSTR) {
+                s->usage->rt_wstr = true;
+                s->usage->rt_wstr_eq = true;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+            }
             for (size_t i = 0; i < st->arm_count; ++i) {
                 SwitchArm *arm = &st->arms[i];
                 s_push_scope(s);

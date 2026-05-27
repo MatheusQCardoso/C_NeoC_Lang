@@ -497,68 +497,9 @@ void em_stmt(Emitter *e, const AstStmt *st)
             em_indent(e, &e->out);
             sb_append(&e->out, "}\n");
             break;
-        case ST_SWITCH_PAT: {
-            const char *sw = em_tmp(e, "sp");
-            em_indent(e, &e->out);
-            em_type(e, &e->out, st->expr->ty, sw);
-            sb_append(&e->out, " = ");
-            em_expr(e, &e->out, st->expr, NULL);
-            sb_append(&e->out, ";\n");
-            AstDecl *tu = s_resolve_type_decl(e->sema, st->expr->ty);
-            bool is_tu = (tu && tu->kind == DK_TAGGED_UNION);
-            for (size_t i = 0; i < st->arm_count; ++i) {
-                const SwitchArm *arm = &st->arms[i];
-                em_indent(e, &e->out);
-                if (i > 0u) sb_append(&e->out, "else ");
-                if (arm->is_default) {
-                    sb_append(&e->out, "\n");
-                } else {
-                    sb_append(&e->out, "if (");
-                    for (size_t j = 0; j < arm->pat_count; ++j) {
-                        const SwitchArmPat *pt = &arm->pats[j];
-                        if (j > 0u) sb_append(&e->out, " || ");
-                        if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
-                            sb_printf(&e->out, "%s.tag == %s__Tag_%s",
-                                      sw, tu->name, pt->lo->text);
-                        } else if (pt->is_range && pt->is_open_low) {
-                            sb_printf(&e->out, "(%s < ", sw);
-                            em_expr(e, &e->out, pt->hi, st->expr->ty);
-                            sb_append_c(&e->out, ')');
-                        } else if (pt->is_range) {
-                            sb_printf(&e->out, "(%s >= ", sw);
-                            em_expr(e, &e->out, pt->lo, st->expr->ty);
-                            sb_printf(&e->out, " && %s %s ", sw,
-                                      pt->is_inclusive ? "<=" : "<");
-                            em_expr(e, &e->out, pt->hi, st->expr->ty);
-                            sb_append_c(&e->out, ')');
-                        } else {
-                            sb_printf(&e->out, "%s == ", sw);
-                            em_expr(e, &e->out, pt->lo, st->expr->ty);
-                        }
-                    }
-                    sb_append(&e->out, ")\n");
-                }
-                if (is_tu && arm->pat_count == 1u &&
-                    arm->pats[0].bind_name && arm->pats[0].lo &&
-                    arm->pats[0].lo->kind == EX_ENUM_LIT) {
-                    em_indent(e, &e->out);
-                    sb_append(&e->out, "{\n");
-                    e->indent++;
-                    em_indent(e, &e->out);
-                    em_type(e, &e->out, arm->pats[0].bind_type,
-                            arm->pats[0].bind_name);
-                    sb_printf(&e->out, " = %s.data.%s;\n", sw,
-                              arm->pats[0].lo->text);
-                    em_stmt(e, arm->body_stmt);
-                    e->indent--;
-                    em_indent(e, &e->out);
-                    sb_append(&e->out, "}\n");
-                } else {
-                    em_stmt(e, arm->body_stmt);
-                }
-            }
+        case ST_SWITCH_PAT:
+            em_switch_stmt(e, st);
             break;
-        }
         case ST_STATIC_ASSERT:
             em_indent(e, &e->out);
             sb_append(&e->out, "_Static_assert(");

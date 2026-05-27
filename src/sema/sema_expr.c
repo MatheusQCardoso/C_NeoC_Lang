@@ -29,41 +29,6 @@ static bool is_assign_op(TokenKind op)
     }
 }
 
-AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
-{
-    for (size_t i = 0; i < e->part_count; ++i) {
-        if (e->parts[i].expr) {
-            s_check_expr(s, e->parts[i].expr, NULL);
-        }
-    }
-    if (s->in_interp_call) {
-        if (e->is_wide) {
-            s->usage->headers |= STD_WCHAR;
-            s->usage->rt_wstr = true;
-            return s_make_type(s, TY_WSTR, e->loc);
-        }
-        s->usage->headers |= STD_STDIO;
-        s->usage->rt_str = true;
-        return s_make_type(s, TY_STR, e->loc);
-    }
-    if (e->is_wide) {
-        diag_error_hint(s->diag, e->loc,
-                        "use wfmt_buf(wbuf, L\"...\") or wprintln(L\"...\")",
-                        "standalone wide interpolated strings are disallowed");
-        s->usage->headers |= STD_WCHAR;
-        s->usage->rt_wstr = true;
-        return s_make_type(s, TY_WSTR, e->loc);
-    }
-    (void)expected;
-    s->usage->rt_str = true;
-    s->usage->rt_str_own = true;
-    s->usage->rt_str_fmt = true;
-    s->usage->rt_trap = true;
-    s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
-                         STD_STRING | STD_STDBOOL | STD_STDARG;
-    return s_make_type(s, TY_STR, e->loc);
-}
-
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
 {
     if (!e) return NULL;
@@ -296,6 +261,20 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 res = mt->val_ty;
                 break;
             }
+            if (e->op == TOK_PLUSEQ && lt && lt->kind == TY_STR) {
+                if (lt->is_const) {
+                    diag_error_hint(
+                        s->diag, e->loc,
+                        "declare the variable as mutable 'str' instead of "
+                        "'const str'",
+                        "cannot append with '+=' to 'const str'");
+                }
+                s->usage->rt_str = true;
+                s->usage->rt_str_own = true;
+                s->usage->rt_trap = true;
+                res = lt;
+                break;
+            }
             if ((e->op == TOK_EQEQ || e->op == TOK_BANGEQ) &&
                 lt && (lt->kind == TY_STR || lt->kind == TY_WSTR)) {
                 s->usage->headers |= STD_STRING | STD_STDBOOL;
@@ -413,7 +392,13 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             s_check_expr(s, e->b, NULL);
             s_check_expr(s, e->c, NULL);
             s->usage->rt_bounds = true;
-            if (bt && bt->base) {
+            if (bt && bt->kind == TY_STR) {
+                s->usage->rt_str = true;
+                res = s_make_type(s, TY_STR, e->loc);
+            } else if (bt && bt->kind == TY_WSTR) {
+                s->usage->rt_wstr = true;
+                res = s_make_type(s, TY_WSTR, e->loc);
+            } else if (bt && bt->base) {
                 std_req_slice(s->usage, s->arena, bt->base);
                 res = s_make_type(s, TY_SLICE, e->loc);
                 res->base = bt->base;
@@ -525,6 +510,15 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         }
         case EX_SWITCH: {
             AstType *st_ty = s_check_expr(s, e->a, NULL);
+            if (st_ty && st_ty->kind == TY_STR) {
+                s->usage->rt_str = true;
+                s->usage->rt_str_eq = true;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+            } else if (st_ty && st_ty->kind == TY_WSTR) {
+                s->usage->rt_wstr = true;
+                s->usage->rt_wstr_eq = true;
+                s->usage->headers |= STD_STRING | STD_STDBOOL;
+            }
             bool has_def = false;
             for (size_t i = 0; i < e->arm_count; ++i) {
                 SwitchArm *arm = &e->arms[i];

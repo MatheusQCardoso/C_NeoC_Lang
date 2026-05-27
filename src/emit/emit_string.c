@@ -94,7 +94,7 @@ void em_str_runtime(Emitter *e)
     sb_append_c(o, '\n');
 }
 
-static bool is_str_rvalue(const AstExpr *ex)
+bool em_is_str_rvalue(const AstExpr *ex)
 {
     if (!ex || !ex->ty || ex->ty->kind != TY_STR) return false;
     switch (ex->kind) {
@@ -112,7 +112,7 @@ static bool is_str_rvalue(const AstExpr *ex)
 
 void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
-    if (!e->usage->rt_str_own || !is_str_rvalue(ex)) {
+    if (!e->usage->rt_str_own || !em_is_str_rvalue(ex)) {
         em_expr(e, sb, ex, NULL);
         return;
     }
@@ -217,7 +217,7 @@ bool em_str_member(Emitter *e, StrBuf *sb, const AstExpr *ex)
     if (!e->usage->rt_str_own || ex->is_static_ref || ex->is_arrow) {
         return false;
     }
-    if (!ex->a || !is_str_rvalue(ex->a)) return false;
+    if (!ex->a || !em_is_str_rvalue(ex->a)) return false;
     if (strcmp(ex->text, "len") == 0 || strcmp(ex->text, "ptr") == 0) {
         em_str_temp(e, sb, ex->a);
         sb_printf(sb, ".%s", ex->text);
@@ -242,6 +242,14 @@ bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
     bool la = (ex->a && ex->a->ty && ex->a->ty->kind == TY_STR);
     bool rb = (ex->b && ex->b->ty && ex->b->ty->kind == TY_STR);
+    if (ex->op == TOK_PLUSEQ && la) {
+        sb_append(sb, "nc_str_push_str(&(");
+        em_expr(e, sb, ex->a, NULL);
+        sb_append(sb, "), ");
+        em_str_temp(e, sb, ex->b);
+        sb_append_c(sb, ')');
+        return true;
+    }
     if (ex->op == TOK_EQ && la && e->usage->rt_str_own) {
         sb_append(sb, "nc_str_assign(&(");
         em_expr(e, sb, ex->a, NULL);
@@ -267,4 +275,84 @@ bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
         return true;
     }
     return false;
+}
+
+void em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                   const AstType *expected)
+{
+    const AstType *bty = ex->a->ty;
+    const char *fp = e->cur_file_path ? e->cur_file_path : "";
+    int incl = ex->is_inclusive ? 1 : 0;
+
+    if (bty && bty->kind == TY_PTR) {
+        const AstType *el = (expected && expected->kind == TY_SLICE &&
+                             expected->base)
+                                ? expected->base : bty->base;
+        const char *sl_n = em_slice_name(e, el);
+        const char *lo = em_tmp(e, "slo");
+        const char *hi = em_tmp(e, "shi");
+        StrBuf lbuf, hbuf;
+        sb_init(&lbuf); sb_init(&hbuf);
+        em_expr(e, &lbuf, ex->b, NULL);
+        em_expr(e, &hbuf, ex->c, NULL);
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "size_t %s = (size_t)(%s);\n", lo, sb_cstr(&lbuf));
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre, "size_t %s = (size_t)(%s);\n", hi, sb_cstr(&hbuf));
+        sb_free(&lbuf); sb_free(&hbuf);
+        sb_printf(sb, "(%s){ (", sl_n);
+        em_expr(e, sb, ex->a, NULL);
+        sb_printf(sb, ") + %s, %s - %s%s }", lo, hi, lo, incl ? " + 1u" : "");
+        return;
+    }
+
+    const char *lo = em_tmp(e, "slo");
+    const char *hi = em_tmp(e, "shi");
+    StrBuf bbuf, lbuf, hbuf;
+    sb_init(&bbuf); sb_init(&lbuf); sb_init(&hbuf);
+    if (bty && bty->kind == TY_STR) em_str_temp(e, &bbuf, ex->a);
+    else em_expr(e, &bbuf, ex->a, NULL);
+    em_expr(e, &lbuf, ex->b, NULL);
+    em_expr(e, &hbuf, ex->c, NULL);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = (size_t)(%s);\n", lo, sb_cstr(&lbuf));
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = (size_t)(%s);\n", hi, sb_cstr(&hbuf));
+    sb_free(&lbuf); sb_free(&hbuf);
+
+    if (bty && bty->kind == TY_STR) {
+        sb_printf(sb,
+                  "(nc_str){ %s.ptr + %s, "
+                  "nc_slice_bounds(%s, %s, %s.len, %d, \"%s\", %u), 0 }",
+                  sb_cstr(&bbuf), lo, lo, hi, sb_cstr(&bbuf), incl, fp,
+                  ex->loc.line);
+    } else if (bty && bty->kind == TY_WSTR) {
+        sb_printf(sb,
+                  "(nc_wstr){ %s.ptr + %s, "
+                  "nc_slice_bounds(%s, %s, %s.len, %d, \"%s\", %u) }",
+                  sb_cstr(&bbuf), lo, lo, hi, sb_cstr(&bbuf), incl, fp,
+                  ex->loc.line);
+    } else if (bty && bty->kind == TY_SLICE) {
+        const AstType *el = (expected && expected->kind == TY_SLICE &&
+                             expected->base)
+                                ? expected->base : bty->base;
+        const char *sl_n = em_slice_name(e, el);
+        sb_printf(sb,
+                  "(%s){ %s.ptr + %s, "
+                  "nc_slice_bounds(%s, %s, %s.len, %d, \"%s\", %u) }",
+                  sl_n, sb_cstr(&bbuf), lo, lo, hi, sb_cstr(&bbuf), incl, fp,
+                  ex->loc.line);
+    } else {
+        const AstType *el = (expected && expected->kind == TY_SLICE &&
+                             expected->base)
+                                ? expected->base : bty->base;
+        const char *sl_n = em_slice_name(e, el);
+        sb_printf(sb,
+                  "(%s){ %s + %s, "
+                  "nc_slice_bounds(%s, %s, sizeof(%s) / sizeof((%s)[0]), "
+                  "%d, \"%s\", %u) }",
+                  sl_n, sb_cstr(&bbuf), lo, lo, hi, sb_cstr(&bbuf),
+                  sb_cstr(&bbuf), incl, fp, ex->loc.line);
+    }
+    sb_free(&bbuf);
 }

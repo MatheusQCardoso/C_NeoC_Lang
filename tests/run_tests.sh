@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.21\.0$"
+./build/neoc --version | grep -q "^neoc 0\.22\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -629,6 +629,110 @@ if grep -q "nc_str_free\|nc_str_fmt\|<stdarg.h>" tests/tmp/m_bare.c; then
     echo "FAIL: minimal program emitted unused owned-str runtime" >&2
     exit 1
 fi
+
+# Phase 3.7 (0.22.0): str switch, str/wstr slicing, bounds, +=, loop temps
+cat > tests/tmp/p37_str_ops.nc <<'EOF'
+struct Pair { str a; str b }
+const str Pair.join() => "${self.a}-${self.b}"
+
+static i32 classify(const str cmd) => switch (cmd) {
+    "build" => 1,
+    "run" | "test" => 2,
+    default => 0,
+}
+
+i32 main(void) {
+    assert(classify("build") == 1)
+    assert(classify("run") == 2)
+    assert(classify("test") == 2)
+    assert(classify("other") == 0)
+
+    i32 hit = 0
+    Pair p = { "hi", "there" }
+    switch (p.join()) {
+        "nope" => { hit = -1 }
+        "hi-there" => { hit = 42 }
+        default => { hit = -2 }
+    }
+    assert(hit == 42)
+
+    const wstr ws = L"abcdef"
+    assert(ws[1..<4] == L"bcd")
+    assert(ws[0...2] == L"abc")
+
+    const str s = "hello world"
+    assert(s[0..<5] == "hello")
+    assert(s[6...10] == "world")
+    assert(p.join()[0..<2] == "hi")
+
+    str buf = "a"
+    buf += "b"
+    buf += p.join()
+    assert(buf == "abhi-there")
+
+    i32 loops = 0
+    while (p.join() == "hi-there" && loops < 3) {
+        p.a = "x"
+        loops += 1
+    }
+    assert(loops == 1)
+
+    p.a = "hi"
+    usize bsum = 0
+    for (u8 ch in p.join()) {
+        bsum += ch as usize
+    }
+    assert(bsum > 0)
+
+    i32[4] arr = { 10, 20, 30, 40 }
+    const i32[] sub = arr[1..<3]
+    assert(sub.len == 2 && sub[0] == 20 && sub[1] == 30)
+
+    println("p37_str_ops: OK")
+    return 0
+}
+EOF
+./build/neoc build tests/tmp/p37_str_ops.nc -o tests/tmp/p37_str_ops -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p37_str_ops | grep -q "^p37_str_ops: OK$"
+
+cat > tests/tmp/trap_slice_oob.nc <<'EOF'
+i32 main(void) {
+    const str s = "abc"
+    const str bad = s[0..<5]
+    return (i32)bad.len
+}
+EOF
+if ./build/neoc tests/tmp/trap_slice_oob.nc 2> tests/tmp/tso.err; then
+    echo "FAIL: expected runtime trap for slice out of bounds" >&2
+    exit 1
+fi
+grep -q "slice bounds out of range" tests/tmp/tso.err
+
+cat > tests/tmp/trap_slice_rev.nc <<'EOF'
+i32 main(void) {
+    const str s = "abcd"
+    const str bad = s[3..<1]
+    return (i32)bad.len
+}
+EOF
+if ./build/neoc tests/tmp/trap_slice_rev.nc 2> tests/tmp/tsr.err; then
+    echo "FAIL: expected runtime trap for reversed slice bounds" >&2
+    exit 1
+fi
+grep -q "slice bounds out of range" tests/tmp/tsr.err
+
+cat > tests/tmp/bad_const_pluseq.nc <<'EOF'
+i32 main(void) {
+    const str s = "abc"
+    s += "def"
+    return 0
+}
+EOF
+if ./build/neoc build tests/tmp/bad_const_pluseq.nc -o tests/tmp/bcpe 2> tests/tmp/bcpe.err; then
+    echo "FAIL: expected compile error for const str +=" >&2
+    exit 1
+fi
+grep -q "cannot append with '+=' to 'const str'" tests/tmp/bcpe.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

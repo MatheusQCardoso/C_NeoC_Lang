@@ -181,6 +181,17 @@ void em_runtime_core(Emitter *e)
         "nc_trap(\"index out of bounds\", file, line);\n"
             "    return idx;\n"
             "#endif\n"
+            "}\n"
+            "static inline size_t nc_slice_bounds(size_t lo, size_t hi, "
+            "size_t len, int incl, const char *file, int line) {\n"
+            "#ifdef NEOC_NO_BOUNDS_CHECK\n"
+            "    (void)len; (void)file; (void)line;\n"
+            "    return incl ? (hi - lo + 1u) : (hi - lo);\n"
+            "#else\n"
+            "    if (lo > hi || (incl ? hi >= len : hi > len))\n"
+            "        nc_trap(\"slice bounds out of range\", file, line);\n"
+            "    return incl ? (hi - lo + 1u) : (hi - lo);\n"
+            "#endif\n"
             "}\n\n");
     }
 

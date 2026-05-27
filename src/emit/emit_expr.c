@@ -482,28 +482,9 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_append_c(sb, ']');
             }
             break;
-        case EX_SLICE: {
-            const AstType *el = (expected && expected->kind == TY_SLICE &&
-                                 expected->base)
-                                    ? expected->base
-                                    : ex->a->ty->base;
-            const char *sl_n = em_slice_name(e, el);
-            sb_printf(sb, "(%s){ ", sl_n);
-            if (ex->a->ty->kind == TY_SLICE) {
-                em_expr(e, sb, ex->a, NULL);
-                sb_append(sb, ".ptr + (");
-            } else {
-                em_expr(e, sb, ex->a, NULL);
-                sb_append(sb, " + (");
-            }
-            em_expr(e, sb, ex->b, NULL);
-            sb_append(sb, "), (");
-            em_expr(e, sb, ex->c, NULL);
-            sb_append(sb, " - ");
-            em_expr(e, sb, ex->b, NULL);
-            sb_append(sb, ex->is_inclusive ? " + 1) }" : ") }");
+        case EX_SLICE:
+            em_slice_expr(e, sb, ex, expected);
             break;
-        }
         case EX_MAP_LIT:
             em_map_lit(e, sb, ex);
             break;

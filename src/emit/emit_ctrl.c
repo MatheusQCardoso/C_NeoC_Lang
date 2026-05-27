@@ -2,6 +2,36 @@
 
 #include <string.h>
 
+static void emit_switch_pat_cond(Emitter *e, const AstExpr *scrut,
+                                 const char *st, const SwitchArmPat *pt,
+                                 bool is_tu, const AstDecl *tu)
+{
+    if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
+        sb_printf(&e->pre, "%s.tag == %s__Tag_%s", st, tu->name, pt->lo->text);
+    } else if (pt->is_range && pt->is_open_low) {
+        sb_printf(&e->pre, "(%s < ", st);
+        em_expr(e, &e->pre, pt->hi, scrut->ty);
+        sb_append_c(&e->pre, ')');
+    } else if (pt->is_range) {
+        sb_printf(&e->pre, "(%s >= ", st);
+        em_expr(e, &e->pre, pt->lo, scrut->ty);
+        sb_printf(&e->pre, " && %s %s ", st, pt->is_inclusive ? "<=" : "<");
+        em_expr(e, &e->pre, pt->hi, scrut->ty);
+        sb_append_c(&e->pre, ')');
+    } else if (scrut->ty && scrut->ty->kind == TY_STR) {
+        sb_printf(&e->pre, "nc_str_eq(%s, ", st);
+        em_expr(e, &e->pre, pt->lo, scrut->ty);
+        sb_append_c(&e->pre, ')');
+    } else if (scrut->ty && scrut->ty->kind == TY_WSTR) {
+        sb_printf(&e->pre, "nc_wstr_eq(%s, ", st);
+        em_expr(e, &e->pre, pt->lo, scrut->ty);
+        sb_append_c(&e->pre, ')');
+    } else {
+        sb_printf(&e->pre, "%s == ", st);
+        em_expr(e, &e->pre, pt->lo, scrut->ty);
+    }
+}
+
 static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                                  const char *st, const SwitchArm *arms,
                                  size_t arm_count, const char *res,
@@ -90,26 +120,9 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                           arm->guard ? "if (!%s && ((" : "if (!%s && (",
                           mflag);
                 for (size_t j = 0; j < arm->pat_count; ++j) {
-                    const SwitchArmPat *pt = &arm->pats[j];
                     if (j > 0u) sb_append(&e->pre, " || ");
-                    if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
-                        sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
-                                  st, tu->name, pt->lo->text);
-                    } else if (pt->is_range && pt->is_open_low) {
-                        sb_printf(&e->pre, "(%s < ", st);
-                        em_expr(e, &e->pre, pt->hi, scrut->ty);
-                        sb_append_c(&e->pre, ')');
-                    } else if (pt->is_range) {
-                        sb_printf(&e->pre, "(%s >= ", st);
-                        em_expr(e, &e->pre, pt->lo, scrut->ty);
-                        sb_printf(&e->pre, " && %s %s ", st,
-                                  pt->is_inclusive ? "<=" : "<");
-                        em_expr(e, &e->pre, pt->hi, scrut->ty);
-                        sb_append_c(&e->pre, ')');
-                    } else {
-                        sb_printf(&e->pre, "%s == ", st);
-                        em_expr(e, &e->pre, pt->lo, scrut->ty);
-                    }
+                    emit_switch_pat_cond(e, scrut, st, &arm->pats[j],
+                                         is_tu, tu);
                 }
                 if (arm->guard) {
                     sb_append(&e->pre, ") && (");
@@ -125,26 +138,9 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
             } else {
                 sb_append(&e->pre, "if (");
                 for (size_t j = 0; j < arm->pat_count; ++j) {
-                    const SwitchArmPat *pt = &arm->pats[j];
                     if (j > 0u) sb_append(&e->pre, " || ");
-                    if (is_tu && pt->lo && pt->lo->kind == EX_ENUM_LIT) {
-                        sb_printf(&e->pre, "%s.tag == %s__Tag_%s",
-                                  st, tu->name, pt->lo->text);
-                    } else if (pt->is_range && pt->is_open_low) {
-                        sb_printf(&e->pre, "(%s < ", st);
-                        em_expr(e, &e->pre, pt->hi, scrut->ty);
-                        sb_append_c(&e->pre, ')');
-                    } else if (pt->is_range) {
-                        sb_printf(&e->pre, "(%s >= ", st);
-                        em_expr(e, &e->pre, pt->lo, scrut->ty);
-                        sb_printf(&e->pre, " && %s %s ", st,
-                                  pt->is_inclusive ? "<=" : "<");
-                        em_expr(e, &e->pre, pt->hi, scrut->ty);
-                        sb_append_c(&e->pre, ')');
-                    } else {
-                        sb_printf(&e->pre, "%s == ", st);
-                        em_expr(e, &e->pre, pt->lo, scrut->ty);
-                    }
+                    emit_switch_pat_cond(e, scrut, st, &arm->pats[j],
+                                         is_tu, tu);
                 }
                 sb_append(&e->pre, ") {\n");
             }
@@ -216,6 +212,10 @@ void em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
     em_type(e, &e->pre, ex->a->ty, st);
     sb_printf(&e->pre, " = %s;\n", sb_cstr(&sbuf));
     sb_free(&sbuf);
+    if (e->usage->rt_str_own && em_is_str_rvalue(ex->a)) {
+        em_indent(e, &e->post);
+        sb_printf(&e->post, "nc_str_drop(&%s);\n", st);
+    }
 
     em_indent(e, &e->pre);
     em_type(e, &e->pre, rty, res);
@@ -226,6 +226,39 @@ void em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
     emit_switch_arms_pre(e, ex->a, st, ex->arms, ex->arm_count,
                          res, rty, true, ex->loc);
     sb_append(sb, res);
+}
+
+void em_switch_stmt(Emitter *e, const AstStmt *st)
+{
+    const char *sw = em_tmp(e, "sp");
+    StrBuf sbuf;
+    sb_init(&sbuf);
+    em_expr(e, &sbuf, st->expr, NULL);
+    em_flush_pre(e);
+    em_indent(e, &e->out);
+    em_type(e, &e->out, st->expr->ty, sw);
+    sb_printf(&e->out, " = %s;\n", sb_cstr(&sbuf));
+    sb_free(&sbuf);
+    em_flush_post(e);
+
+    StrBuf saved_pre = e->pre;
+    StrBuf saved_post = e->post;
+    sb_init(&e->pre);
+    sb_init(&e->post);
+    emit_switch_arms_pre(e, st->expr, sw, st->arms, st->arm_count,
+                         NULL, NULL, false, st->loc);
+    if (e->pre.len > 0u) {
+        sb_append_n(&e->out, sb_cstr(&e->pre), e->pre.len);
+    }
+    sb_free(&e->post);
+    sb_free(&e->pre);
+    e->pre = saved_pre;
+    e->post = saved_post;
+
+    if (e->usage->rt_str_own && em_is_str_rvalue(st->expr)) {
+        em_indent(e, &e->out);
+        sb_printf(&e->out, "nc_str_drop(&%s);\n", sw);
+    }
 }
 
 void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)

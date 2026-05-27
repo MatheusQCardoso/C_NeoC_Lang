@@ -80,6 +80,7 @@ void em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop,
 void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st);
 void em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
                     const AstType *expected);
+void em_switch_stmt(Emitter *e, const AstStmt *st);
 void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_c_str_lit(StrBuf *sb, const char *s, size_t len, bool is_wide);
@@ -95,12 +96,15 @@ void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 const char *em_interp_fmt_spec(const AstType *ty, bool is_wide);
 void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se);
 void em_str_runtime(Emitter *e);
+bool em_is_str_rvalue(const AstExpr *ex);
 void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool em_str_call(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool em_str_member(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_str_index(Emitter *e, StrBuf *sb, const AstExpr *ex);
+void em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
+                   const AstType *expected);
 void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty);
 void em_emit_test_runner(Emitter *e);

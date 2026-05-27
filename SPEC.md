@@ -146,8 +146,9 @@
   - Passing or assigning `T[N]` where `T[]` / `const T[]` is expected lowers to `(nc_slice_T){ .ptr = arr, .len = N }`.
   - Passing `T[N]` where a raw C pointer `T *` is expected decays to `T *` as in C.
 - **Subslicing & pointer lifting:**
-  - `a[lo..<hi]` → bounds-checked `(nc_slice_T){ .ptr = a.ptr + lo, .len = hi - lo }`.
-  - `a[lo...hi]` → bounds-checked `(nc_slice_T){ .ptr = a.ptr + lo, .len = (hi - lo) + 1 }`.
+  - `a[lo..<hi]` → bounds-checked `(nc_slice_T){ .ptr = a.ptr + lo, .len = nc_slice_bounds(lo, hi, a.len, 0, __FILE__, __LINE__) }`.
+  - `a[lo...hi]` → bounds-checked `(nc_slice_T){ .ptr = a.ptr + lo, .len = nc_slice_bounds(lo, hi, a.len, 1, __FILE__, __LINE__) }`.
+  - `str[lo..<hi]` / `wstr[lo..<hi]` (and `...`) → zero-copy bounds-checked borrowed `str` (`cap = 0`) / `wstr`.
   - `ptr[lo..<hi]` → `(nc_slice_T){ .ptr = ptr + lo, .len = hi - lo }`.
 - **Slice indexing:** `s[i]` lowers to `s.ptr[nc_bounds_check(i, s.len, __FILE__, __LINE__)]`. Passing `-fno-bounds-check` replaces `nc_bounds_check(i, len, f, l)` with `(i)`.
 - **Native in-place sorting:** Fixed arrays (`T[N]`) and slices (`T[]`) have built-in `sort()` (ascending) and `sort_by(fn<T, T>bool cmp)` methods emitted lazily on-demand — zero include needed. Growable operations (`push_back`, `push_front`, `pop_back`, `pop_front`) live in `include <neo::list>`.
@@ -164,7 +165,7 @@ typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;
   - `cap > 0`: heap-owned, always NUL-terminated UTF-8 buffer (produced by standalone `"${expr}"` interpolation or mutating methods `push_str` / `push_char`).
   - Local `str` values auto-free at scope exit via implicit `defer` when `cap > 0` (using non-mutating `nc_str_drop` for `const str`). Direct `return s` moves ownership without cloning; `str b = a` deep-clones **only** when `a.cap > 0`; rvalue temporaries (like `println("${p.full_name()}")`, `if (p.full_name() == "John Doe")`, or `p.full_name().len`) auto-free at the end of the enclosing statement. `str *` pointers are **never** auto-freed.
   - Storing an *owned* interpolated `str` inside a plain C struct field requires calling `.free()` manually (just like `map<K, V>`).
-  - Methods: `.len`, `.ptr`, `.cstr()` (NUL-terminated `const char *`), `.push_str(str)`, `.push_char(u8)`, `.clear()`, `.free()` (idempotent), `.to_wstr(wchar[])`. Mutating methods (`push_str`, `push_char`, `clear`) are rejected on `const str`.
+  - Methods: `.len`, `.ptr`, `.cstr()` (NUL-terminated `const char *`), `.push_str(str)` (also `s += expr`), `.push_char(u8)`, `.clear()`, `.free()` (idempotent), `.to_wstr(wchar[])`. Mutating methods (`push_str`, `push_char`, `clear`, `+=`) are rejected on `const str`.
 - String literals `"hello"` and `L"wide"` are always null-terminated.
   - In `str` / `wstr` context: `(nc_str){ (const uint8_t *)"hello", 5, 0 }` / `(nc_wstr){ L"wide", 4 }`.
   - In raw C pointer context (`const char *` / `const wchar_t *`): passed straight through as `"hello"` / `L"wide"`.
@@ -313,6 +314,7 @@ static inline Value Value__Int(int64_t v) { return (Value){ .tag = Value__Tag_In
   - OR patterns: `1 | 2` → `(__s == 1 || __s == 2)`.
   - Guards: `i32 x if x < 100` → bind `int32_t x = __s;` and test `x < 100`.
   - Tagged union arms: `.Int(i64 x)` → test `__s.tag == Value__Tag_Int`, bind `int64_t x = __s.data.Int;`.
+  - `str` / `wstr` arms: `"foo" | "bar" => ...` lower to `nc_str_eq` / `nc_wstr_eq` value equality (rvalue `str` scrutinees are freed automatically).
 - **Duplicate arm checking:**
   - Duplicate unguarded patterns (including duplicate enum/tagged-union variants regardless of payload binding name or `_`, duplicate literals/ranges, and duplicates within an OR pattern `|`) and duplicate `default` arms in a pattern `switch` are compile-time errors.
   - Guarded arms (`if cond`) may share a pattern with subsequent guarded or unguarded fallback arms.

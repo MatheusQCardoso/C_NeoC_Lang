@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.22.0
+- Added `switch` support on `str` / `wstr` (both statements and expressions, OR patterns, guards, and owned rvalue scrutinee cleanup) and unified statement/expression pattern `switch` lowering in `src/emit/emit_ctrl.c` (eliminating ~60 lines of duplicated logic from `src/emit/emit_stmt.c`).
+- Added zero-copy `str` / `wstr` slicing (`s[lo..<hi]`, `s[lo...hi]`) and real runtime slice bounds validation (`nc_slice_bounds` checking `lo <= hi` and upper bound, disabled under `-fno-bounds-check`).
+- Added `str += expr` append sugar (rejecting `const str +=`), fixed `while (cond)` to re-evaluate and free per-iteration `str` temporaries, and auto-freed temporary `str` collections after `for (u8 b in expr)`.
+- Updated `SPEC.md`, `docs/language-guide.md`, `README.md`, and added positive/negative tests in `tests/run_tests.sh`.
+
 ## 0.21.0
 - Removed the separate `String` type and unified all UTF-8 strings onto a single `str` type (`nc_str` = `{ ptr, len, cap }` where `cap == 0` is borrowed/literal with zero allocation and `cap > 0` is heap-owned and auto-freed via implicit `defer`):
   - Standalone `"${expr}"` interpolation now directly returns `str` (so `const str Person.full_name() => "${self.first} ${self.last}"` works verbatim), while literals, `println`, and `fmt_buf` stay completely zero-allocation.
