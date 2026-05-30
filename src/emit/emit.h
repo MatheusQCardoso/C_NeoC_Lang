@@ -105,6 +105,7 @@ bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_str_index(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
                    const AstType *expected);
+bool em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty);
 void em_emit_test_runner(Emitter *e);

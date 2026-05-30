@@ -66,9 +66,36 @@ SwitchArm *p_parse_switch_arms(Parser *p, bool is_expr, size_t *out_count)
                     ve->text_len = vn->len;
                     pat.lo = ve;
                     p_advance(p); /* '(' */
-                    pat.bind_type = p_parse_type(p);
-                    pat.bind_name = p_expect(p, TOK_IDENT,
-                                             "binding variable name")->text;
+                    size_t bcap = 0u;
+                    while (!p_check(p, TOK_RPAREN) && !p_check(p, TOK_EOF)) {
+                        AstType *bt = p_parse_type(p);
+                        const char *bn = p_expect(
+                            p, TOK_IDENT, "binding variable name")->text;
+                        if (pat.bind_count == bcap) {
+                            size_t nc = bcap ? bcap * 2u : 4u;
+                            AstType **nt = (AstType **)arena_alloc(
+                                p->arena, nc * sizeof(AstType *));
+                            const char **nn = (const char **)arena_alloc(
+                                p->arena, nc * sizeof(const char *));
+                            if (pat.bind_count > 0u) {
+                                memcpy(nt, pat.bind_types,
+                                       pat.bind_count * sizeof(AstType *));
+                                memcpy(nn, pat.bind_names,
+                                       pat.bind_count * sizeof(const char *));
+                            }
+                            pat.bind_types = nt;
+                            pat.bind_names = nn;
+                            bcap = nc;
+                        }
+                        pat.bind_types[pat.bind_count] = bt;
+                        pat.bind_names[pat.bind_count] = bn;
+                        pat.bind_count++;
+                        if (!p_match(p, TOK_COMMA)) break;
+                    }
+                    if (pat.bind_count > 0u) {
+                        pat.bind_type = pat.bind_types[0];
+                        pat.bind_name = pat.bind_names[0];
+                    }
                     p_expect(p, TOK_RPAREN, "')'");
                 } else {
                     AstExpr *lo = p_parse_expr(p, 12);

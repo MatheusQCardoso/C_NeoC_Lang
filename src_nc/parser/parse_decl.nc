@@ -195,8 +195,7 @@ static AstDecl *nc_parse_tagged_union(Parser *p, SourceLoc loc) {
         it.loc = nc_p_cur(p)->loc
         it.name = nc_p_expect(p, .TOK_IDENT, "variant name")->text
         if (nc_p_match(p, .TOK_LPAREN)) {
-            it.payload_ty = nc_p_parse_type(p)
-            nc_p_expect(p, .TOK_RPAREN, "')'")
+            nc_p_parse_tu_payload(p, &it)
         }
         if (ic == icap) {
             usize nc = icap ? icap * 2 : 8

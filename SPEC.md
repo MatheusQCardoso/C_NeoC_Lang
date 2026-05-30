@@ -286,8 +286,8 @@ enum { Color__Red = 0, Color__Green = 4, Color__Blue = 5 };
 ### 4.9 Tagged Unions
 
 ```c
-// NeoC:
-tagged union Value { None, Int(i64), Float(f64), Text(str) }
+// NeoC (0, 1, or multiple payload fields with optional names):
+tagged union Value { None, Int(i64), Float(f64), Text(str), Point(i32 x, i32 y) }
 // C11:
 typedef enum { Value__Tag_None, Value__Tag_Int, Value__Tag_Float, Value__Tag_Text } Value__Tag;
 typedef struct {

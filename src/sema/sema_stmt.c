@@ -190,6 +190,129 @@ AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
     return s_make_type(s, TY_STR, e->loc);
 }
 
+TypeKind s_int_lit_kind(const char *s, size_t len)
+{
+    if (!s || len < 2u) return TY_I32;
+    if (len >= 5u && memcmp(s + len - 5u, "usize", 5u) == 0) return TY_USIZE;
+    if (len >= 5u && memcmp(s + len - 5u, "isize", 5u) == 0) return TY_ISIZE;
+    if (len >= 3u) {
+        const char *p = s + len - 3u;
+        if (memcmp(p, "i16", 3u) == 0) return TY_I16;
+        if (memcmp(p, "i32", 3u) == 0) return TY_I32;
+        if (memcmp(p, "i64", 3u) == 0) return TY_I64;
+        if (memcmp(p, "u16", 3u) == 0) return TY_U16;
+        if (memcmp(p, "u32", 3u) == 0) return TY_U32;
+        if (memcmp(p, "u64", 3u) == 0) return TY_U64;
+    }
+    const char *p = s + len - 2u;
+    if (memcmp(p, "i8", 2u) == 0) return TY_I8;
+    if (memcmp(p, "u8", 2u) == 0) return TY_U8;
+    return TY_I32;
+}
+
+uint32_t s_sat_bit(TypeKind k)
+{
+    switch (k) {
+        case TY_I8:    return 1u << 0;
+        case TY_I16:   return 1u << 1;
+        case TY_I32:   return 1u << 2;
+        case TY_I64:   return 1u << 3;
+        case TY_ISIZE: return 1u << 4;
+        case TY_U8:    return 1u << 5;
+        case TY_U16:   return 1u << 6;
+        case TY_U32:   return 1u << 7;
+        case TY_U64:   return 1u << 8;
+        case TY_USIZE: return 1u << 9;
+        default:       return 1u << 2;
+    }
+}
+
+void s_check_const_mut(Sema *s, const AstExpr *lhs, SourceLoc loc)
+{
+    if (!lhs) return;
+    if (lhs->kind == EX_IDENT && lhs->text) {
+        if (lhs->text[0] == '_' && lhs->text[1] == '\0') return;
+        if (strcmp(lhs->text, "self") == 0 && s->cur_fn &&
+            s->cur_fn->owner_type && !s->cur_fn->owner_ty) {
+            return;
+        }
+        Symbol *sym = s_lookup(s, lhs->text);
+        if (sym && sym->kind == SYM_VAR &&
+            (sym->is_const || (sym->ty && sym->ty->is_const))) {
+            diag_error_hint(
+                s->diag, loc,
+                "remove 'const' from the declaration to allow mutation",
+                "cannot mutate 'const' value '%s'", lhs->text);
+        }
+    } else if (lhs->kind == EX_UNARY && lhs->op == TOK_STAR) {
+        if (lhs->a && lhs->a->ty && lhs->a->ty->kind == TY_PTR &&
+            lhs->a->ty->base && lhs->a->ty->base->is_const) {
+            diag_error_hint(
+                s->diag, loc,
+                "use a pointer to a mutable type instead",
+                "cannot mutate through pointer to 'const'");
+        }
+    } else if (lhs->kind == EX_INDEX && lhs->a && lhs->a->ty) {
+        AstType *bt = lhs->a->ty;
+        if ((bt->kind == TY_SLICE || bt->kind == TY_ARRAY ||
+             bt->kind == TY_PTR) && bt->base && bt->base->is_const) {
+            diag_error_hint(
+                s->diag, loc,
+                "use a mutable element type instead",
+                "cannot mutate 'const' element");
+        } else if (bt->kind == TY_STR) {
+            diag_error_hint(
+                s->diag, loc,
+                "use push_str/push_char or a u8[] buffer to mutate bytes",
+                "cannot mutate bytes of 'str' via index");
+        } else if (bt->kind == TY_MAP) {
+            s_check_const_mut(s, lhs->a, loc);
+        }
+    } else if (lhs->kind == EX_MEMBER && lhs->a) {
+        if (lhs->is_arrow) {
+            if (lhs->a->ty && lhs->a->ty->kind == TY_PTR &&
+                lhs->a->ty->base && lhs->a->ty->base->is_const) {
+                diag_error_hint(
+                    s->diag, loc,
+                    "use a pointer to a mutable struct instead",
+                    "cannot mutate field through pointer to 'const'");
+            }
+        } else {
+            s_check_const_mut(s, lhs->a, loc);
+        }
+    }
+}
+
+void s_bind_switch_pat(Sema *s, const AstType *st_ty,
+                       const SwitchArmPat *pat)
+{
+    AstDecl *tu = s_resolve_type_decl(s, st_ty);
+    if (tu && tu->kind == DK_TAGGED_UNION && pat->lo &&
+        pat->lo->kind == EX_ENUM_LIT && pat->bind_count > 0u) {
+        for (size_t k = 0; k < tu->item_count; ++k) {
+            if (strcmp(tu->items[k].name, pat->lo->text) == 0) {
+                if (pat->bind_count != tu->items[k].payload_count) {
+                    diag_error(s->diag, pat->lo->loc,
+                               "variant '.%s' expects %zu binding(s), "
+                               "got %zu",
+                               pat->lo->text, tu->items[k].payload_count,
+                               pat->bind_count);
+                }
+                break;
+            }
+        }
+    }
+    if (pat->bind_count > 0u) {
+        for (size_t k = 0; k < pat->bind_count; ++k) {
+            s_add_sym(s, s->scope, SYM_VAR,
+                      pat->bind_names[k], pat->bind_types[k], NULL);
+        }
+    } else if (pat->bind_name) {
+        s_add_sym(s, s->scope, SYM_VAR,
+                  pat->bind_name, pat->bind_type, NULL);
+    }
+}
+
 void s_check_stmt(Sema *s, AstStmt *st)
 {
     if (!st) return;
@@ -380,11 +503,7 @@ void s_check_stmt(Sema *s, AstStmt *st)
                     if (arm->pats[j].hi) {
                         s_check_expr(s, arm->pats[j].hi, st_ty);
                     }
-                    if (arm->pats[j].bind_name) {
-                        s_add_sym(s, s->scope, SYM_VAR,
-                                  arm->pats[j].bind_name,
-                                  arm->pats[j].bind_type, NULL);
-                    }
+                    s_bind_switch_pat(s, st_ty, &arm->pats[j]);
                 }
                 if (arm->guard) s_check_expr(s, arm->guard, NULL);
                 if (arm->body_stmt) s_check_stmt(s, arm->body_stmt);

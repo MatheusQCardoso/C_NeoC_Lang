@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.23.0
+- Added full-width wrapping (`+%`, `-%`, `*%`) and UB-free saturating (`+|`, `-|`, `*|`) arithmetic across all NeoC integer types (`i8`..`i64`, `isize`, `u8`..`u64`, `usize`), emitting helpers lazily per width actually used (`rt_sat_mask` in `src/emit/emit_rt.c`), and fixed `EX_INT` suffix typing (`s_int_lit_kind` in `src/sema/sema_stmt.c`) so typed integer literals carry their true width.
+- Added front-end `const` mutation diagnostics (`s_check_const_mut` in `src/sema/sema_stmt.c`) catching `=`, `+=`, `++`, `--` on `const` variables, `*const_ptr`, `const_ptr->field`, `const` elements, and `str[i]` with caret errors + hints instead of leaking raw C errors.
+- Added multi-field tagged union payloads (`Move(i32 x, i32 y)`, `Rgb(u8, u8, u8)`) and destructuring (`.Move(i32 dx, i32 _)`, guarded and unguarded arms, binding-count validation) across `src/` and `src_nc/`.
+- Updated `SPEC.md`, `docs/language-guide.md`, `README.md`, and added Phase 3.8 tests in `tests/run_tests.sh`.
+
 ## 0.22.0
 - Added `switch` support on `str` / `wstr` (both statements and expressions, OR patterns, guards, and owned rvalue scrutinee cleanup) and unified statement/expression pattern `switch` lowering in `src/emit/emit_ctrl.c` (eliminating ~60 lines of duplicated logic from `src/emit/emit_stmt.c`).
 - Added zero-copy `str` / `wstr` slicing (`s[lo..<hi]`, `s[lo...hi]`) and real runtime slice bounds validation (`nc_slice_bounds` checking `lo <= hi` and upper bound, disabled under `-fno-bounds-check`).

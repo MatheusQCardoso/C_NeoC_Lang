@@ -66,9 +66,37 @@ SwitchArm *nc_p_parse_switch_arms(Parser *p, bool is_expr, usize *out_count) {
                     ve->text_len = vn->len
                     pat.lo = ve
                     nc_p_advance(p)
-                    pat.bind_type = nc_p_parse_type(p)
-                    pat.bind_name = nc_p_expect(
-                        p, .TOK_IDENT, "binding variable name")->text
+                    usize bcap = 0
+                    while (!nc_p_check(p, .TOK_RPAREN) &&
+                           !nc_p_check(p, .TOK_EOF)) {
+                        AstType *bt = nc_p_parse_type(p)
+                        const char *bn = nc_p_expect(
+                            p, .TOK_IDENT, "binding variable name")->text
+                        if (pat.bind_count == bcap) {
+                            usize nc = bcap ? bcap * 2 : 4
+                            AstType **nt = (AstType **)nc_arena_alloc(
+                                p->arena, nc * sizeof(AstType *))
+                            const char **nn = (const char **)nc_arena_alloc(
+                                p->arena, nc * sizeof(const char *))
+                            if (pat.bind_count > 0) {
+                                memcpy(nt, pat.bind_types,
+                                       pat.bind_count * sizeof(AstType *))
+                                memcpy(nn, pat.bind_names,
+                                       pat.bind_count * sizeof(const char *))
+                            }
+                            pat.bind_types = nt
+                            pat.bind_names = nn
+                            bcap = nc
+                        }
+                        pat.bind_types[pat.bind_count] = bt
+                        pat.bind_names[pat.bind_count] = bn
+                        pat.bind_count += 1
+                        if (!nc_p_match(p, .TOK_COMMA)) break
+                    }
+                    if (pat.bind_count > 0) {
+                        pat.bind_type = pat.bind_types[0]
+                        pat.bind_name = pat.bind_names[0]
+                    }
                     nc_p_expect(p, .TOK_RPAREN, "')'")
                 } else {
                     AstExpr *lo = nc_p_parse_expr(p, 12)

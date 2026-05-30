@@ -49,9 +49,15 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
             sb_free(&cb);
             e->tagged_ctor = e->a->tagged_ctor;
             for (size_t k = 0; k < td->item_count; ++k) {
-                if (strcmp(td->items[k].name, e->a->text) == 0 &&
-                    e->arg_count >= 1u) {
-                    s_check_expr(s, e->args[0], td->items[k].payload_ty);
+                const EnumItem *it = &td->items[k];
+                if (strcmp(it->name, e->a->text) == 0) {
+                    for (size_t ai = 0; ai < e->arg_count; ++ai) {
+                        AstType *pt = (ai < it->payload_count)
+                                          ? it->payload_tys[ai]
+                                          : (ai == 0u ? it->payload_ty : NULL);
+                        s_check_expr(s, e->args[ai], pt);
+                    }
+                    break;
                 }
             }
             return expected;
@@ -71,10 +77,16 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
             Symbol *ts = s_lookup_type(s, e->a->a->text);
             if (ts && ts->decl && ts->decl->kind == DK_TAGGED_UNION) {
                 for (size_t k = 0; k < ts->decl->item_count; ++k) {
-                    if (strcmp(ts->decl->items[k].name, e->a->text) == 0 &&
-                        e->arg_count >= 1u) {
-                        s_check_expr(s, e->args[0],
-                                     ts->decl->items[k].payload_ty);
+                    const EnumItem *it = &ts->decl->items[k];
+                    if (strcmp(it->name, e->a->text) == 0) {
+                        for (size_t ai = 0; ai < e->arg_count; ++ai) {
+                            AstType *pt = (ai < it->payload_count)
+                                              ? it->payload_tys[ai]
+                                              : (ai == 0u ? it->payload_ty
+                                                          : NULL);
+                            s_check_expr(s, e->args[ai], pt);
+                        }
+                        break;
                     }
                 }
             }

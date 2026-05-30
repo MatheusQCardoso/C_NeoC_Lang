@@ -131,6 +131,37 @@ AstType *nc_p_parse_fn_type(Parser *p, SourceLoc loc) {
     return fnty
 }
 
+void nc_p_parse_tu_payload(Parser *p, EnumItem *it) {
+    usize pcap = 0
+    while (!nc_p_check(p, .TOK_RPAREN) && !nc_p_check(p, .TOK_EOF)) {
+        AstType *pty = nc_p_parse_type(p)
+        const char *pnm = nil
+        if (nc_p_check(p, .TOK_IDENT)) pnm = nc_p_advance(p)->text
+        if (it->payload_count == pcap) {
+            usize nc = pcap ? pcap * 2 : 4
+            AstType **nt = (AstType **)nc_arena_alloc(
+                p->arena, nc * sizeof(AstType *))
+            const char **nn = (const char **)nc_arena_alloc(
+                p->arena, nc * sizeof(const char *))
+            if (it->payload_count > 0) {
+                memcpy(nt, it->payload_tys,
+                       it->payload_count * sizeof(AstType *))
+                memcpy(nn, it->payload_names,
+                       it->payload_count * sizeof(const char *))
+            }
+            it->payload_tys = nt
+            it->payload_names = nn
+            pcap = nc
+        }
+        it->payload_tys[it->payload_count] = pty
+        it->payload_names[it->payload_count] = pnm
+        it->payload_count += 1
+        if (!nc_p_match(p, .TOK_COMMA)) break
+    }
+    if (it->payload_count > 0) it->payload_ty = it->payload_tys[0]
+    nc_p_expect(p, .TOK_RPAREN, "')'")
+}
+
 bool nc_p_try_parse_type_args(Parser *p, AstType ***out_args,
                               usize *out_count, bool require_lparen) {
     if (!nc_p_check(p, .TOK_LT) || !nc_p_is_type_start(p, 1)) {

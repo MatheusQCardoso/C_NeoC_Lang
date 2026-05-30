@@ -84,6 +84,11 @@ bool s_stmt_always_exits(const AstStmt *st);
 void s_check_stmt(Sema *s, AstStmt *st);
 void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
                          const AstType *st_ty, SourceLoc sw_loc);
+void s_bind_switch_pat(Sema *s, const AstType *st_ty,
+                       const SwitchArmPat *pat);
+void s_check_const_mut(Sema *s, const AstExpr *lhs, SourceLoc loc);
+uint32_t s_sat_bit(TypeKind k);
+TypeKind s_int_lit_kind(const char *s, size_t len);
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
 AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected);

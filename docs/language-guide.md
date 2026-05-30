@@ -200,21 +200,21 @@ void paint(Color c) {
 
 tagged union Event {
     Quit,
-    Move(i32),
+    Move(i32 x, i32 y),
     Ping(i32),
 }
 
-Event ev = Event.Move(10)
+Event ev = Event.Move(10, 20)
 const i32 code = switch (ev) {
     .Quit => -1,
-    .Move(i32 dx) => dx,
+    .Move(i32 dx, i32 dy) => dx + dy,
     .Ping(i32 _) => 0,
 }
 
 const i32 clamped = switch (ev) {
     .Quit => -1,
-    .Move(i32 dx) if dx > 0 => dx,
-    .Move(i32 _) => 0,
+    .Move(i32 dx, i32 _) if dx > 0 => dx,
+    .Move(i32 _, i32 _) => 0,
     .Ping(i32 _) => 0,
 }
 ```

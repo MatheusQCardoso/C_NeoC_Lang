@@ -273,8 +273,12 @@ static void register_globals(Sema *s)
             } else if (d->kind == DK_TAGGED_UNION) {
                 s_add_sym(s, s->global, SYM_TYPE, d->name, NULL, d);
                 for (size_t k = 0; k < d->item_count; ++k) {
-                    if (d->items[k].payload_ty) {
-                        std_mark_type(s->usage, d->items[k].payload_ty);
+                    const EnumItem *it = &d->items[k];
+                    for (size_t p = 0; p < it->payload_count; ++p) {
+                        std_mark_type(s->usage, it->payload_tys[p]);
+                    }
+                    if (it->payload_count == 0u && it->payload_ty) {
+                        std_mark_type(s->usage, it->payload_ty);
                     }
                 }
             } else if (d->kind == DK_ENUM) {

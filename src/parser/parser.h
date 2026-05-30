@@ -64,6 +64,7 @@ AstDecl *p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc);
 AstType *p_parse_type(Parser *p);
 AstType *p_parse_type_suffixes(Parser *p, AstType *base, const char **out_name);
 AstType *p_parse_fn_type(Parser *p, SourceLoc loc);
+void p_parse_tu_payload(Parser *p, EnumItem *it);
 bool p_try_parse_type_args(Parser *p, AstType ***out_args, size_t *out_count,
                            bool require_lparen);
 

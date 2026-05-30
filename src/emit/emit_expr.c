@@ -301,27 +301,8 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_append(sb, ", ");
                 em_expr(e, sb, ex->b, ex->a->ty);
                 sb_append_c(sb, ')');
-            } else if (ex->op == TOK_PLUS_PCT || ex->op == TOK_MINUS_PCT ||
-                       ex->op == TOK_STAR_PCT) {
-                const char *op = (ex->op == TOK_PLUS_PCT) ? "+" :
-                                 (ex->op == TOK_MINUS_PCT ? "-" : "*");
-                sb_append(sb, "(int32_t)((uint32_t)(");
-                em_expr(e, sb, ex->a, NULL);
-                sb_printf(sb, ") %s (uint32_t)(", op);
-                em_expr(e, sb, ex->b, NULL);
-                sb_append(sb, "))");
-            } else if (ex->op == TOK_PLUS_PIPE || ex->op == TOK_MINUS_PIPE ||
-                       ex->op == TOK_STAR_PIPE) {
-                const char *fn = (ex->op == TOK_PLUS_PIPE)
-                                     ? "nc_sat_add_i32"
-                                     : (ex->op == TOK_MINUS_PIPE
-                                            ? "nc_sat_sub_i32"
-                                            : "nc_sat_mul_i32");
-                sb_printf(sb, "%s(", fn);
-                em_expr(e, sb, ex->a, NULL);
-                sb_append(sb, ", ");
-                em_expr(e, sb, ex->b, NULL);
-                sb_append_c(sb, ')');
+            } else if (em_wrap_sat_binop(e, sb, ex)) {
+                /* emitted by emit_rt.c */
             } else {
                 sb_append_c(sb, '(');
                 em_expr(e, sb, ex->a, NULL);

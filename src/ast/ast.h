@@ -134,6 +134,9 @@ typedef struct SwitchArmPat {
     AstExpr *hi;
     const char *bind_name;
     AstType *bind_type;
+    const char **bind_names;
+    AstType **bind_types;
+    size_t bind_count;
     AstType *pat_type;    /* comptime switch (T) arm type */
     AstExpr *guard;
 } SwitchArmPat;
@@ -295,7 +298,10 @@ typedef struct EnumItem {
     SourceLoc loc;
     const char *name;
     AstExpr *val;
-    AstType *payload_ty;  /* DK_TAGGED_UNION variant payload */
+    AstType *payload_ty;  /* DK_TAGGED_UNION single-field payload */
+    AstType **payload_tys;
+    const char **payload_names;
+    size_t payload_count;
 } EnumItem;
 
 typedef struct Param {

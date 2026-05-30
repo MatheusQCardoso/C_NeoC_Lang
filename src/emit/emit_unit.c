@@ -134,17 +134,44 @@ static void emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d)
     if (any_pl) {
         sb_append(o, "    union {\n");
         for (size_t k = 0; k < d->item_count; ++k) {
-            if (!d->items[k].payload_ty) continue;
-            sb_append(o, "        ");
-            em_type(e, o, d->items[k].payload_ty, d->items[k].name);
-            sb_append(o, ";\n");
+            const EnumItem *it = &d->items[k];
+            if (it->payload_count > 1u) {
+                sb_append(o, "        struct { ");
+                for (size_t p = 0; p < it->payload_count; ++p) {
+                    char fn[16];
+                    snprintf(fn, sizeof(fn), "_%zu", p);
+                    em_type(e, o, it->payload_tys[p], fn);
+                    sb_append(o, "; ");
+                }
+                sb_printf(o, "} %s;\n", it->name);
+            } else if (it->payload_ty) {
+                sb_append(o, "        ");
+                em_type(e, o, it->payload_ty, it->name);
+                sb_append(o, ";\n");
+            }
         }
         sb_append(o, "    } data;\n");
     }
     sb_printf(o, "} %s;\n", d->name);
     for (size_t k = 0; k < d->item_count; ++k) {
         const EnumItem *it = &d->items[k];
-        if (it->payload_ty) {
+        if (it->payload_count > 1u) {
+            sb_printf(o, "static inline %s %s__%s(", d->name, d->name,
+                      it->name);
+            for (size_t p = 0; p < it->payload_count; ++p) {
+                if (p > 0u) sb_append(o, ", ");
+                char pn[16];
+                snprintf(pn, sizeof(pn), "_%zu", p);
+                em_type(e, o, it->payload_tys[p], pn);
+            }
+            sb_printf(o, ") {\n    return (%s){ .tag = %s__Tag_%s, "
+                      ".data.%s = { ", d->name, d->name, it->name, it->name);
+            for (size_t p = 0; p < it->payload_count; ++p) {
+                if (p > 0u) sb_append(o, ", ");
+                sb_printf(o, "_%zu", p);
+            }
+            sb_append(o, " } };\n}\n");
+        } else if (it->payload_ty) {
             sb_printf(o, "static inline %s %s__%s(", d->name, d->name,
                       it->name);
             em_type(e, o, it->payload_ty, "v");
@@ -421,7 +448,7 @@ void em_prepare_usage(Arena *arena, StdUsage *usage)
         wct->kind = TY_WCHAR;
         std_req_slice(usage, arena, wct);
     }
-    if (usage->rt_sat) {
+    if (usage->rt_sat_mask) {
         usage->headers |= STD_STDINT;
     }
     if (usage->rt_sort) {

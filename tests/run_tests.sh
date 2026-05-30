@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.22\.0$"
+./build/neoc --version | grep -q "^neoc 0\.23\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -733,6 +733,81 @@ if ./build/neoc build tests/tmp/bad_const_pluseq.nc -o tests/tmp/bcpe 2> tests/t
     exit 1
 fi
 grep -q "cannot append with '+=' to 'const str'" tests/tmp/bcpe.err
+
+# Phase 3.8 (0.23.0): full-width wrap/sat ops, const diag, multi-field unions
+cat > tests/tmp/p38_features.nc <<'EOF'
+tagged union Event {
+    Quit,
+    Move(i32 x, i32 y),
+    Rgb(u8, u8, u8),
+}
+
+i32 main(void) {
+    /* Wrapping & saturating across widths */
+    const u8 wu = 250u8 +% 10u8
+    assert(wu == 4u8)
+    const u8 su = 250u8 +| 10u8
+    assert(su == 255u8)
+    const u8 sub_u = 3u8 -| 10u8
+    assert(sub_u == 0u8)
+    const i8 si = 120i8 +| 20i8
+    assert(si == 127i8)
+    const i8 si_lo = (-120i8) -| 20i8
+    assert(si_lo == (-127i8) - 1i8)
+    const u64 sat64 = 18000000000000000000u64 +| 18000000000000000000u64
+    assert(sat64 == 18446744073709551615u64)
+
+    /* Multi-field tagged unions */
+    Event ev = Event.Move(10, 25)
+    const i32 msum = switch (ev) {
+        .Quit => -1,
+        .Move(i32 dx, i32 dy) if dx > 5 => dx + dy,
+        .Move(i32 _, i32 _) => 0,
+        .Rgb(u8 _, u8 _, u8 _) => 1,
+    }
+    assert(msum == 35)
+
+    Event col = Event.Rgb(1, 2, 3)
+    const i32 csum = switch (col) {
+        .Quit => 0,
+        .Move(i32 _, i32 _) => 0,
+        .Rgb(u8 r, u8 g, u8 b) => (r + g + b) as i32,
+    }
+    assert(csum == 6)
+
+    println("p38_features: OK")
+    return 0
+}
+EOF
+./build/neoc build tests/tmp/p38_features.nc -o tests/tmp/p38_features -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p38_features | grep -q "^p38_features: OK$"
+
+cat > tests/tmp/bad_const_mut.nc <<'EOF'
+i32 main(void) {
+    const i32 x = 5
+    x = 6
+    return x
+}
+EOF
+if ./build/neoc build tests/tmp/bad_const_mut.nc -o tests/tmp/bcm 2> tests/tmp/bcm.err; then
+    echo "FAIL: expected compile error mutating const var" >&2
+    exit 1
+fi
+grep -q "cannot mutate 'const' value 'x'" tests/tmp/bcm.err
+grep -q "hint:" tests/tmp/bcm.err
+
+cat > tests/tmp/bad_const_ptr.nc <<'EOF'
+struct P { i32 x }
+void f(const P *p) {
+    p->x = 1
+}
+i32 main(void) { return 0 }
+EOF
+if ./build/neoc build tests/tmp/bad_const_ptr.nc -o tests/tmp/bcp 2> tests/tmp/bcp.err; then
+    echo "FAIL: expected compile error mutating through const ptr" >&2
+    exit 1
+fi
+grep -q "cannot mutate field through pointer to 'const'" tests/tmp/bcp.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

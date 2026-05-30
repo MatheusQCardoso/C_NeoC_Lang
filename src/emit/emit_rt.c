@@ -2,27 +2,128 @@
 
 #include <string.h>
 
-static void emit_sat_helpers(StrBuf *o)
+static void emit_sat_signed(StrBuf *o, const char *suf, const char *ty,
+                            const char *min_m, const char *max_m)
 {
-    sb_append(o,
-        "static inline int32_t nc_sat_add_i32(int32_t a, int32_t b) {\n"
-        "    int64_t r = (int64_t)a + (int64_t)b;\n"
-        "    if (r > INT32_MAX) return INT32_MAX;\n"
-        "    if (r < INT32_MIN) return INT32_MIN;\n"
-        "    return (int32_t)r;\n"
-        "}\n"
-        "static inline int32_t nc_sat_sub_i32(int32_t a, int32_t b) {\n"
-        "    int64_t r = (int64_t)a - (int64_t)b;\n"
-        "    if (r > INT32_MAX) return INT32_MAX;\n"
-        "    if (r < INT32_MIN) return INT32_MIN;\n"
-        "    return (int32_t)r;\n"
-        "}\n"
-        "static inline int32_t nc_sat_mul_i32(int32_t a, int32_t b) {\n"
-        "    int64_t r = (int64_t)a * (int64_t)b;\n"
-        "    if (r > INT32_MAX) return INT32_MAX;\n"
-        "    if (r < INT32_MIN) return INT32_MIN;\n"
-        "    return (int32_t)r;\n"
-        "}\n\n");
+    sb_printf(o,
+        "static inline %s nc_sat_add_%s(%s a, %s b) {\n"
+        "    if (b > 0 && a > (%s)%s - b) return %s;\n"
+        "    if (b < 0 && a < (%s)%s - b) return %s;\n"
+        "    return (%s)(a + b);\n}\n"
+        "static inline %s nc_sat_sub_%s(%s a, %s b) {\n"
+        "    if (b < 0 && a > (%s)%s + b) return %s;\n"
+        "    if (b > 0 && a < (%s)%s + b) return %s;\n"
+        "    return (%s)(a - b);\n}\n"
+        "static inline %s nc_sat_mul_%s(%s a, %s b) {\n"
+        "    if (a == 0 || b == 0) return 0;\n"
+        "    if (a > 0 && b > 0 && a > (%s)%s / b) return %s;\n"
+        "    if (a > 0 && b < 0 && b < (%s)%s / a) return %s;\n"
+        "    if (a < 0 && b > 0 && a < (%s)%s / b) return %s;\n"
+        "    if (a < 0 && b < 0 && a < (%s)%s / b) return %s;\n"
+        "    return (%s)(a * b);\n}\n",
+        ty, suf, ty, ty, ty, max_m, max_m, ty, min_m, min_m, ty,
+        ty, suf, ty, ty, ty, max_m, max_m, ty, min_m, min_m, ty,
+        ty, suf, ty, ty, ty, max_m, max_m, ty, min_m, min_m,
+        ty, min_m, min_m, ty, max_m, max_m, ty);
+}
+
+static void emit_sat_unsigned(StrBuf *o, const char *suf, const char *ty,
+                              const char *max_m)
+{
+    sb_printf(o,
+        "static inline %s nc_sat_add_%s(%s a, %s b) {\n"
+        "    %s r = (%s)(a + b); return r < a ? (%s)%s : r;\n}\n"
+        "static inline %s nc_sat_sub_%s(%s a, %s b) {\n"
+        "    return a < b ? 0 : (%s)(a - b);\n}\n"
+        "static inline %s nc_sat_mul_%s(%s a, %s b) {\n"
+        "    if (a != 0 && b > (%s)%s / a) return (%s)%s;\n"
+        "    return (%s)(a * b);\n}\n",
+        ty, suf, ty, ty, ty, ty, ty, max_m,
+        ty, suf, ty, ty, ty,
+        ty, suf, ty, ty, ty, max_m, ty, max_m, ty);
+}
+
+static void emit_sat_helpers(StrBuf *o, uint32_t mask)
+{
+    if (mask & (1u << 0))
+        emit_sat_signed(o, "i8", "int8_t", "INT8_MIN", "INT8_MAX");
+    if (mask & (1u << 1))
+        emit_sat_signed(o, "i16", "int16_t", "INT16_MIN", "INT16_MAX");
+    if (mask & (1u << 2))
+        emit_sat_signed(o, "i32", "int32_t", "INT32_MIN", "INT32_MAX");
+    if (mask & (1u << 3))
+        emit_sat_signed(o, "i64", "int64_t", "INT64_MIN", "INT64_MAX");
+    if (mask & (1u << 4))
+        emit_sat_signed(o, "isize", "ptrdiff_t", "PTRDIFF_MIN", "PTRDIFF_MAX");
+    if (mask & (1u << 5))
+        emit_sat_unsigned(o, "u8", "uint8_t", "UINT8_MAX");
+    if (mask & (1u << 6))
+        emit_sat_unsigned(o, "u16", "uint16_t", "UINT16_MAX");
+    if (mask & (1u << 7))
+        emit_sat_unsigned(o, "u32", "uint32_t", "UINT32_MAX");
+    if (mask & (1u << 8))
+        emit_sat_unsigned(o, "u64", "uint64_t", "UINT64_MAX");
+    if (mask & (1u << 9))
+        emit_sat_unsigned(o, "usize", "size_t", "SIZE_MAX");
+    sb_append_c(o, '\n');
+}
+
+static const char *sat_suf(TypeKind k)
+{
+    switch (k) {
+        case TY_I8: return "i8"; case TY_I16: return "i16";
+        case TY_I32: return "i32"; case TY_I64: return "i64";
+        case TY_ISIZE: return "isize"; case TY_U8: return "u8";
+        case TY_U16: return "u16"; case TY_U32: return "u32";
+        case TY_U64: return "u64"; case TY_USIZE: return "usize";
+        default: return "i32";
+    }
+}
+
+static const char *wrap_types(TypeKind k, const char **uty)
+{
+    switch (k) {
+        case TY_I8:    *uty = "uint8_t";  return "int8_t";
+        case TY_I16:   *uty = "uint16_t"; return "int16_t";
+        case TY_I64:   *uty = "uint64_t"; return "int64_t";
+        case TY_ISIZE: *uty = "size_t";   return "ptrdiff_t";
+        case TY_U8:    *uty = "uint8_t";  return "uint8_t";
+        case TY_U16:   *uty = "uint16_t"; return "uint16_t";
+        case TY_U32:   *uty = "uint32_t"; return "uint32_t";
+        case TY_U64:   *uty = "uint64_t"; return "uint64_t";
+        case TY_USIZE: *uty = "size_t";   return "size_t";
+        default:       *uty = "uint32_t"; return "int32_t";
+    }
+}
+
+bool em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
+{
+    if (ex->op == TOK_PLUS_PCT || ex->op == TOK_MINUS_PCT ||
+        ex->op == TOK_STAR_PCT) {
+        const char *op = (ex->op == TOK_PLUS_PCT) ? "+" :
+                         (ex->op == TOK_MINUS_PCT ? "-" : "*");
+        const char *ut = NULL;
+        const char *rt = wrap_types(ex->a->ty ? ex->a->ty->kind : TY_I32, &ut);
+        sb_printf(sb, "(%s)((%s)(", rt, ut);
+        em_expr(e, sb, ex->a, NULL);
+        sb_printf(sb, ") %s (%s)(", op, ut);
+        em_expr(e, sb, ex->b, NULL);
+        sb_append(sb, "))");
+        return true;
+    }
+    if (ex->op == TOK_PLUS_PIPE || ex->op == TOK_MINUS_PIPE ||
+        ex->op == TOK_STAR_PIPE) {
+        const char *op = (ex->op == TOK_PLUS_PIPE) ? "add" :
+                         (ex->op == TOK_MINUS_PIPE ? "sub" : "mul");
+        const char *suf = sat_suf(ex->a->ty ? ex->a->ty->kind : TY_I32);
+        sb_printf(sb, "nc_sat_%s_%s(", op, suf);
+        em_expr(e, sb, ex->a, NULL);
+        sb_append(sb, ", ");
+        em_expr(e, sb, ex->b, NULL);
+        sb_append_c(sb, ')');
+        return true;
+    }
+    return false;
 }
 
 static void emit_utf8_helpers(StrBuf *o)
@@ -269,7 +370,7 @@ void em_runtime_post(Emitter *e)
     }
     if (u->res_count > 0u) sb_append_c(o, '\n');
 
-    if (u->rt_sat) emit_sat_helpers(o);
+    if (u->rt_sat_mask) emit_sat_helpers(o, u->rt_sat_mask);
     if (u->rt_sort) emit_sort_helpers(o);
     if (u->rt_utf8) {
         emit_utf8_helpers(o);

@@ -123,6 +123,9 @@ struct SwitchArmPat {
     AstExpr *hi
     const char *bind_name
     AstType *bind_type
+    const char **bind_names
+    AstType **bind_types
+    usize bind_count
     AstType *pat_type
     AstExpr *guard_expr
 }
@@ -284,6 +287,9 @@ struct EnumItem {
     const char *name
     AstExpr *val
     AstType *payload_ty
+    AstType **payload_tys
+    const char **payload_names
+    usize payload_count
 }
 
 struct Param {

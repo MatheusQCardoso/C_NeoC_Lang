@@ -36,7 +36,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
 
     switch (e->kind) {
         case EX_INT:
-            res = s_make_type(s, TY_I32, e->loc);
+            res = s_make_type(s, s_int_lit_kind(e->text, e->text_len), e->loc);
             break;
         case EX_FLOAT: {
             bool is_f32 = (e->text_len > 0u &&
@@ -245,8 +245,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 s->usage->rt_trap = true;
                 rt = rt->base;
             }
-            if (is_assign_op(e->op) && expr_touches_self_root(e->a)) {
-                s->saw_self_mut = true;
+            if (is_assign_op(e->op)) {
+                s_check_const_mut(s, e->a, e->loc);
+                if (expr_touches_self_root(e->a)) s->saw_self_mut = true;
             }
             if (e->op == TOK_EQ && e->a && e->a->kind == EX_INDEX &&
                 e->a->a && e->a->a->ty && e->a->a->ty->kind == TY_MAP) {
@@ -285,8 +286,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 res = lt ? lt : rt;
             } else if (e->op == TOK_PLUS_PIPE || e->op == TOK_MINUS_PIPE ||
                        e->op == TOK_STAR_PIPE) {
-                s->usage->rt_sat = true;
-                s->usage->headers |= STD_STDINT;
+                TypeKind tk = lt ? lt->kind : TY_I32;
+                s->usage->rt_sat_mask |= s_sat_bit(tk);
+                s->usage->headers |= STD_STDINT | STD_STDDEF | STD_LIMITS;
                 res = lt;
             } else if (e->op == TOK_EQEQ || e->op == TOK_BANGEQ ||
                        e->op == TOK_LT || e->op == TOK_LTEQ ||
@@ -302,9 +304,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         }
         case EX_UNARY: {
             AstType *ot = s_check_expr(s, e->a, NULL);
-            if ((e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) &&
-                expr_touches_self_root(e->a)) {
-                s->saw_self_mut = true;
+            if (e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) {
+                s_check_const_mut(s, e->a, e->loc);
+                if (expr_touches_self_root(e->a)) s->saw_self_mut = true;
             }
             if (e->op == TOK_AMP && ot) {
                 if (expr_touches_self_root(e->a)) {
@@ -322,9 +324,9 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
         }
         case EX_POSTFIX: {
             AstType *bt = s_check_expr(s, e->a, NULL);
-            if ((e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) &&
-                expr_touches_self_root(e->a)) {
-                s->saw_self_mut = true;
+            if (e->op == TOK_PLUSPLUS || e->op == TOK_MINUSMINUS) {
+                s_check_const_mut(s, e->a, e->loc);
+                if (expr_touches_self_root(e->a)) s->saw_self_mut = true;
             }
             if (e->op == TOK_QUESTION && bt && bt->kind == TY_RESULT) {
                 if (!s->cur_fn || !s->cur_fn->ty ||
@@ -531,11 +533,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                     if (arm->pats[j].hi) {
                         s_check_expr(s, arm->pats[j].hi, st_ty);
                     }
-                    if (arm->pats[j].bind_name) {
-                        s_add_sym(s, s->scope, SYM_VAR,
-                                  arm->pats[j].bind_name,
-                                  arm->pats[j].bind_type, NULL);
-                    }
+                    s_bind_switch_pat(s, st_ty, &arm->pats[j]);
                 }
                 if (arm->guard) s_check_expr(s, arm->guard, NULL);
                 AstType *bt = arm->body_expr

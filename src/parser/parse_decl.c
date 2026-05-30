@@ -193,8 +193,7 @@ static AstDecl *parse_tagged_union(Parser *p, SourceLoc loc)
         it.loc = p_cur(p)->loc;
         it.name = p_expect(p, TOK_IDENT, "variant name")->text;
         if (p_match(p, TOK_LPAREN)) {
-            it.payload_ty = p_parse_type(p);
-            p_expect(p, TOK_RPAREN, "')'");
+            p_parse_tu_payload(p, &it);
         }
         if (ic == icap) {
             size_t nc = icap ? icap * 2u : 8u;

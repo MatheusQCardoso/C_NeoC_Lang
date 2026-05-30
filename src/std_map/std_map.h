@@ -74,7 +74,7 @@ typedef struct StdUsage {
     bool rt_wfmt;
     bool rt_sort;
     bool rt_error;
-    bool rt_sat;
+    uint32_t rt_sat_mask;
     bool rt_packed;
     bool rt_empty_err;
     bool rt_oom_err;

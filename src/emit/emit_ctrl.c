@@ -32,6 +32,27 @@ static void emit_switch_pat_cond(Emitter *e, const AstExpr *scrut,
     }
 }
 
+static void emit_tu_binds(Emitter *e, const char *st,
+                          const SwitchArmPat *pat)
+{
+    if (!pat->lo || pat->lo->kind != EX_ENUM_LIT) return;
+    if (pat->bind_count > 1u) {
+        for (size_t k = 0; k < pat->bind_count; ++k) {
+            if (!pat->bind_names[k] ||
+                strcmp(pat->bind_names[k], "_") == 0) {
+                continue;
+            }
+            em_indent(e, &e->pre);
+            em_type(e, &e->pre, pat->bind_types[k], pat->bind_names[k]);
+            sb_printf(&e->pre, " = %s.data.%s._%zu;\n", st, pat->lo->text, k);
+        }
+    } else if (pat->bind_name && strcmp(pat->bind_name, "_") != 0) {
+        em_indent(e, &e->pre);
+        em_type(e, &e->pre, pat->bind_type, pat->bind_name);
+        sb_printf(&e->pre, " = %s.data.%s;\n", st, pat->lo->text);
+    }
+}
+
 static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                                  const char *st, const SwitchArm *arms,
                                  size_t arm_count, const char *res,
@@ -59,7 +80,8 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                 has_def = true;
                 sb_printf(&e->pre, "if (!%s) {\n", mflag);
             } else if (arm->guard && arm->pat_count == 1u &&
-                       arm->pats[0].bind_name) {
+                       (arm->pats[0].bind_name ||
+                        arm->pats[0].bind_count > 0u)) {
                 bool tu_bind = is_tu && arm->pats[0].lo &&
                                arm->pats[0].lo->kind == EX_ENUM_LIT;
                 if (tu_bind) {
@@ -69,16 +91,14 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                     sb_printf(&e->pre, "if (!%s) {\n", mflag);
                 }
                 e->indent++;
-                if (strcmp(arm->pats[0].bind_name, "_") != 0) {
+                if (tu_bind) {
+                    emit_tu_binds(e, st, &arm->pats[0]);
+                } else if (arm->pats[0].bind_name &&
+                           strcmp(arm->pats[0].bind_name, "_") != 0) {
                     em_indent(e, &e->pre);
                     em_type(e, &e->pre, arm->pats[0].bind_type,
                             arm->pats[0].bind_name);
-                    if (tu_bind) {
-                        sb_printf(&e->pre, " = %s.data.%s;\n", st,
-                                  arm->pats[0].lo->text);
-                    } else {
-                        sb_printf(&e->pre, " = %s;\n", st);
-                    }
+                    sb_printf(&e->pre, " = %s;\n", st);
                 }
                 StrBuf gbuf;
                 sb_init(&gbuf);
@@ -150,14 +170,9 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
             em_indent(e, &e->pre);
             sb_printf(&e->pre, "%s = 1;\n", mflag);
         }
-        if (is_tu && arm->pat_count == 1u && arm->pats[0].bind_name &&
-            strcmp(arm->pats[0].bind_name, "_") != 0 &&
-            arm->pats[0].lo && arm->pats[0].lo->kind == EX_ENUM_LIT) {
-            em_indent(e, &e->pre);
-            em_type(e, &e->pre, arm->pats[0].bind_type,
-                    arm->pats[0].bind_name);
-            sb_printf(&e->pre, " = %s.data.%s;\n", st,
-                      arm->pats[0].lo->text);
+        if (is_tu && arm->pat_count == 1u &&
+            (arm->pats[0].bind_name || arm->pats[0].bind_count > 0u)) {
+            emit_tu_binds(e, st, &arm->pats[0]);
         }
         if (arm->body_expr) {
             StrBuf bbuf;
