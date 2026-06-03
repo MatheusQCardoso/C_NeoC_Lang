@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.24.0
+- Added owned-`str` lifecycle management in `map<K, V>` (`src/emit/emit_map.c`, `src/emit/emit_expr.c`): deep-clones owned `str` keys/values on insert, frees old values on overwrite, frees entries on `remove()` and `free()`, and routes map literal, `get`/`has`/`remove`, and `m[k]` rvalue `str` args through `em_arg_maybe_slice` so temporaries free cleanly. Also fixed `*ptr` derefs on owned `str` to be treated as lvalues/borrows (preventing premature hoist/free in `gp != nil && *gp == ...` and cloning on copy/assign/return).
+- Added tombstone-aware growth (`used` slot counter) in `map<K, V>` so heavy `put`/`remove` churn rehashes in place at the same capacity instead of growing unboundedly, and simplified `grow()` to rehash live slots directly without redundant cloning.
+- Replaced `O(N^2)` insertion sort in `.sort_by()` (`src/emit/emit_builtin.c`) with zero-allocation iterative `O(N log N)` heapsort sharing a single `emit_heap_sift` helper.
+- Updated `SPEC.md`, `README.md`, and added Phase 3.9 tests in `tests/run_tests.sh`.
+
 ## 0.23.0
 - Added full-width wrapping (`+%`, `-%`, `*%`) and UB-free saturating (`+|`, `-|`, `*|`) arithmetic across all NeoC integer types (`i8`..`i64`, `isize`, `u8`..`u64`, `usize`), emitting helpers lazily per width actually used (`rt_sat_mask` in `src/emit/emit_rt.c`), and fixed `EX_INT` suffix typing (`s_int_lit_kind` in `src/sema/sema_stmt.c`) so typed integer literals carry their true width.
 - Added front-end `const` mutation diagnostics (`s_check_const_mut` in `src/sema/sema_stmt.c`) catching `=`, `+=`, `++`, `--` on `const` variables, `*const_ptr`, `const_ptr->field`, `const` elements, and `str[i]` with caret errors + hints instead of leaking raw C errors.

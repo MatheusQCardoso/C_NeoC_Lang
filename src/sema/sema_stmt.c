@@ -360,7 +360,9 @@ void s_check_stmt(Sema *s, AstStmt *st)
                     rt->kind == TY_STR &&
                     (st->init_expr->kind == EX_IDENT ||
                      st->init_expr->kind == EX_MEMBER ||
-                     st->init_expr->kind == EX_INDEX)) {
+                     st->init_expr->kind == EX_INDEX ||
+                     (st->init_expr->kind == EX_UNARY &&
+                      st->init_expr->op == TOK_STAR))) {
                     st->is_str_clone = true;
                 }
                 if (rt && rt->kind == TY_RESULT &&

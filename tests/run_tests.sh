@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.23\.0$"
+./build/neoc --version | grep -q "^neoc 0\.24\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -808,6 +808,64 @@ if ./build/neoc build tests/tmp/bad_const_ptr.nc -o tests/tmp/bcp 2> tests/tmp/b
     exit 1
 fi
 grep -q "cannot mutate field through pointer to 'const'" tests/tmp/bcp.err
+
+# Phase 3.9 (0.24.0): owned-str maps, tombstone rehash, O(N log N) sort_by
+cat > tests/tmp/p39_features.nc <<'EOF'
+bool desc_i32(i32 a, i32 b) => a > b
+bool asc_i32(i32 a, i32 b) => a < b
+
+i32 main(void) {
+    /* Owned-str keys and values in map<str, str> */
+    map<str, str> sm = { "${1}": "val_${1}" }
+    for (i32 i = 2; i <= 24; ++i) {
+        sm["${i}"] = "val_${i}"
+    }
+    sm["${1}"] = "updated_${1}"
+    assert(sm.has("1"))
+    assert(sm["1"] == "updated_1")
+    assert(sm["${24}"] == "val_24")
+    const str *gp = sm.get("${10}")
+    assert(gp != nil && *gp == "val_10")
+
+    map<str, str> sm_copy = sm
+    assert(sm.remove("${1}"))
+    assert(!sm.has("1"))
+    assert(sm_copy["1"] == "updated_1")
+    str pulled = sm["24"]
+    assert(sm.remove("24"))
+    assert(pulled == "val_24")
+
+    /* Tombstone churn on map<i32, i32> */
+    map<i32, i32> churn = {}
+    for (i32 i = 0; i < 500; ++i) {
+        churn[i] = i * 3
+        if (i > 0) churn.remove(i - 1)
+    }
+    assert(churn.len == 1)
+    assert(churn[499] == 1497)
+
+    /* O(N log N) sort_by on 1024-element array */
+    i32[1024] arr = {}
+    for (i32 i = 0; i < 1024; ++i) {
+        arr[i] = i
+    }
+    arr.sort_by(desc_i32)
+    assert(arr[0] == 1023)
+    assert(arr[1023] == 0)
+    for (i32 i = 1; i < 1024; ++i) {
+        assert(arr[i - 1] > arr[i])
+    }
+    arr.sort_by(asc_i32)
+    assert(arr[0] == 0)
+    assert(arr[1023] == 1023)
+
+    println("p39_features: OK")
+    return 0
+}
+EOF
+./build/neoc build tests/tmp/p39_features.nc -o tests/tmp/p39_features -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p39_features > tests/tmp/p39.out
+grep -q "^p39_features: OK$" tests/tmp/p39.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

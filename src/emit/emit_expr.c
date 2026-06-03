@@ -267,9 +267,9 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_printf(sb, "%s_put(&", mname);
                 em_expr(e, sb, ex->a->a, NULL);
                 sb_append(sb, ", ");
-                em_expr(e, sb, ex->a->b, mt->base);
+                em_arg_maybe_slice(e, sb, ex->a->b, mt->base);
                 sb_append(sb, ", ");
-                em_expr(e, sb, ex->b, mt->val_ty);
+                em_arg_maybe_slice(e, sb, ex->b, mt->val_ty);
                 sb_append_c(sb, ')');
             } else if (ex->op == TOK_QQUESTION) {
                 const char *qt = em_tmp(e, "qq");
@@ -440,7 +440,7 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                 sb_printf(sb, "%s_at(&", mname);
                 em_expr(e, sb, ex->a, NULL);
                 sb_append(sb, ", ");
-                em_expr(e, sb, ex->b, ex->a->ty->base);
+                em_arg_maybe_slice(e, sb, ex->b, ex->a->ty->base);
                 sb_printf(sb, ", \"%s\", %u)",
                           e->cur_file_path ? e->cur_file_path : "",
                           ex->loc.line);

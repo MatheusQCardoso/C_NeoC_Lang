@@ -244,6 +244,8 @@ for (const str k, i32 *ptr in scores) { ... }  // mutable pointer to value
   - Local mutable `map<K, V>` values push an implicit `defer m.free()` onto the block's existing `defer` stack (suppressed on direct `return m`).
   - **Implicit deep clone on value copy:** `map<str, i32> b = a` allocates an independent copy of `a`'s entries so both safely auto-free with zero double-frees (pointer values are copied as pointers; `return a` moves without cloning; passing `&a` borrows with zero copy).
   - **`map<K, V> *` pointers are NEVER auto-freed** on scope exit (pass mutable maps by pointer to avoid aliasing).
+  - **Owned `str` keys/values:** When `str` ownership is active, `map` deep-clones inserted keys/values, frees old values on overwrite, frees both key and value on `remove()`, and releases all live entries on `free()`/scope exit.
+  - **Tombstone-aware growth:** Maps track occupied slots (`used`) separately from live entries (`len`) so heavy `put`/`remove` churn purges tombstones at the same capacity without unbounded table growth.
   - `m.free()` is idempotent (resets pointer/len to `NULL`/`0`), so manual early release is always double-free-safe. `scores.len` holds the current entry count.
 
 ### 4.7 Structs, Implicit-`self` Methods & Strict `.` vs `->`

@@ -105,6 +105,8 @@ bool em_is_str_rvalue(const AstExpr *ex)
         case EX_MEMBER:
         case EX_INDEX:
             return false;
+        case EX_UNARY:
+            return ex->op != TOK_STAR;
         default:
             return true;
     }
@@ -255,7 +257,8 @@ bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
         em_expr(e, sb, ex->a, NULL);
         sb_append(sb, "), ");
         if (rb && (ex->b->kind == EX_IDENT || ex->b->kind == EX_MEMBER ||
-                   ex->b->kind == EX_INDEX)) {
+                   ex->b->kind == EX_INDEX ||
+                   (ex->b->kind == EX_UNARY && ex->b->op == TOK_STAR))) {
             sb_append(sb, "nc_str_clone(");
             em_expr(e, sb, ex->b, NULL);
             sb_append_c(sb, ')');

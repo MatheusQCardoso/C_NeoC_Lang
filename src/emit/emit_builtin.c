@@ -358,6 +358,40 @@ void em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex)
     sb_printf(sb, "(nc_slice_c_u8){ %s, %zu }", arr_t, flen);
 }
 
+static void emit_heap_sift(Emitter *e, const AstType *elem, const char *pt,
+                           const char *cf, const char *kt, const char *root_v,
+                           const char *lim_v)
+{
+    const char *cr = em_tmp(e, "hr");
+    const char *cl = em_tmp(e, "hl");
+    const char *cc = em_tmp(e, "hc");
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = %s;\n", cr, root_v);
+    em_indent(e, &e->pre);
+    sb_append(&e->pre, "for (;;) {\n");
+    e->indent++;
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = %s * 2 + 1;\n", cl, cr);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "if (%s >= %s) break;\n", cl, lim_v);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = %s;\n", cc, cl);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre,
+              "if (%s + 1 < %s && %s(%s[%s], %s[%s + 1])) %s = %s + 1;\n",
+              cl, lim_v, cf, pt, cl, pt, cl, cc, cl);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "if (!%s(%s[%s], %s[%s])) break;\n",
+              cf, pt, cr, pt, cc);
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, elem, kt);
+    sb_printf(&e->pre, " = %s[%s]; %s[%s] = %s[%s]; %s[%s] = %s; %s = %s;\n",
+              pt, cr, pt, cr, pt, cc, pt, cc, kt, cr, cc);
+    e->indent--;
+    em_indent(e, &e->pre);
+    sb_append(&e->pre, "}\n");
+}
+
 static const char *sort_cmp_name(const AstType *elem)
 {
     if (!elem) return "nc_cmp_i32";
@@ -450,28 +484,30 @@ bool em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call)
     sb_append(&e->pre, ") = ");
     em_expr(e, &e->pre, call->args[0], NULL);
     sb_append(&e->pre, ";\n");
+    const char *ce = em_tmp(e, "he");
     em_indent(e, &e->pre);
-    sb_printf(&e->pre, "for (size_t %s = 1; %s < %s; ++%s) {\n",
-              ci, ci, ln, ci);
+    sb_printf(&e->pre, "for (size_t %s = %s / 2; %s > 0; --%s) {\n",
+              ci, ln, ci, ci);
     e->indent++;
-    em_indent(e, &e->pre);
-    em_type(e, &e->pre, elem, kt);
-    sb_printf(&e->pre, " = %s[%s];\n", pt, ci);
-    em_indent(e, &e->pre);
-    sb_printf(&e->pre, "size_t %s = %s;\n", cj, ci);
-    em_indent(e, &e->pre);
-    sb_printf(&e->pre, "while (%s > 0 && %s(%s, %s[%s - 1])) {\n",
-              cj, cf, kt, pt, cj);
-    e->indent++;
-    em_indent(e, &e->pre);
-    sb_printf(&e->pre, "%s[%s] = %s[%s - 1];\n", pt, cj, pt, cj);
-    em_indent(e, &e->pre);
-    sb_printf(&e->pre, "--%s;\n", cj);
+    {
+        char rv[32];
+        snprintf(rv, sizeof(rv), "%s - 1", ci);
+        emit_heap_sift(e, elem, pt, cf, kt, rv, ln);
+    }
     e->indent--;
     em_indent(e, &e->pre);
     sb_append(&e->pre, "}\n");
     em_indent(e, &e->pre);
-    sb_printf(&e->pre, "%s[%s] = %s;\n", pt, cj, kt);
+    sb_printf(&e->pre, "for (size_t %s = %s; %s > 1; --%s) {\n",
+              ce, ln, ce, ce);
+    e->indent++;
+    em_indent(e, &e->pre);
+    em_type(e, &e->pre, elem, kt);
+    sb_printf(&e->pre, " = %s[0]; %s[0] = %s[%s - 1]; %s[%s - 1] = %s;\n",
+              pt, pt, pt, ce, pt, ce, kt);
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, "size_t %s = %s - 1;\n", cj, ce);
+    emit_heap_sift(e, elem, pt, cf, kt, "0", cj);
     e->indent--;
     em_indent(e, &e->pre);
     sb_append(&e->pre, "}\n");
