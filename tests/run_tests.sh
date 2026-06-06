@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.24\.0$"
+./build/neoc --version | grep -q "^neoc 0\.25\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -866,6 +866,64 @@ EOF
 ./build/neoc build tests/tmp/p39_features.nc -o tests/tmp/p39_features -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p39_features > tests/tmp/p39.out
 grep -q "^p39_features: OK$" tests/tmp/p39.out
+
+# Phase 3.10 (0.25.0): native C switch, nc_str_fmt fast path, NC_UNLIKELY
+cat > tests/tmp/p310_codegen.nc <<'EOF'
+tagged union Cmd {
+    Stop,
+    Add(i32 v),
+}
+
+i32 run_cmd(Cmd c) {
+    return switch (c) {
+        .Stop => 0,
+        .Add(i32 v) => v + 1,
+    }
+}
+
+i32 main(void) {
+    i32[4] a = { 10, 20, 30, 40 }
+    i32[] sl = a[0..<4]
+    i32 x = 2
+    const i32 r = switch (x) {
+        1 => 10,
+        2 | 3 => sl[2],
+        default => 0,
+    }
+    str label = "val=${r}"
+    assert(r == 30)
+    assert(run_cmd(Cmd.Add(41)) == 42)
+    assert(label == "val=30")
+    println("${label}")
+    return 0
+}
+EOF
+./build/neoc gen tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen.c
+grep -q "switch (" tests/tmp/p310_codegen.c
+grep -q "NC_UNLIKELY" tests/tmp/p310_codegen.c
+grep -q "char tmp\[256\]" tests/tmp/p310_codegen.c
+./build/neoc build tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p310_codegen > tests/tmp/p310.out
+grep -q "^val=30$" tests/tmp/p310.out
+
+# Verify break inside switch arm inside loop breaks the loop (not the switch)
+cat > tests/tmp/p310_break.nc <<'EOF'
+i32 main(void) {
+    i32 count = 0
+    for (i32 i = 0; i < 10; ++i) {
+        switch (i) {
+            3 => break
+            default => count += 1
+        }
+    }
+    assert(count == 3)
+    println("p310_break: OK")
+    return 0
+}
+EOF
+./build/neoc build tests/tmp/p310_break.nc -o tests/tmp/p310_break -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p310_break > tests/tmp/p310b.out
+grep -q "^p310_break: OK$" tests/tmp/p310b.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

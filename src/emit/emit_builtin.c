@@ -33,36 +33,20 @@ void em_raw_str_lit(StrBuf *sb, const char *s, size_t len)
 static const char *map_int_suffix(const char *suf, size_t slen,
                                   const char **out_c_suf)
 {
+    static const struct { const char *ns, *ct, *cs; } T[] = {
+        { "u8", "uint8_t", "u" }, { "u16", "uint16_t", "u" },
+        { "u32", "uint32_t", "u" }, { "u64", "uint64_t", "ULL" },
+        { "i8", "int8_t", "" }, { "i16", "int16_t", "" },
+        { "i32", "int32_t", "" }, { "i64", "int64_t", "LL" },
+        { "usize", "size_t", "u" }, { "isize", "ptrdiff_t", "" }
+    };
     *out_c_suf = "";
-    if (slen == 0u) return NULL;
-    if (slen == 2u && memcmp(suf, "u8", 2) == 0) {
-        *out_c_suf = "u";
-        return "uint8_t";
+    for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); ++i) {
+        if (strlen(T[i].ns) == slen && memcmp(suf, T[i].ns, slen) == 0) {
+            *out_c_suf = T[i].cs;
+            return T[i].ct;
+        }
     }
-    if (slen == 3u && memcmp(suf, "u16", 3) == 0) {
-        *out_c_suf = "u";
-        return "uint16_t";
-    }
-    if (slen == 3u && memcmp(suf, "u32", 3) == 0) {
-        *out_c_suf = "u";
-        return "uint32_t";
-    }
-    if (slen == 3u && memcmp(suf, "u64", 3) == 0) {
-        *out_c_suf = "ULL";
-        return "uint64_t";
-    }
-    if (slen == 2u && memcmp(suf, "i8", 2) == 0) return "int8_t";
-    if (slen == 3u && memcmp(suf, "i16", 3) == 0) return "int16_t";
-    if (slen == 3u && memcmp(suf, "i32", 3) == 0) return "int32_t";
-    if (slen == 3u && memcmp(suf, "i64", 3) == 0) {
-        *out_c_suf = "LL";
-        return "int64_t";
-    }
-    if (slen == 5u && memcmp(suf, "usize", 5) == 0) {
-        *out_c_suf = "u";
-        return "size_t";
-    }
-    if (slen == 5u && memcmp(suf, "isize", 5) == 0) return "ptrdiff_t";
     return NULL;
 }
 
@@ -185,14 +169,26 @@ void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se)
     const AstType *st = se->ty;
     sb_append(args, ", ");
     if (st && st->kind == TY_STR) {
-        const char *t = em_tmp(e, "sp");
-        StrBuf sbuf;
-        sb_init(&sbuf);
-        em_str_temp(e, &sbuf, se);
-        em_indent(e, &e->pre);
-        sb_printf(&e->pre, "nc_str %s = %s;\n", t, sb_cstr(&sbuf));
-        sb_free(&sbuf);
-        sb_printf(args, "(int)%s.len, (const char *)%s.ptr", t, t);
+        if (se->kind == EX_IDENT) {
+            sb_printf(args, "(int)%s.len, (const char *)%s.ptr",
+                      se->text, se->text);
+        } else if (e->usage->rt_str_own && em_is_str_rvalue(se)) {
+            StrBuf sbuf;
+            sb_init(&sbuf);
+            em_str_temp(e, &sbuf, se);
+            const char *t = sb_cstr(&sbuf);
+            sb_printf(args, "(int)%s.len, (const char *)%s.ptr", t, t);
+            sb_free(&sbuf);
+        } else {
+            const char *t = em_tmp(e, "sp");
+            StrBuf sbuf;
+            sb_init(&sbuf);
+            em_expr(e, &sbuf, se, NULL);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "nc_str %s = %s;\n", t, sb_cstr(&sbuf));
+            sb_free(&sbuf);
+            sb_printf(args, "(int)%s.len, (const char *)%s.ptr", t, t);
+        }
     } else if (st && st->kind == TY_WSTR) {
         const char *t = em_tmp(e, "wp");
         StrBuf wbuf;
@@ -371,9 +367,8 @@ static void emit_heap_sift(Emitter *e, const AstType *elem, const char *pt,
     sb_append(&e->pre, "for (;;) {\n");
     e->indent++;
     em_indent(e, &e->pre);
-    sb_printf(&e->pre, "size_t %s = %s * 2 + 1;\n", cl, cr);
-    em_indent(e, &e->pre);
-    sb_printf(&e->pre, "if (%s >= %s) break;\n", cl, lim_v);
+    sb_printf(&e->pre, "size_t %s = %s * 2 + 1; if (%s >= %s) break;\n",
+              cl, cr, cl, lim_v);
     em_indent(e, &e->pre);
     sb_printf(&e->pre, "size_t %s = %s;\n", cc, cl);
     em_indent(e, &e->pre);

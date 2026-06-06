@@ -53,6 +53,163 @@ static void emit_tu_binds(Emitter *e, const char *st,
     }
 }
 
+static bool is_const_case_expr(const AstExpr *ex)
+{
+    if (!ex) return false;
+    switch (ex->kind) {
+        case EX_INT:
+        case EX_CHAR:
+        case EX_WCHAR:
+        case EX_BOOL:
+        case EX_ENUM_LIT:
+            return true;
+        case EX_UNARY:
+            return (ex->op == TOK_MINUS || ex->op == TOK_PLUS ||
+                    ex->op == TOK_TILDE) && ex->a &&
+                   (ex->a->kind == EX_INT || ex->a->kind == EX_CHAR);
+        default:
+            return false;
+    }
+}
+
+static bool stmt_has_free_break(const AstStmt *st)
+{
+    if (!st) return false;
+    switch (st->kind) {
+        case ST_BREAK:
+            return true;
+        case ST_BLOCK:
+            for (size_t i = 0; i < st->stmt_count; ++i) {
+                if (stmt_has_free_break(st->stmts[i])) return true;
+            }
+            return false;
+        case ST_IF:
+            return stmt_has_free_break(st->then_stmt) ||
+                   stmt_has_free_break(st->else_stmt);
+        case ST_DEFER:
+            return stmt_has_free_break(st->then_stmt);
+        case ST_SWITCH_PAT:
+            for (size_t i = 0; i < st->arm_count; ++i) {
+                if (stmt_has_free_break(st->arms[i].body_stmt)) return true;
+            }
+            return false;
+        default:
+            return false;
+    }
+}
+
+static bool can_emit_c_switch(const AstType *sty, const SwitchArm *arms,
+                              size_t arm_count, bool is_tu)
+{
+    if (!sty || arm_count == 0u) return false;
+    if (!is_tu) {
+        switch (sty->kind) {
+            case TY_I8: case TY_I16: case TY_I32: case TY_I64:
+            case TY_U8: case TY_U16: case TY_U32: case TY_U64:
+            case TY_ISIZE: case TY_USIZE: case TY_BOOL:
+            case TY_CHAR: case TY_SCHAR: case TY_UCHAR: case TY_WCHAR:
+            case TY_SHORT: case TY_USHORT: case TY_INT: case TY_UINT:
+            case TY_LONG: case TY_ULONG: case TY_LLONG: case TY_ULLONG:
+                break;
+            case TY_NAMED:
+                break;
+            default:
+                return false;
+        }
+    }
+    for (size_t i = 0; i < arm_count; ++i) {
+        const SwitchArm *arm = &arms[i];
+        if (arm->guard) return false;
+        if (arm->body_stmt && stmt_has_free_break(arm->body_stmt)) {
+            return false;
+        }
+        if (arm->is_default) continue;
+        for (size_t j = 0; j < arm->pat_count; ++j) {
+            const SwitchArmPat *pt = &arm->pats[j];
+            if (pt->is_range) return false;
+            if (is_tu) {
+                if (!pt->lo || pt->lo->kind != EX_ENUM_LIT) return false;
+            } else if (!is_const_case_expr(pt->lo)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static void emit_c_switch_arms(Emitter *e, const AstExpr *scrut,
+                               const char *st, const SwitchArm *arms,
+                               size_t arm_count, const char *res,
+                               const AstType *rty, bool trap_unmatched,
+                               SourceLoc loc, bool is_tu, const AstDecl *tu)
+{
+    bool has_def = false;
+    em_indent(e, &e->pre);
+    sb_printf(&e->pre, is_tu ? "switch (%s.tag) {\n" : "switch (%s) {\n", st);
+    e->indent++;
+    for (size_t i = 0; i < arm_count; ++i) {
+        const SwitchArm *arm = &arms[i];
+        if (arm->is_default) {
+            has_def = true;
+            em_indent(e, &e->pre);
+            sb_append(&e->pre, "default: {\n");
+        } else {
+            for (size_t j = 0; j < arm->pat_count; ++j) {
+                const SwitchArmPat *pt = &arm->pats[j];
+                em_indent(e, &e->pre);
+                if (is_tu) {
+                    sb_printf(&e->pre, "case %s__Tag_%s:\n",
+                              tu->name, pt->lo->text);
+                } else {
+                    sb_append(&e->pre, "case ");
+                    em_expr(e, &e->pre, pt->lo, scrut->ty);
+                    sb_append(&e->pre, ":\n");
+                }
+            }
+            em_indent(e, &e->pre);
+            sb_append(&e->pre, "{\n");
+        }
+        e->indent++;
+        if (is_tu && arm->pat_count == 1u &&
+            (arm->pats[0].bind_name || arm->pats[0].bind_count > 0u)) {
+            emit_tu_binds(e, st, &arm->pats[0]);
+        }
+        if (arm->body_expr) {
+            StrBuf bbuf;
+            sb_init(&bbuf);
+            em_expr(e, &bbuf, arm->body_expr, rty);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "%s = %s;\n", res, sb_cstr(&bbuf));
+            sb_free(&bbuf);
+        } else if (arm->body_stmt && arm->body_stmt->kind == ST_EXPR &&
+                   rty && rty->kind != TY_VOID) {
+            StrBuf bbuf;
+            sb_init(&bbuf);
+            em_expr(e, &bbuf, arm->body_stmt->expr, rty);
+            em_indent(e, &e->pre);
+            sb_printf(&e->pre, "%s = %s;\n", res, sb_cstr(&bbuf));
+            sb_free(&bbuf);
+        } else if (arm->body_stmt) {
+            em_stmt_into(e, &e->pre, arm->body_stmt);
+        }
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "break;\n");
+        e->indent--;
+        em_indent(e, &e->pre);
+        sb_append(&e->pre, "}\n");
+    }
+    if (trap_unmatched && !has_def) {
+        em_indent(e, &e->pre);
+        sb_printf(&e->pre,
+                  "default: nc_trap(\"unmatched switch expression\", "
+                  "\"%s\", %u);\n",
+                  e->cur_file_path ? e->cur_file_path : "", loc.line);
+    }
+    e->indent--;
+    em_indent(e, &e->pre);
+    sb_append(&e->pre, "}\n");
+}
+
 static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
                                  const char *st, const SwitchArm *arms,
                                  size_t arm_count, const char *res,
@@ -61,6 +218,14 @@ static void emit_switch_arms_pre(Emitter *e, const AstExpr *scrut,
 {
     AstDecl *tu = s_resolve_type_decl(e->sema, scrut->ty);
     bool is_tu = (tu && tu->kind == DK_TAGGED_UNION);
+    bool is_enum = (tu && tu->kind == DK_ENUM);
+    if ((is_tu || is_enum ||
+         (scrut->ty && scrut->ty->kind != TY_NAMED)) &&
+        can_emit_c_switch(scrut->ty, arms, arm_count, is_tu)) {
+        emit_c_switch_arms(e, scrut, st, arms, arm_count, res, rty,
+                           trap_unmatched, loc, is_tu, tu);
+        return;
+    }
     bool any_guard = false;
     for (size_t i = 0; i < arm_count; ++i) {
         if (arms[i].guard) any_guard = true;

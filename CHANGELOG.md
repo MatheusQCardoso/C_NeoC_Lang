@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.25.0
+- Emitted native C `switch (...)` jump tables in `src/emit/emit_ctrl.c` for unguarded, range-free integer/char/enum and tagged-union `switch` statements and expressions (skipping `break`-containing statement switches to preserve loop-`break` semantics).
+- Added a single-pass `char tmp[256]` stack fast path in `nc_str_fmt` (`src/emit/emit_string.c`) before falling back to a second `vsnprintf` call.
+- Eliminated redundant double-temp hoisting for `TY_STR` arguments in `em_interp_arg` (`src/emit/emit_builtin.c`) by referencing `EX_IDENT` directly and reusing `em_str_temp` directly for owned rvalues.
+- Added portable `NC_UNLIKELY` branch-prediction hints (`src/emit/emit_rt.c`) on runtime trap conditions in `nc_bounds_check` and `nc_slice_bounds`.
+- Updated `README.md` and added Phase 3.10 generated-C assertions in `tests/run_tests.sh`.
+
 ## 0.24.0
 - Added owned-`str` lifecycle management in `map<K, V>` (`src/emit/emit_map.c`, `src/emit/emit_expr.c`): deep-clones owned `str` keys/values on insert, frees old values on overwrite, frees entries on `remove()` and `free()`, and routes map literal, `get`/`has`/`remove`, and `m[k]` rvalue `str` args through `em_arg_maybe_slice` so temporaries free cleanly. Also fixed `*ptr` derefs on owned `str` to be treated as lvalues/borrows (preventing premature hoist/free in `gp != nil && *gp == ...` and cloning on copy/assign/return).
 - Added tombstone-aware growth (`used` slot counter) in `map<K, V>` so heavy `put`/`remove` churn rehashes in place at the same capacity instead of growing unboundedly, and simplified `grow()` to rehash live slots directly without redundant cloning.

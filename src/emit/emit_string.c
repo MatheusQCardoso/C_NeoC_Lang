@@ -71,12 +71,13 @@ void em_str_runtime(Emitter *e)
     if (u->rt_str_fmt) {
         sb_append(o,
             "static inline nc_str nc_str_fmt(const char *fmt, ...) {\n"
+            "    char tmp[256];\n"
             "    va_list ap, ap2;\n"
             "    va_start(ap, fmt);\n"
             "    va_copy(ap2, ap);\n"
-            "    int n = vsnprintf(NULL, 0, fmt, ap);\n"
+            "    int n = vsnprintf(tmp, sizeof(tmp), fmt, ap);\n"
             "    va_end(ap);\n"
-            "    if (n < 0) {\n"
+            "    if (n <= 0) {\n"
             "        va_end(ap2);\n"
             "        return (nc_str){ (const uint8_t *)\"\", 0, 0 };\n"
             "    }\n"
@@ -86,7 +87,11 @@ void em_str_runtime(Emitter *e)
             "        va_end(ap2);\n"
             "        nc_trap(\"out of memory\", \"str\", 0);\n"
             "    }\n"
-            "    vsnprintf((char *)b, cap, fmt, ap2);\n"
+            "    if (cap <= sizeof(tmp)) {\n"
+            "        memcpy(b, tmp, cap);\n"
+            "    } else {\n"
+            "        vsnprintf((char *)b, cap, fmt, ap2);\n"
+            "    }\n"
             "    va_end(ap2);\n"
             "    return (nc_str){ b, (size_t)n, cap };\n"
             "}\n");

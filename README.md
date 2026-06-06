@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **C11 compiler v0.24.0 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
+> Status: **C11 compiler v0.25.0 complete** (all Milestone 1, Milestone 2, `stdlib/neo/`, and verbatim `neoc_ideation.nc` passing); incremental self-hosting under `src_nc/` in progress (`foundation`, `lexer`, `ast`, `parser`, `std_map`, `loader`).
 
 ## Highlights
 
