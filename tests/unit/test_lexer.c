@@ -166,12 +166,33 @@ static void test_preproc_and_errors(void)
     diag_free(&d); intern_free(&it); arena_free(&a);
 }
 
+static void test_kw_buckets(void)
+{
+    assert(lex_lookup_kw("do", 2u) == TOK_KW_DO);
+    assert(lex_lookup_kw("i32", 3u) == TOK_KW_I32);
+    assert(lex_lookup_kw("void", 4u) == TOK_KW_VOID);
+    assert(lex_lookup_kw("Error", 5u) == TOK_KW_ERROR_TYPE);
+    assert(lex_lookup_kw("switch", 6u) == TOK_KW_SWITCH);
+    assert(lex_lookup_kw("_Atomic", 7u) == TOK_KW_ATOMIC);
+    assert(lex_lookup_kw("comptime", 8u) == TOK_KW_COMPTIME);
+    assert(lex_lookup_kw("_Noreturn", 9u) == TOK_KW_NORETURN);
+    assert(lex_lookup_kw("thread_local", 12u) == TOK_KW_THREAD_LOCAL);
+    assert(lex_lookup_kw("_Thread_local", 13u) == TOK_KW_THREAD_LOCAL_C);
+    assert(lex_lookup_kw("static_assert", 13u) == TOK_KW_STATIC_ASSERT);
+    assert(lex_lookup_kw("_Static_assert", 14u) == TOK_KW_STATIC_ASSERT_C);
+    assert(lex_lookup_kw("error", 5u) == TOK_IDENT);
+    assert(lex_lookup_kw("nil", 3u) == TOK_IDENT);
+    assert(lex_lookup_kw("i32x", 4u) == TOK_IDENT);
+    assert(lex_lookup_kw("stat", 4u) == TOK_IDENT);
+}
+
 int main(void)
 {
     test_shebang_crlf_and_newlines();
     test_literals_and_ops();
     test_interpolation_and_multiline();
     test_preproc_and_errors();
-    printf("test_lexer: all 4 suites passed\n");
+    test_kw_buckets();
+    printf("test_lexer: all 5 suites passed\n");
     return 0;
 }

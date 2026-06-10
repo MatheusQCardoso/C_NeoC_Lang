@@ -1,5 +1,6 @@
 #include "parser/parser.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,29 +49,78 @@ static bool is_type_qual_or_spec(TokenKind k)
     }
 }
 
+static size_t tn_hash(const char *name)
+{
+    uint64_t h = ((uint64_t)(uintptr_t)name >> 3) * 11400714819323198485ULL;
+    return (size_t)(h ^ (h >> 32));
+}
+
+static void tn_bucket_put(const char **buckets, size_t cap, const char *name)
+{
+    size_t mask = cap - 1u;
+    size_t idx = tn_hash(name) & mask;
+    while (buckets[idx] != NULL) {
+        if (buckets[idx] == name) return;
+        idx = (idx + 1u) & mask;
+    }
+    buckets[idx] = name;
+}
+
+static void tn_rebuild_buckets(Parser *p)
+{
+    TypeNameSet *ts = &p->type_names;
+    size_t nc = ts->bucket_cap ? ts->bucket_cap : 128u;
+    while ((ts->count + 1u) * 2u >= nc) nc *= 2u;
+    ts->buckets = (const char **)arena_alloc_zero(
+        p->arena, nc * sizeof(const char *));
+    ts->bucket_cap = nc;
+    for (size_t i = 0; i < ts->count; ++i) {
+        tn_bucket_put(ts->buckets, nc, ts->names[i]);
+    }
+    ts->bucket_synced = ts->count;
+}
+
 void p_register_type(Parser *p, const char *name)
 {
     if (!name || p_is_type_name(p, name)) {
         return;
     }
-    if (p->type_names.count == p->type_names.cap) {
-        size_t ncap = p->type_names.cap ? p->type_names.cap * 2u : 64u;
+    TypeNameSet *ts = &p->type_names;
+    if (ts->count == ts->cap) {
+        size_t ncap = ts->cap ? ts->cap * 2u : 64u;
         const char **nn = (const char **)arena_alloc(
             p->arena, ncap * sizeof(const char *));
-        if (p->type_names.count > 0u) {
-            memcpy(nn, p->type_names.names,
-                   p->type_names.count * sizeof(const char *));
+        if (ts->count > 0u) {
+            memcpy(nn, ts->names, ts->count * sizeof(const char *));
         }
-        p->type_names.names = nn;
-        p->type_names.cap = ncap;
+        ts->names = nn;
+        ts->cap = ncap;
     }
-    p->type_names.names[p->type_names.count++] = name;
+    ts->names[ts->count++] = name;
+    if (ts->bucket_synced != ts->count - 1u ||
+        (ts->count + 1u) * 2u >= ts->bucket_cap) {
+        tn_rebuild_buckets(p);
+    } else {
+        tn_bucket_put(ts->buckets, ts->bucket_cap, name);
+        ts->bucket_synced = ts->count;
+    }
 }
 
 bool p_is_type_name(const Parser *p, const char *name)
 {
-    for (size_t i = 0; i < p->type_names.count; ++i) {
-        if (p->type_names.names[i] == name) {
+    const TypeNameSet *ts = &p->type_names;
+    if (!name || ts->count == 0u) return false;
+    if (ts->bucket_cap > 0u && ts->bucket_synced == ts->count) {
+        size_t mask = ts->bucket_cap - 1u;
+        size_t idx = tn_hash(name) & mask;
+        while (ts->buckets[idx] != NULL) {
+            if (ts->buckets[idx] == name) return true;
+            idx = (idx + 1u) & mask;
+        }
+        return false;
+    }
+    for (size_t i = 0; i < ts->count; ++i) {
+        if (ts->names[i] == name) {
             return true;
         }
     }

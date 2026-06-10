@@ -14,6 +14,9 @@ typedef struct TypeNameSet {
     const char **names;
     size_t count;
     size_t cap;
+    const char **buckets;
+    size_t bucket_cap;
+    size_t bucket_synced;
 } TypeNameSet;
 
 typedef struct Parser {

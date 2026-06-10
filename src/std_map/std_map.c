@@ -9,106 +9,81 @@ typedef struct StdSym {
     bool libm;
 } StdSym;
 
+/* Sorted in strict strcmp ASCII order (uppercase < '_' < lowercase). */
 static const StdSym STD_SYMS[] = {
-    { "printf", STD_STDIO, false }, { "fprintf", STD_STDIO, false },
-    { "snprintf", STD_STDIO, false }, { "sprintf", STD_STDIO, false },
-    { "vsnprintf", STD_STDIO, false }, { "vfprintf", STD_STDIO, false },
-    { "fputc", STD_STDIO, false }, { "fgetc", STD_STDIO, false },
-    { "ferror", STD_STDIO, false }, { "remove", STD_STDIO, false },
-    { "popen", STD_STDIO, false }, { "pclose", STD_STDIO, false },
-    { "_popen", STD_STDIO, false }, { "_pclose", STD_STDIO, false },
-    { "puts", STD_STDIO, false }, { "fputs", STD_STDIO, false },
-    { "putchar", STD_STDIO, false }, { "fopen", STD_STDIO, false },
-    { "fclose", STD_STDIO, false }, { "fread", STD_STDIO, false },
-    { "fwrite", STD_STDIO, false }, { "fflush", STD_STDIO, false },
-    { "FILE", STD_STDIO, false }, { "stderr", STD_STDIO, false },
-    { "stdout", STD_STDIO, false }, { "stdin", STD_STDIO, false },
-
-    { "malloc", STD_STDLIB, false }, { "calloc", STD_STDLIB, false },
-    { "realloc", STD_STDLIB, false }, { "free", STD_STDLIB, false },
-    { "exit", STD_STDLIB, false }, { "abort", STD_STDLIB, false },
-    { "EXIT_SUCCESS", STD_STDLIB, false },
-    { "EXIT_FAILURE", STD_STDLIB, false },
-    { "qsort", STD_STDLIB, false }, { "bsearch", STD_STDLIB, false },
-    { "strtol", STD_STDLIB, false }, { "strtoul", STD_STDLIB, false },
-    { "strtod", STD_STDLIB, false }, { "atoi", STD_STDLIB, false },
-    { "abs", STD_STDLIB, false },
-
-    { "NULL", STD_STDDEF, false }, { "size_t", STD_STDDEF, false },
-    { "ptrdiff_t", STD_STDDEF, false }, { "max_align_t", STD_STDDEF, false },
-    { "offsetof", STD_STDDEF, false },
-
-    { "true", STD_STDBOOL, false }, { "false", STD_STDBOOL, false },
-
-    { "int8_t", STD_STDINT, false }, { "int16_t", STD_STDINT, false },
-    { "int32_t", STD_STDINT, false }, { "int64_t", STD_STDINT, false },
-    { "uint8_t", STD_STDINT, false }, { "uint16_t", STD_STDINT, false },
-    { "uint32_t", STD_STDINT, false }, { "uint64_t", STD_STDINT, false },
-    { "intptr_t", STD_STDINT, false }, { "uintptr_t", STD_STDINT, false },
-
-    { "memcpy", STD_STRING, false }, { "memmove", STD_STRING, false },
-    { "memset", STD_STRING, false }, { "memcmp", STD_STRING, false },
-    { "strlen", STD_STRING, false }, { "strcmp", STD_STRING, false },
-    { "strncmp", STD_STRING, false }, { "strcat", STD_STRING, false },
-    { "strncat", STD_STRING, false }, { "strcpy", STD_STRING, false },
-    { "strncpy", STD_STRING, false }, { "strstr", STD_STRING, false },
-    { "strchr", STD_STRING, false }, { "strrchr", STD_STRING, false },
-    { "memchr", STD_STRING, false },
-
-    { "sqrt", STD_MATH, true }, { "sin", STD_MATH, true },
-    { "cos", STD_MATH, true }, { "tan", STD_MATH, true },
-    { "pow", STD_MATH, true }, { "floor", STD_MATH, true },
-    { "ceil", STD_MATH, true }, { "fabs", STD_MATH, true },
-    { "log", STD_MATH, true }, { "exp", STD_MATH, true },
-
-    { "wchar_t", STD_WCHAR, false }, { "wcslen", STD_WCHAR, false },
-    { "wcscmp", STD_WCHAR, false }, { "wprintf", STD_WCHAR, false },
-    { "swprintf", STD_WCHAR, false },
-
-    { "iswalpha", STD_WCTYPE, false }, { "iswdigit", STD_WCTYPE, false },
-    { "towupper", STD_WCTYPE, false }, { "towlower", STD_WCTYPE, false },
-
-    { "errno", STD_ERRNO, false }, { "ERANGE", STD_ERRNO, false },
-    { "EINVAL", STD_ERRNO, false },
-
-    { "time", STD_TIME, false }, { "time_t", STD_TIME, false },
-    { "clock", STD_TIME, false }, { "clock_t", STD_TIME, false },
-
-    { "assert", STD_ASSERT, false },
-
-    { "CHAR_BIT", STD_LIMITS, false }, { "INT_MAX", STD_LIMITS, false },
-    { "INT_MIN", STD_LIMITS, false },
-
+    { "CHAR_BIT", STD_LIMITS, false }, { "EINVAL", STD_ERRNO, false },
+    { "ERANGE", STD_ERRNO, false }, { "EXIT_FAILURE", STD_STDLIB, false },
+    { "EXIT_SUCCESS", STD_STDLIB, false }, { "FILE", STD_STDIO, false },
+    { "I", STD_COMPLEX, false }, { "INT_MAX", STD_LIMITS, false },
+    { "INT_MIN", STD_LIMITS, false }, { "NULL", STD_STDDEF, false },
+    { "_pclose", STD_STDIO, false }, { "_popen", STD_STDIO, false },
+    { "abort", STD_STDLIB, false }, { "abs", STD_STDLIB, false },
+    { "assert", STD_ASSERT, false }, { "atoi", STD_STDLIB, false },
     { "atomic_fetch_add", STD_STDATOMIC, false },
     { "atomic_load", STD_STDATOMIC, false },
-    { "atomic_store", STD_STDATOMIC, false },
-
-    { "sig_atomic_t", STD_SIGNAL, false }, { "signal", STD_SIGNAL, false },
-    { "raise", STD_SIGNAL, false },
-
-    { "jmp_buf", STD_SETJMP, false }, { "setjmp", STD_SETJMP, false },
-    { "longjmp", STD_SETJMP, false },
-
-    { "I", STD_COMPLEX, false }, { "creal", STD_COMPLEX, false },
-    { "cimag", STD_COMPLEX, false },
-
-    { "pthread_t", STD_PTHREAD, false },
-    { "pthread_mutex_t", STD_PTHREAD, false },
-    { "pthread_cond_t", STD_PTHREAD, false },
+    { "atomic_store", STD_STDATOMIC, false }, { "bsearch", STD_STDLIB, false },
+    { "calloc", STD_STDLIB, false }, { "ceil", STD_MATH, true },
+    { "cimag", STD_COMPLEX, false }, { "clock", STD_TIME, false },
+    { "clock_t", STD_TIME, false }, { "cos", STD_MATH, true },
+    { "creal", STD_COMPLEX, false }, { "errno", STD_ERRNO, false },
+    { "exit", STD_STDLIB, false }, { "exp", STD_MATH, true },
+    { "fabs", STD_MATH, true }, { "false", STD_STDBOOL, false },
+    { "fclose", STD_STDIO, false }, { "ferror", STD_STDIO, false },
+    { "fflush", STD_STDIO, false }, { "fgetc", STD_STDIO, false },
+    { "floor", STD_MATH, true }, { "fopen", STD_STDIO, false },
+    { "fprintf", STD_STDIO, false }, { "fputc", STD_STDIO, false },
+    { "fputs", STD_STDIO, false }, { "fread", STD_STDIO, false },
+    { "free", STD_STDLIB, false }, { "fwrite", STD_STDIO, false },
+    { "int16_t", STD_STDINT, false }, { "int32_t", STD_STDINT, false },
+    { "int64_t", STD_STDINT, false }, { "int8_t", STD_STDINT, false },
+    { "intptr_t", STD_STDINT, false }, { "isalnum", STD_CTYPE, false },
+    { "isalpha", STD_CTYPE, false }, { "isdigit", STD_CTYPE, false },
+    { "isprint", STD_CTYPE, false }, { "isspace", STD_CTYPE, false },
+    { "iswalpha", STD_WCTYPE, false }, { "iswdigit", STD_WCTYPE, false },
+    { "isxdigit", STD_CTYPE, false }, { "jmp_buf", STD_SETJMP, false },
+    { "log", STD_MATH, true }, { "longjmp", STD_SETJMP, false },
+    { "malloc", STD_STDLIB, false }, { "max_align_t", STD_STDDEF, false },
+    { "memchr", STD_STRING, false }, { "memcmp", STD_STRING, false },
+    { "memcpy", STD_STRING, false }, { "memmove", STD_STRING, false },
+    { "memset", STD_STRING, false }, { "offsetof", STD_STDDEF, false },
+    { "pclose", STD_STDIO, false }, { "popen", STD_STDIO, false },
+    { "pow", STD_MATH, true }, { "printf", STD_STDIO, false },
     { "pthread_attr_t", STD_PTHREAD, false },
+    { "pthread_cond_t", STD_PTHREAD, false },
     { "pthread_create", STD_PTHREAD, false },
     { "pthread_join", STD_PTHREAD, false },
     { "pthread_mutex_init", STD_PTHREAD, false },
     { "pthread_mutex_lock", STD_PTHREAD, false },
+    { "pthread_mutex_t", STD_PTHREAD, false },
     { "pthread_mutex_unlock", STD_PTHREAD, false },
-
-    { "isalnum", STD_CTYPE, false }, { "isalpha", STD_CTYPE, false },
-    { "isdigit", STD_CTYPE, false }, { "isxdigit", STD_CTYPE, false },
-    { "isspace", STD_CTYPE, false }, { "isprint", STD_CTYPE, false },
+    { "pthread_t", STD_PTHREAD, false }, { "ptrdiff_t", STD_STDDEF, false },
+    { "putchar", STD_STDIO, false }, { "puts", STD_STDIO, false },
+    { "qsort", STD_STDLIB, false }, { "raise", STD_SIGNAL, false },
+    { "realloc", STD_STDLIB, false }, { "remove", STD_STDIO, false },
+    { "setjmp", STD_SETJMP, false }, { "sig_atomic_t", STD_SIGNAL, false },
+    { "signal", STD_SIGNAL, false }, { "sin", STD_MATH, true },
+    { "size_t", STD_STDDEF, false }, { "snprintf", STD_STDIO, false },
+    { "sprintf", STD_STDIO, false }, { "sqrt", STD_MATH, true },
+    { "stderr", STD_STDIO, false }, { "stdin", STD_STDIO, false },
+    { "stdout", STD_STDIO, false }, { "strcat", STD_STRING, false },
+    { "strchr", STD_STRING, false }, { "strcmp", STD_STRING, false },
+    { "strcpy", STD_STRING, false }, { "strlen", STD_STRING, false },
+    { "strncat", STD_STRING, false }, { "strncmp", STD_STRING, false },
+    { "strncpy", STD_STRING, false }, { "strrchr", STD_STRING, false },
+    { "strstr", STD_STRING, false }, { "strtod", STD_STDLIB, false },
+    { "strtol", STD_STDLIB, false }, { "strtoul", STD_STDLIB, false },
+    { "swprintf", STD_WCHAR, false }, { "tan", STD_MATH, true },
+    { "time", STD_TIME, false }, { "time_t", STD_TIME, false },
     { "tolower", STD_CTYPE, false }, { "toupper", STD_CTYPE, false },
-
+    { "towlower", STD_WCTYPE, false }, { "towupper", STD_WCTYPE, false },
+    { "true", STD_STDBOOL, false }, { "uint16_t", STD_STDINT, false },
+    { "uint32_t", STD_STDINT, false }, { "uint64_t", STD_STDINT, false },
+    { "uint8_t", STD_STDINT, false }, { "uintptr_t", STD_STDINT, false },
+    { "va_copy", STD_STDARG, false }, { "va_end", STD_STDARG, false },
     { "va_list", STD_STDARG, false }, { "va_start", STD_STDARG, false },
-    { "va_end", STD_STDARG, false }, { "va_copy", STD_STDARG, false }
+    { "vfprintf", STD_STDIO, false }, { "vsnprintf", STD_STDIO, false },
+    { "wchar_t", STD_WCHAR, false }, { "wcscmp", STD_WCHAR, false },
+    { "wcslen", STD_WCHAR, false }, { "wprintf", STD_WCHAR, false }
 };
 
 void std_usage_init(StdUsage *u)
@@ -119,15 +94,20 @@ void std_usage_init(StdUsage *u)
 bool std_mark_symbol(StdUsage *u, const char *name)
 {
     if (!name) return false;
-    size_t n = sizeof(STD_SYMS) / sizeof(STD_SYMS[0]);
-    for (size_t i = 0; i < n; ++i) {
-        if (strcmp(STD_SYMS[i].name, name) == 0) {
-            u->headers |= STD_SYMS[i].hdr;
-            if (STD_SYMS[i].libm) {
+    size_t lo = 0u;
+    size_t hi = sizeof(STD_SYMS) / sizeof(STD_SYMS[0]);
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2u;
+        int cmp = strcmp(STD_SYMS[mid].name, name);
+        if (cmp == 0) {
+            u->headers |= STD_SYMS[mid].hdr;
+            if (STD_SYMS[mid].libm) {
                 u->needs_libm = true;
             }
             return true;
         }
+        if (cmp < 0) lo = mid + 1u;
+        else hi = mid;
     }
     return false;
 }

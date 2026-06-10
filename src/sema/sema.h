@@ -30,7 +30,15 @@ typedef struct Symbol {
     bool is_const;
     AstType *ty;
     AstDecl *decl;
+    size_t g_sym_next;
+    size_t g_type_next;
 } Symbol;
+
+typedef struct SymHash {
+    size_t *heads;
+    size_t cap;
+    size_t count;
+} SymHash;
 
 typedef struct Scope {
     Symbol *syms;
@@ -47,6 +55,9 @@ typedef struct Sema {
     LoadedUnit *unit;
     Scope *global;
     Scope *scope;
+    SymHash g_syms;
+    SymHash g_types;
+    SymHash g_methods;
     AstDecl *cur_fn;
     uint32_t cur_file_id;
     int loop_depth;

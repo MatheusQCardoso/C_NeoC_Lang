@@ -16,6 +16,84 @@ void s_pop_scope(Sema *s)
     }
 }
 
+static uint32_t hash_mix_str(uint32_t h, const char *s)
+{
+    for (const unsigned char *p = (const unsigned char *)s; *p; ++p) {
+        h ^= *p;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static uint32_t hash_cstr(const char *s)
+{
+    return hash_mix_str(2166136261u, s);
+}
+
+static uint32_t hash_pair(const char *a, const char *b)
+{
+    uint32_t h = hash_mix_str(2166136261u, a);
+    h ^= 0xFFu;
+    h *= 16777619u;
+    return hash_mix_str(h, b);
+}
+
+static bool s_str_eq(const char *a, const char *b)
+{
+    return a == b || strcmp(a, b) == 0;
+}
+
+static bool sym_matches_table(const Symbol *sym, int which)
+{
+    if (!sym->name) return false;
+    if (which == 0) return !sym->owner_type;
+    if (which == 1) {
+        return sym->kind == SYM_TYPE || sym->kind == SYM_ENUM ||
+               sym->kind == SYM_ERROR;
+    }
+    return sym->kind == SYM_METHOD && sym->owner_type != NULL;
+}
+
+static void sym_hash_link(Symbol *sym, SymHash *h, size_t idx, int which)
+{
+    uint32_t hv = (which == 2) ? hash_pair(sym->owner_type, sym->name)
+                               : hash_cstr(sym->name);
+    size_t b = (size_t)(hv & (uint32_t)(h->cap - 1u));
+    if (which == 1) {
+        sym->g_type_next = h->heads[b];
+    } else {
+        sym->g_sym_next = h->heads[b];
+    }
+    h->heads[b] = idx + 1u;
+    h->count++;
+}
+
+static void sym_hash_insert(Sema *s, SymHash *h, size_t idx, int which)
+{
+    if ((h->count + 1u) * 2u >= h->cap) {
+        size_t nc = h->cap ? h->cap * 2u : 128u;
+        h->heads = (size_t *)arena_alloc_zero(s->arena, nc * sizeof(size_t));
+        h->cap = nc;
+        h->count = 0u;
+        for (size_t i = 0; i < s->global->count; ++i) {
+            Symbol *cur = &s->global->syms[i];
+            if (sym_matches_table(cur, which)) {
+                sym_hash_link(cur, h, i, which);
+            }
+        }
+        return;
+    }
+    sym_hash_link(&s->global->syms[idx], h, idx, which);
+}
+
+static void s_index_global(Sema *s, size_t idx)
+{
+    Symbol *sym = &s->global->syms[idx];
+    if (sym_matches_table(sym, 0)) sym_hash_insert(s, &s->g_syms, idx, 0);
+    if (sym_matches_table(sym, 1)) sym_hash_insert(s, &s->g_types, idx, 1);
+    if (sym_matches_table(sym, 2)) sym_hash_insert(s, &s->g_methods, idx, 2);
+}
+
 Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
                   AstType *ty, AstDecl *decl)
 {
@@ -31,7 +109,8 @@ Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
         sc->syms = ns;
         sc->cap = nc;
     }
-    Symbol *sym = &sc->syms[sc->count++];
+    size_t idx = sc->count++;
+    Symbol *sym = &sc->syms[idx];
     memset(sym, 0, sizeof(*sym));
     sym->kind = kind;
     sym->name = name;
@@ -46,22 +125,33 @@ Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
     if (ty) {
         sym->is_const = ty->is_const;
     }
+    if (sc == s->global) {
+        s_index_global(s, idx);
+    }
     return sym;
 }
 
 Symbol *s_lookup(Sema *s, const char *name)
 {
-    for (Scope *sc = s->scope; sc; sc = sc->parent) {
+    if (!name) return NULL;
+    for (Scope *sc = s->scope; sc && sc != s->global; sc = sc->parent) {
         for (size_t i = sc->count; i > 0u; --i) {
             Symbol *sym = &sc->syms[i - 1u];
-            if (sc == s->global && sym->is_static &&
-                sym->file_id != s->cur_file_id) {
-                continue;
-            }
-            if (!sym->owner_type && sym->name &&
-                strcmp(sym->name, name) == 0) {
+            if (!sym->owner_type && sym->name && s_str_eq(sym->name, name)) {
                 return sym;
             }
+        }
+    }
+    if (s->g_syms.cap == 0u) return NULL;
+    size_t b = (size_t)(hash_cstr(name) & (uint32_t)(s->g_syms.cap - 1u));
+    for (size_t cur = s->g_syms.heads[b]; cur != 0u; ) {
+        Symbol *sym = &s->global->syms[cur - 1u];
+        cur = sym->g_sym_next;
+        if (sym->is_static && sym->file_id != s->cur_file_id) {
+            continue;
+        }
+        if (s_str_eq(sym->name, name)) {
+            return sym;
         }
     }
     return NULL;
@@ -69,12 +159,13 @@ Symbol *s_lookup(Sema *s, const char *name)
 
 Symbol *s_lookup_method(Sema *s, const char *owner, const char *name)
 {
-    if (!owner || !name) return NULL;
-    for (size_t i = s->global->count; i > 0u; --i) {
-        Symbol *sym = &s->global->syms[i - 1u];
-        if (sym->kind == SYM_METHOD && sym->owner_type &&
-            strcmp(sym->owner_type, owner) == 0 &&
-            strcmp(sym->name, name) == 0) {
+    if (!owner || !name || s->g_methods.cap == 0u) return NULL;
+    size_t b = (size_t)(hash_pair(owner, name) &
+                        (uint32_t)(s->g_methods.cap - 1u));
+    for (size_t cur = s->g_methods.heads[b]; cur != 0u; ) {
+        Symbol *sym = &s->global->syms[cur - 1u];
+        cur = sym->g_sym_next;
+        if (s_str_eq(sym->owner_type, owner) && s_str_eq(sym->name, name)) {
             return sym;
         }
     }
@@ -83,12 +174,12 @@ Symbol *s_lookup_method(Sema *s, const char *owner, const char *name)
 
 Symbol *s_lookup_type(Sema *s, const char *name)
 {
-    if (!name) return NULL;
-    for (size_t i = s->global->count; i > 0u; --i) {
-        Symbol *sym = &s->global->syms[i - 1u];
-        if ((sym->kind == SYM_TYPE || sym->kind == SYM_ENUM ||
-             sym->kind == SYM_ERROR) &&
-            sym->name && strcmp(sym->name, name) == 0) {
+    if (!name || s->g_types.cap == 0u) return NULL;
+    size_t b = (size_t)(hash_cstr(name) & (uint32_t)(s->g_types.cap - 1u));
+    for (size_t cur = s->g_types.heads[b]; cur != 0u; ) {
+        Symbol *sym = &s->global->syms[cur - 1u];
+        cur = sym->g_type_next;
+        if (s_str_eq(sym->name, name)) {
             return sym;
         }
     }

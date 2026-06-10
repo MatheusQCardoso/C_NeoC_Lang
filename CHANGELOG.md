@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.26.0
+- Replaced linear scans in `Sema` global lookups (`s_lookup`, `s_lookup_type`, `s_lookup_method` in `src/sema/sema.h` and `src/sema/sema.c`) with arena-backed chained hash tables (`g_syms`, `g_types`, `g_methods`) preserving exact newest-first order and per-file `static` scoping.
+- Replaced the 86-entry linear `KW_TABLE` scan in `lex_lookup_kw` (`src/lexer/lex_core.c`) with `O(1)` length-bucketed `switch (len)` dispatch and `memcmp`.
+- Sorted all 136 entries in `STD_SYMS` (`src/std_map/std_map.c`) in strict `strcmp` ASCII order and replaced the linear scan in `std_mark_symbol` with binary search.
+- Added open-addressing pointer-hash buckets (`buckets`, `bucket_cap`, `bucket_synced`) to `TypeNameSet` (`src/parser/parser.h`, `src/parser/parse_type.c`) with lazy rebuild on rollback.
+- Updated `README.md` and added unit coverage in `tests/unit/test_lexer.c` and `tests/unit/test_sema.c`.
+
 ## 0.25.0
 - Emitted native C `switch (...)` jump tables in `src/emit/emit_ctrl.c` for unguarded, range-free integer/char/enum and tagged-union `switch` statements and expressions (skipping `break`-containing statement switches to preserve loop-`break` semantics).
 - Added a single-pass `char tmp[256]` stack fast path in `nc_str_fmt` (`src/emit/emit_string.c`) before falling back to a second `vsnprintf` call.

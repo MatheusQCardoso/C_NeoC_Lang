@@ -91,10 +91,70 @@ static void test_negative_diagnostics(void)
     }
 }
 
+static void test_fast_lookups(void)
+{
+    /* Binary search over sorted STD_SYMS boundary & negative entries */
+    StdUsage u;
+    std_usage_init(&u);
+    assert(std_mark_symbol(&u, "CHAR_BIT"));
+    assert(std_mark_symbol(&u, "_popen"));
+    assert(std_mark_symbol(&u, "assert"));
+    assert(std_mark_symbol(&u, "printf"));
+    assert(std_mark_symbol(&u, "sqrt"));
+    assert(std_mark_symbol(&u, "va_list"));
+    assert(std_mark_symbol(&u, "wprintf"));
+    assert(!std_mark_symbol(&u, "not_a_std_sym"));
+    assert(u.needs_libm);
+    assert((u.headers & STD_LIMITS) != 0u);
+    assert((u.headers & STD_STDIO) != 0u);
+    assert((u.headers & STD_ASSERT) != 0u);
+    assert((u.headers & STD_MATH) != 0u);
+    assert((u.headers & STD_STDARG) != 0u);
+    assert((u.headers & STD_WCHAR) != 0u);
+
+    /* Duplicate static symbols across two files + hash table rehash (>64) */
+    const char *f1 = "tests/tmp/sema_dup1.nc";
+    const char *f2 = "tests/tmp/sema_dup2.nc";
+    StrBuf b1, b2;
+    sb_init(&b1);
+    sb_init(&b2);
+    sb_append(&b1, "static i32 shared_fn() => 1\n");
+    for (int i = 0; i < 80; ++i) {
+        sb_printf(&b1, "struct T%d { i32 v }\n", i);
+        sb_printf(&b1, "i32 T%d.get() => self.v\n", i);
+    }
+    sb_append(&b2,
+        "include \"sema_dup1\"\n"
+        "static i32 shared_fn() => 2\n"
+        "i32 main() { T79 t = { 79 }; return shared_fn() + t.get() }\n");
+    assert(plat_write_file(f1, sb_cstr(&b1), b1.len));
+    assert(plat_write_file(f2, sb_cstr(&b2), b2.len));
+    sb_free(&b1);
+    sb_free(&b2);
+
+    Arena a; InternTable it; DiagEngine d; LoadedUnit lu; Sema s;
+    arena_init(&a, 0u); intern_init(&it, &a); diag_init(&d, stderr);
+    d.use_color = false;
+    assert(analyze_file(f2, &a, &it, &d, &u, &lu, &s));
+    assert(s_lookup_type(&s, "T0") != NULL);
+    assert(s_lookup_type(&s, "T79") != NULL);
+    assert(s_lookup_method(&s, "T0", "get") != NULL);
+    assert(s_lookup_method(&s, "T79", "get") != NULL);
+    assert(s.g_types.cap >= 128u);
+    assert(s.g_methods.cap >= 128u);
+    s.cur_file_id = lu.files[0].file_id;
+    Symbol *s0 = s_lookup(&s, "shared_fn");
+    s.cur_file_id = lu.files[1].file_id;
+    Symbol *s1 = s_lookup(&s, "shared_fn");
+    assert(s0 && s1 && s0 != s1);
+    loader_free(&lu); diag_free(&d); intern_free(&it); arena_free(&a);
+}
+
 int main(void)
 {
     test_multifile_and_std_minimality();
     test_negative_diagnostics();
-    printf("test_sema: all 2 suites passed\n");
+    test_fast_lookups();
+    printf("test_sema: all 3 suites passed\n");
     return 0;
 }

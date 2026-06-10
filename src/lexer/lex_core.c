@@ -9,65 +9,104 @@ typedef struct KwPair {
     TokenKind kind;
 } KwPair;
 
-static const KwPair KW_TABLE[] = {
-    { "auto", TOK_KW_AUTO }, { "break", TOK_KW_BREAK },
-    { "case", TOK_KW_CASE }, { "char", TOK_KW_CHAR },
-    { "const", TOK_KW_CONST }, { "continue", TOK_KW_CONTINUE },
-    { "default", TOK_KW_DEFAULT }, { "do", TOK_KW_DO },
-    { "double", TOK_KW_DOUBLE }, { "else", TOK_KW_ELSE },
-    { "enum", TOK_KW_ENUM }, { "extern", TOK_KW_EXTERN },
-    { "float", TOK_KW_FLOAT }, { "for", TOK_KW_FOR },
-    { "goto", TOK_KW_GOTO }, { "if", TOK_KW_IF },
-    { "inline", TOK_KW_INLINE }, { "int", TOK_KW_INT },
-    { "long", TOK_KW_LONG }, { "register", TOK_KW_REGISTER },
-    { "restrict", TOK_KW_RESTRICT }, { "return", TOK_KW_RETURN },
-    { "short", TOK_KW_SHORT }, { "signed", TOK_KW_SIGNED },
-    { "sizeof", TOK_KW_SIZEOF }, { "static", TOK_KW_STATIC },
-    { "struct", TOK_KW_STRUCT }, { "switch", TOK_KW_SWITCH },
-    { "typedef", TOK_KW_TYPEDEF }, { "union", TOK_KW_UNION },
-    { "unsigned", TOK_KW_UNSIGNED }, { "void", TOK_KW_VOID },
-    { "volatile", TOK_KW_VOLATILE }, { "while", TOK_KW_WHILE },
-    { "_Atomic", TOK_KW_ATOMIC }, { "_Complex", TOK_KW_COMPLEX },
-    { "_Noreturn", TOK_KW_NORETURN }, { "_Alignas", TOK_KW_ALIGNAS_C },
-    { "_Alignof", TOK_KW_ALIGNOF_C },
-    { "_Static_assert", TOK_KW_STATIC_ASSERT_C },
-    { "_Thread_local", TOK_KW_THREAD_LOCAL_C }, { "_Bool", TOK_KW_BOOL_C },
-    { "include", TOK_KW_INCLUDE },
-    { "i8", TOK_KW_I8 }, { "i16", TOK_KW_I16 },
-    { "i32", TOK_KW_I32 }, { "i64", TOK_KW_I64 },
-    { "u8", TOK_KW_U8 }, { "u16", TOK_KW_U16 },
-    { "u32", TOK_KW_U32 }, { "u64", TOK_KW_U64 },
-    { "isize", TOK_KW_ISIZE }, { "usize", TOK_KW_USIZE },
-    { "f32", TOK_KW_F32 }, { "f64", TOK_KW_F64 },
-    { "bool", TOK_KW_BOOL }, { "wchar", TOK_KW_WCHAR },
-    { "str", TOK_KW_STR }, { "wstr", TOK_KW_WSTR },
-    { "true", TOK_KW_TRUE }, { "false", TOK_KW_FALSE },
-    { "fn", TOK_KW_FN },
-    { "fail", TOK_KW_FAIL }, { "catch", TOK_KW_CATCH },
-    { "defer", TOK_KW_DEFER }, { "guard", TOK_KW_GUARD },
-    { "in", TOK_KW_IN }, { "tagged", TOK_KW_TAGGED },
-    { "packed", TOK_KW_PACKED }, { "alignas", TOK_KW_ALIGNAS },
-    { "alignof", TOK_KW_ALIGNOF }, { "static_assert", TOK_KW_STATIC_ASSERT },
-    { "thread_local", TOK_KW_THREAD_LOCAL }, { "as", TOK_KW_AS },
-    { "bitcast", TOK_KW_BITCAST }, { "uninit", TOK_KW_UNINIT },
-    { "comptime", TOK_KW_COMPTIME }, { "typeof", TOK_KW_TYPEOF },
-    { "nameof", TOK_KW_NAMEOF }, { "typeinfo", TOK_KW_TYPEINFO },
-    { "embed", TOK_KW_EMBED }, { "test", TOK_KW_TEST },
-    { "todo", TOK_KW_TODO }, { "map", TOK_KW_MAP },
-    { "Error", TOK_KW_ERROR_TYPE }, { "any", TOK_KW_ANY }
-};
-
-TokenKind lex_lookup_kw(const char *interned, size_t len)
+static TokenKind kw_scan(const KwPair *tbl, size_t n, const char *s,
+                         size_t len)
 {
-    size_t n = sizeof(KW_TABLE) / sizeof(KW_TABLE[0]);
     for (size_t i = 0; i < n; ++i) {
-        if (strlen(KW_TABLE[i].name) == len &&
-            memcmp(KW_TABLE[i].name, interned, len) == 0) {
-            return KW_TABLE[i].kind;
-        }
+        if (memcmp(tbl[i].name, s, len) == 0) return tbl[i].kind;
     }
     return TOK_IDENT;
 }
+
+#define KW_MATCH(tbl, s, len) \
+    kw_scan((tbl), sizeof(tbl) / sizeof((tbl)[0]), (s), (len))
+
+TokenKind lex_lookup_kw(const char *interned, size_t len)
+{
+    static const KwPair K2[] = {
+        { "do", TOK_KW_DO }, { "if", TOK_KW_IF }, { "i8", TOK_KW_I8 },
+        { "u8", TOK_KW_U8 }, { "fn", TOK_KW_FN }, { "in", TOK_KW_IN },
+        { "as", TOK_KW_AS }
+    };
+    static const KwPair K3[] = {
+        { "for", TOK_KW_FOR }, { "int", TOK_KW_INT }, { "i16", TOK_KW_I16 },
+        { "i32", TOK_KW_I32 }, { "i64", TOK_KW_I64 }, { "u16", TOK_KW_U16 },
+        { "u32", TOK_KW_U32 }, { "u64", TOK_KW_U64 }, { "f32", TOK_KW_F32 },
+        { "f64", TOK_KW_F64 }, { "str", TOK_KW_STR }, { "map", TOK_KW_MAP },
+        { "any", TOK_KW_ANY }
+    };
+    static const KwPair K4[] = {
+        { "auto", TOK_KW_AUTO }, { "case", TOK_KW_CASE },
+        { "char", TOK_KW_CHAR }, { "else", TOK_KW_ELSE },
+        { "enum", TOK_KW_ENUM }, { "goto", TOK_KW_GOTO },
+        { "long", TOK_KW_LONG }, { "void", TOK_KW_VOID },
+        { "bool", TOK_KW_BOOL }, { "wstr", TOK_KW_WSTR },
+        { "true", TOK_KW_TRUE }, { "fail", TOK_KW_FAIL },
+        { "test", TOK_KW_TEST }, { "todo", TOK_KW_TODO }
+    };
+    static const KwPair K5[] = {
+        { "break", TOK_KW_BREAK }, { "const", TOK_KW_CONST },
+        { "float", TOK_KW_FLOAT }, { "short", TOK_KW_SHORT },
+        { "union", TOK_KW_UNION }, { "while", TOK_KW_WHILE },
+        { "_Bool", TOK_KW_BOOL_C }, { "isize", TOK_KW_ISIZE },
+        { "usize", TOK_KW_USIZE }, { "wchar", TOK_KW_WCHAR },
+        { "false", TOK_KW_FALSE }, { "catch", TOK_KW_CATCH },
+        { "defer", TOK_KW_DEFER }, { "guard", TOK_KW_GUARD },
+        { "embed", TOK_KW_EMBED }, { "Error", TOK_KW_ERROR_TYPE }
+    };
+    static const KwPair K6[] = {
+        { "double", TOK_KW_DOUBLE }, { "extern", TOK_KW_EXTERN },
+        { "inline", TOK_KW_INLINE }, { "return", TOK_KW_RETURN },
+        { "signed", TOK_KW_SIGNED }, { "sizeof", TOK_KW_SIZEOF },
+        { "static", TOK_KW_STATIC }, { "struct", TOK_KW_STRUCT },
+        { "switch", TOK_KW_SWITCH }, { "tagged", TOK_KW_TAGGED },
+        { "packed", TOK_KW_PACKED }, { "uninit", TOK_KW_UNINIT },
+        { "typeof", TOK_KW_TYPEOF }, { "nameof", TOK_KW_NAMEOF }
+    };
+    static const KwPair K7[] = {
+        { "default", TOK_KW_DEFAULT }, { "typedef", TOK_KW_TYPEDEF },
+        { "_Atomic", TOK_KW_ATOMIC }, { "include", TOK_KW_INCLUDE },
+        { "alignas", TOK_KW_ALIGNAS }, { "alignof", TOK_KW_ALIGNOF },
+        { "bitcast", TOK_KW_BITCAST }
+    };
+    static const KwPair K8[] = {
+        { "continue", TOK_KW_CONTINUE }, { "register", TOK_KW_REGISTER },
+        { "restrict", TOK_KW_RESTRICT }, { "unsigned", TOK_KW_UNSIGNED },
+        { "volatile", TOK_KW_VOLATILE }, { "_Complex", TOK_KW_COMPLEX },
+        { "_Alignas", TOK_KW_ALIGNAS_C }, { "_Alignof", TOK_KW_ALIGNOF_C },
+        { "comptime", TOK_KW_COMPTIME }, { "typeinfo", TOK_KW_TYPEINFO }
+    };
+    switch (len) {
+        case 2: return KW_MATCH(K2, interned, 2u);
+        case 3: return KW_MATCH(K3, interned, 3u);
+        case 4: return KW_MATCH(K4, interned, 4u);
+        case 5: return KW_MATCH(K5, interned, 5u);
+        case 6: return KW_MATCH(K6, interned, 6u);
+        case 7: return KW_MATCH(K7, interned, 7u);
+        case 8: return KW_MATCH(K8, interned, 8u);
+        case 9:
+            return memcmp(interned, "_Noreturn", 9u) == 0
+                       ? TOK_KW_NORETURN : TOK_IDENT;
+        case 12:
+            return memcmp(interned, "thread_local", 12u) == 0
+                       ? TOK_KW_THREAD_LOCAL : TOK_IDENT;
+        case 13:
+            if (memcmp(interned, "_Thread_local", 13u) == 0) {
+                return TOK_KW_THREAD_LOCAL_C;
+            }
+            if (memcmp(interned, "static_assert", 13u) == 0) {
+                return TOK_KW_STATIC_ASSERT;
+            }
+            return TOK_IDENT;
+        case 14:
+            return memcmp(interned, "_Static_assert", 14u) == 0
+                       ? TOK_KW_STATIC_ASSERT_C : TOK_IDENT;
+        default:
+            return TOK_IDENT;
+    }
+}
+
+#undef KW_MATCH
 
 char lex_peek(const Lexer *l, size_t ahead)
 {
