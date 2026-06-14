@@ -70,6 +70,21 @@ static void test_str_and_intern(void)
     assert(strcmp(sb_cstr(&sb), "NeoC 11") == 0);
     sb_clear(&sb);
     assert(strcmp(sb_cstr(&sb), "") == 0);
+    /* Short (<64), medium (~200), and long (>512) sb_printf paths */
+    sb_printf(&sb, "n=%d", 7);
+    assert(strcmp(sb_cstr(&sb), "n=7") == 0);
+    char med[210];
+    memset(med, 'a', 200u);
+    med[200] = '\0';
+    sb_clear(&sb);
+    sb_printf(&sb, "%s", med);
+    assert(sb.len == 200u && strcmp(sb_cstr(&sb), med) == 0);
+    char lng[610];
+    memset(lng, 'b', 600u);
+    lng[600] = '\0';
+    sb_clear(&sb);
+    sb_printf(&sb, "%s!", lng);
+    assert(sb.len == 601u && sb.data[600] == '!');
     sb_free(&sb);
 }
 
@@ -116,8 +131,10 @@ static void test_diag(void)
 
     const char *src = "i32 x = 1\r\nfoo .Red\r\n";
     uint32_t fid = diag_add_file(&d, "sample.nc", src, strlen(src));
+    assert(d.files[fid].line_offsets == NULL);
     SourceLoc loc = { fid, 2u, 5u, 4u };
     diag_error_hint(&d, loc, "write Color.Red", "cannot infer type for .Red");
+    assert(d.files[fid].line_offsets != NULL);
 
     assert(d.error_count == 1u);
     assert(d.warn_count == 0u);

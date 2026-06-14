@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.27.0
+- Switched `sb_printf` (`src/str.c`) to single-pass optimistic formatting (in-place when buffer slack `>= 64`, 256-byte stack fast path otherwise, heap retry only on truncation).
+- Added POSIX `fstat` single-allocation `fread` fast path to `plat_read_file` (`src/platform.c`).
+- Made `diag_add_file` (`src/diag.c`) defer `line_offsets` construction until the first diagnostic snippet is actually printed (`ensure_line_offsets`).
+- Emitted the `neoc test` platform preamble directly in `emit_unit_c` (`src/emit/emit_unit.c`), removing the full-buffer copy in `src/driver/driver.c`, and cached content-hashed `neoc test` binaries when no extra `cc` flags are passed.
+- Added `sb_printf` and lazy `diag` unit assertions in `tests/unit/test_foundation.c`.
+
 ## 0.26.0
 - Replaced linear scans in `Sema` global lookups (`s_lookup`, `s_lookup_type`, `s_lookup_method` in `src/sema/sema.h` and `src/sema/sema.c`) with arena-backed chained hash tables (`g_syms`, `g_types`, `g_methods`) preserving exact newest-first order and per-file `static` scoping.
 - Replaced the 86-entry linear `KW_TABLE` scan in `lex_lookup_kw` (`src/lexer/lex_core.c`) with `O(1)` length-bucketed `switch (len)` dispatch and `memcmp`.

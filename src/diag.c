@@ -74,30 +74,33 @@ uint32_t diag_add_file(DiagEngine *d, const char *path,
         d->file_cap = ncap;
     }
 
-    size_t *offs = NULL;
-    size_t count = 0;
-    size_t cap = 0;
-    push_offset(&offs, &count, &cap, 0u);
-
-    for (size_t i = 0; i < len; ++i) {
-        if (src[i] == '\r') {
-            if (i + 1u < len && src[i + 1u] == '\n') {
-                ++i;
-            }
-            push_offset(&offs, &count, &cap, i + 1u);
-        } else if (src[i] == '\n') {
-            push_offset(&offs, &count, &cap, i + 1u);
-        }
-    }
-
     uint32_t id = (uint32_t)d->file_count;
     d->files[id].path = path ? path : "<input>";
     d->files[id].src = src ? src : "";
     d->files[id].len = len;
-    d->files[id].line_offsets = offs;
-    d->files[id].line_count = count;
+    d->files[id].line_offsets = NULL;
+    d->files[id].line_count = 0u;
     d->file_count++;
     return id;
+}
+
+static void ensure_line_offsets(SourceFile *f)
+{
+    if (f->line_offsets) return;
+    size_t *offs = NULL;
+    size_t count = 0u;
+    size_t cap = 0u;
+    push_offset(&offs, &count, &cap, 0u);
+    for (size_t i = 0; i < f->len; ++i) {
+        if (f->src[i] == '\r') {
+            if (i + 1u < f->len && f->src[i + 1u] == '\n') ++i;
+            push_offset(&offs, &count, &cap, i + 1u);
+        } else if (f->src[i] == '\n') {
+            push_offset(&offs, &count, &cap, i + 1u);
+        }
+    }
+    f->line_offsets = offs;
+    f->line_count = count;
 }
 
 static size_t line_end_offset(const SourceFile *f, size_t line_idx)
@@ -118,7 +121,8 @@ static void print_snippet(DiagEngine *d, SourceLoc loc)
     if (loc.file_id >= d->file_count || loc.line == 0u) {
         return;
     }
-    const SourceFile *f = &d->files[loc.file_id];
+    SourceFile *f = &d->files[loc.file_id];
+    ensure_line_offsets(f);
     size_t lidx = (size_t)(loc.line - 1u);
     if (lidx >= f->line_count) {
         return;

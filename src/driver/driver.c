@@ -47,21 +47,6 @@ static bool compile_to_c(const CliOptions *opts,
         }
         ok = emit_unit_c(&arena, &diag, &usage, &unit, &sema, is_test_mode,
                          opts->no_bounds_check, c_out);
-        if (ok && is_test_mode) {
-            StrBuf wrapped;
-            sb_init(&wrapped);
-            sb_append(&wrapped,
-                "#ifndef _WIN32\n"
-                "#define _POSIX_C_SOURCE 200809L\n"
-                "#include <sys/wait.h>\n"
-                "#include <unistd.h>\n"
-                "#else\n"
-                "#include <windows.h>\n"
-                "#endif\n");
-            sb_append_n(&wrapped, sb_cstr(c_out), c_out->len);
-            sb_free(c_out);
-            *c_out = wrapped;
-        }
     }
 
     if (u_out) {
@@ -324,23 +309,30 @@ int driver_test(const CliOptions *opts)
               plat_exe_ext());
 
     int rc = 1;
-    if (plat_write_file(sb_cstr(&tmp_c), sb_cstr(&c_out), c_out.len)) {
-        rc = invoke_cc(opts, sb_cstr(&tmp_c), sb_cstr(&tmp_bin),
-                       usage.needs_libm, true, target);
-        remove(sb_cstr(&tmp_c));
-        if (rc == 0) {
-            const char *targv[5];
-            size_t tc = 0u;
-            targv[tc++] = sb_cstr(&tmp_bin);
-            if (opts->test_filter) {
-                targv[tc++] = "-f";
-                targv[tc++] = opts->test_filter;
-            }
-            if (opts->test_exact) {
-                targv[tc++] = "--exact";
-            }
-            targv[tc] = NULL;
-            rc = plat_run_cmd(targv);
+    bool use_cache = (opts->extra_count == 0u);
+    bool have_bin = (use_cache && plat_file_exists(sb_cstr(&tmp_bin)));
+    if (!have_bin) {
+        if (plat_write_file(sb_cstr(&tmp_c), sb_cstr(&c_out), c_out.len)) {
+            rc = invoke_cc(opts, sb_cstr(&tmp_c), sb_cstr(&tmp_bin),
+                           usage.needs_libm, true, target);
+            remove(sb_cstr(&tmp_c));
+            have_bin = (rc == 0);
+        }
+    }
+    if (have_bin) {
+        const char *targv[5];
+        size_t tc = 0u;
+        targv[tc++] = sb_cstr(&tmp_bin);
+        if (opts->test_filter) {
+            targv[tc++] = "-f";
+            targv[tc++] = opts->test_filter;
+        }
+        if (opts->test_exact) {
+            targv[tc++] = "--exact";
+        }
+        targv[tc] = NULL;
+        rc = plat_run_cmd(targv);
+        if (!use_cache) {
             remove(sb_cstr(&tmp_bin));
         }
     }

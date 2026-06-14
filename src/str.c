@@ -189,13 +189,36 @@ void sb_printf(StrBuf *b, const char *fmt, ...)
     va_start(ap, fmt);
     va_copy(ap2, ap);
 
-    int need = vsnprintf(NULL, 0, fmt, ap);
+    if (b->data && b->cap - b->len >= 64u) {
+        size_t avail = b->cap - b->len;
+        int need = vsnprintf(b->data + b->len, avail, fmt, ap);
+        va_end(ap);
+        if (need >= 0 && (size_t)need < avail) {
+            b->len += (size_t)need;
+            va_end(ap2);
+            return;
+        }
+        if (need > 0) {
+            sb_reserve(b, (size_t)need);
+            vsnprintf(b->data + b->len, (size_t)need + 1u, fmt, ap2);
+            b->len += (size_t)need;
+        }
+        va_end(ap2);
+        return;
+    }
+
+    char tmp[256];
+    int need = vsnprintf(tmp, sizeof(tmp), fmt, ap);
     va_end(ap);
 
     if (need > 0) {
-        sb_reserve(b, (size_t)need);
-        vsnprintf(b->data + b->len, (size_t)need + 1u, fmt, ap2);
-        b->len += (size_t)need;
+        if ((size_t)need < sizeof(tmp)) {
+            sb_append_n(b, tmp, (size_t)need);
+        } else {
+            sb_reserve(b, (size_t)need);
+            vsnprintf(b->data + b->len, (size_t)need + 1u, fmt, ap2);
+            b->len += (size_t)need;
+        }
     }
     va_end(ap2);
 }

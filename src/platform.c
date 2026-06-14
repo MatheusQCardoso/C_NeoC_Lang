@@ -28,6 +28,38 @@ char *plat_read_file(const char *path, size_t *out_len)
         return NULL;
     }
 
+#ifndef _WIN32
+    struct stat st;
+    if (fstat(fileno(fp), &st) == 0 && S_ISREG(st.st_mode) &&
+        st.st_size >= 0) {
+        size_t sz = (size_t)st.st_size;
+        char *data = (char *)malloc(sz + 1u);
+        if (!data) {
+            fclose(fp);
+            return NULL;
+        }
+        size_t off = 0u;
+        while (off < sz) {
+            size_t n = fread(data + off, 1u, sz - off, fp);
+            if (n == 0u) {
+                if (ferror(fp)) {
+                    fclose(fp);
+                    free(data);
+                    return NULL;
+                }
+                break;
+            }
+            off += n;
+        }
+        fclose(fp);
+        data[off] = '\0';
+        if (out_len) {
+            *out_len = off;
+        }
+        return data;
+    }
+#endif
+
     StrBuf buf;
     sb_init(&buf);
     char tmp[4096];
