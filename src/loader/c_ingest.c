@@ -2,8 +2,26 @@
 #include "platform.h"
 
 #include <ctype.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+static size_t kt_hash(const char *s)
+{
+    uint64_t h = ((uint64_t)(uintptr_t)s >> 3) * 11400714819323198485ULL;
+    return (size_t)(h ^ (h >> 32));
+}
+
+static void kt_put(const char **buckets, size_t cap, const char *name)
+{
+    size_t mask = cap - 1u;
+    size_t idx = kt_hash(name) & mask;
+    while (buckets[idx] != NULL) {
+        if (buckets[idx] == name) return;
+        idx = (idx + 1u) & mask;
+    }
+    buckets[idx] = name;
+}
 
 void loader_add_known_type(LoadedUnit *u, Arena *arena, InternTable *intern,
                            const char *name)
@@ -11,8 +29,13 @@ void loader_add_known_type(LoadedUnit *u, Arena *arena, InternTable *intern,
     (void)arena;
     if (!name || !name[0]) return;
     const char *inm = intern_cstr(intern, name);
-    for (size_t i = 0; i < u->known_type_count; ++i) {
-        if (u->known_types[i] == inm) return;
+    if (u->kt_bcap > 0u) {
+        size_t mask = u->kt_bcap - 1u;
+        size_t idx = kt_hash(inm) & mask;
+        while (u->kt_buckets[idx] != NULL) {
+            if (u->kt_buckets[idx] == inm) return;
+            idx = (idx + 1u) & mask;
+        }
     }
     if (u->known_type_count == u->known_type_cap) {
         size_t nc = u->known_type_cap ? u->known_type_cap * 2u : 32u;
@@ -23,6 +46,19 @@ void loader_add_known_type(LoadedUnit *u, Arena *arena, InternTable *intern,
         u->known_type_cap = nc;
     }
     u->known_types[u->known_type_count++] = inm;
+    if ((u->known_type_count + 1u) * 2u >= u->kt_bcap) {
+        size_t nbc = u->kt_bcap ? u->kt_bcap * 2u : 64u;
+        const char **nb = (const char **)calloc(nbc, sizeof(const char *));
+        if (!nb) return;
+        for (size_t i = 0; i < u->known_type_count; ++i) {
+            kt_put(nb, nbc, u->known_types[i]);
+        }
+        free((void *)u->kt_buckets);
+        u->kt_buckets = nb;
+        u->kt_bcap = nbc;
+    } else {
+        kt_put(u->kt_buckets, u->kt_bcap, inm);
+    }
 }
 
 static void dir_prefix(const char *path, StrBuf *out)
@@ -144,6 +180,26 @@ void loader_ingest_c_header(LoadedUnit *u, Arena *arena, InternTable *intern,
     char *raw = NULL;
     size_t rlen = 0u;
     if (plat_file_exists(sb_cstr(&resolved))) {
+        const char *hdr_key = intern_n(intern, sb_cstr(&resolved),
+                                       resolved.len);
+        for (size_t i = 0; i < u->ingested_count; ++i) {
+            if (u->ingested_hdrs[i] == hdr_key) {
+                sb_free(&resolved);
+                return;
+            }
+        }
+        if (u->ingested_count == u->ingested_cap) {
+            size_t nc = u->ingested_cap ? u->ingested_cap * 2u : 16u;
+            const char **nh = (const char **)realloc(
+                (void *)u->ingested_hdrs, nc * sizeof(const char *));
+            if (nh) {
+                u->ingested_hdrs = nh;
+                u->ingested_cap = nc;
+            }
+        }
+        if (u->ingested_count < u->ingested_cap) {
+            u->ingested_hdrs[u->ingested_count++] = hdr_key;
+        }
         StrBuf cmd, pre;
         sb_init(&cmd);
         sb_init(&pre);

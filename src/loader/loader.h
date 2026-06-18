@@ -16,11 +16,17 @@ typedef struct LoadedUnit {
     size_t file_cap;
     char **owned_srcs;
     size_t src_cap;
+    const char **norm_paths;
     const char **include_dirs;
     size_t inc_dir_count;
     const char **known_types;
     size_t known_type_count;
     size_t known_type_cap;
+    const char **kt_buckets;
+    size_t kt_bcap;
+    const char **ingested_hdrs;
+    size_t ingested_count;
+    size_t ingested_cap;
 } LoadedUnit;
 
 void loader_init(LoadedUnit *u);

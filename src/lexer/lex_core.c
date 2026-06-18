@@ -12,8 +12,11 @@ typedef struct KwPair {
 static TokenKind kw_scan(const KwPair *tbl, size_t n, const char *s,
                          size_t len)
 {
+    char c0 = s[0];
     for (size_t i = 0; i < n; ++i) {
-        if (memcmp(tbl[i].name, s, len) == 0) return tbl[i].kind;
+        if (tbl[i].name[0] == c0 && memcmp(tbl[i].name, s, len) == 0) {
+            return tbl[i].kind;
+        }
     }
     return TOK_IDENT;
 }
@@ -199,9 +202,11 @@ void lex_push_tok(Lexer *l, TokenList *out, TokenKind kind,
 
 static void skip_line_comment(Lexer *l)
 {
-    while (l->pos < l->len && lex_peek(l, 0) != '\n' &&
-           lex_peek(l, 0) != '\r') {
-        lex_advance(l);
+    while (l->pos < l->len) {
+        char ch = l->src[l->pos];
+        if (ch == '\n' || ch == '\r') break;
+        l->pos++;
+        l->col++;
     }
 }
 
@@ -248,13 +253,15 @@ static void scan_ident(Lexer *l, TokenList *out, SourceLoc start)
 {
     size_t begin = l->pos;
     while (l->pos < l->len) {
-        unsigned char c = (unsigned char)lex_peek(l, 0);
+        unsigned char c = (unsigned char)l->src[l->pos];
         if (isalnum(c) || c == '_') {
-            lex_advance(l);
+            l->pos++;
+            l->col++;
         } else {
             break;
         }
     }
+    l->at_line_start = false;
     size_t ilen = l->pos - begin;
     const char *text = intern_n(l->intern, l->src + begin, ilen);
     TokenKind kind = lex_lookup_kw(text, ilen);
@@ -424,9 +431,11 @@ bool lex_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     l.arena = arena;
     l.intern = intern;
     l.diag = diag;
-    out->items = NULL;
+    size_t icap = len / 4u;
+    if (icap < 64u) icap = 64u;
+    out->items = (Token *)arena_alloc(arena, icap * sizeof(Token));
     out->count = 0u;
-    out->cap = 0u;
+    out->cap = icap;
 
     size_t errs_before = diag->error_count;
     if (l.len >= 2u && l.src[0] == '#' && l.src[1] == '!') {
@@ -434,9 +443,14 @@ bool lex_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     }
 
     while (l.pos < l.len) {
-        char c = lex_peek(&l, 0);
+        char c = l.src[l.pos];
         if (c == ' ' || c == '\t' || c == '\f' || c == '\v') {
-            lex_advance(&l);
+            do {
+                l.pos++;
+                l.col++;
+            } while (l.pos < l.len &&
+                     ((c = l.src[l.pos]) == ' ' || c == '\t' ||
+                      c == '\f' || c == '\v'));
             continue;
         }
         SourceLoc loc = { l.file_id, l.line, l.col, 1u };

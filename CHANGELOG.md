@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.28.0
+- Added stack-first `LitBuf` (256-byte inline buffer with heap spill) to `src/lexer/lex_lit.c`, eliminating per-literal `malloc`/`free` traffic across numbers, strings, multiline literals, and chars.
+- Pre-sized `TokenList` to `max(64, len / 4)`, tightened whitespace/comment/ident scanning loops, and added first-char filtering in `kw_scan` (`src/lexer/lex_core.c`).
+- Added cached `norm_paths`, C header ingestion caching (`ingested_hdrs` avoiding duplicate `cc -E -P` forks), pointer-hash deduplication for `known_types` (`kt_buckets`), and pre-interned `AUTO_NEO` module detection with bitmask gating (`src/loader/loader.h`, `src/loader/loader.c`, `src/loader/c_ingest.c`).
+- Added >256-byte literal `LitBuf` spill test in `tests/unit/test_lexer.c`.
+
 ## 0.27.0
 - Switched `sb_printf` (`src/str.c`) to single-pass optimistic formatting (in-place when buffer slack `>= 64`, 256-byte stack fast path otherwise, heap retry only on truncation).
 - Added POSIX `fstat` single-allocation `fread` fast path to `plat_read_file` (`src/platform.c`).

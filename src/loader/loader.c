@@ -22,7 +22,10 @@ void loader_free(LoadedUnit *u)
     }
     free(u->owned_srcs);
     free(u->files);
+    free((void *)u->norm_paths);
     free((void *)u->known_types);
+    free((void *)u->kt_buckets);
+    free((void *)u->ingested_hdrs);
     memset(u, 0, sizeof(*u));
 }
 
@@ -144,16 +147,14 @@ static bool already_loaded(const LoadedUnit *u, const char *path)
     StrBuf np;
     sb_init(&np);
     normalize_path(path, &np);
+    const char *ns = sb_cstr(&np);
     bool found = false;
     for (size_t i = 0; i < u->file_count; ++i) {
-        StrBuf ep;
-        sb_init(&ep);
-        normalize_path(u->files[i].path, &ep);
-        if (strcmp(sb_cstr(&np), sb_cstr(&ep)) == 0) {
+        if (u->norm_paths && u->norm_paths[i] &&
+            strcmp(ns, u->norm_paths[i]) == 0) {
             found = true;
+            break;
         }
-        sb_free(&ep);
-        if (found) break;
     }
     sb_free(&np);
     return found;
@@ -230,6 +231,11 @@ static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
             { "thread_spawn", "stdlib/neo/thread.nc" },
         };
         size_t an = sizeof(AUTO_NEO) / sizeof(AUTO_NEO[0]);
+        const char *auto_syms[sizeof(AUTO_NEO) / sizeof(AUTO_NEO[0])];
+        for (size_t j = 0; j < an; ++j) {
+            auto_syms[j] = intern_cstr(intern, AUTO_NEO[j].sym);
+        }
+        uint32_t auto_mask = 0u;
         SourceLoc none = { 0u, 0u, 0u, 0u };
         for (size_t i = 0; i < toks->count; ++i) {
             if (toks->items[i].kind != TOK_IDENT || !toks->items[i].text) {
@@ -237,11 +243,14 @@ static void prescan_tok_includes(LoadedUnit *u, Arena *arena,
             }
             const char *id = toks->items[i].text;
             for (size_t j = 0; j < an; ++j) {
-                if (strcmp(id, AUTO_NEO[j].sym) == 0 &&
-                    !already_loaded(u, AUTO_NEO[j].mod) &&
-                    plat_file_exists(AUTO_NEO[j].mod)) {
-                    load_recursive(u, arena, intern, diag, usage,
-                                   AUTO_NEO[j].mod, none, false);
+                if ((auto_mask & (1u << j)) == 0u && id == auto_syms[j]) {
+                    auto_mask |= (1u << j);
+                    if (!already_loaded(u, AUTO_NEO[j].mod) &&
+                        plat_file_exists(AUTO_NEO[j].mod)) {
+                        load_recursive(u, arena, intern, diag, usage,
+                                       AUTO_NEO[j].mod, none, false);
+                    }
+                    break;
                 }
             }
         }
@@ -274,21 +283,31 @@ static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
         size_t ncap = u->file_cap ? u->file_cap * 2u : 8u;
         AstFile *nf = (AstFile *)realloc(u->files, ncap * sizeof(AstFile));
         char **ns = (char **)realloc(u->owned_srcs, ncap * sizeof(char *));
-        if (!nf || !ns) {
+        const char **np = (const char **)realloc(
+            (void *)u->norm_paths, ncap * sizeof(const char *));
+        if (!nf || !ns || !np) {
             free(src);
             fprintf(stderr, "neoc: fatal: out of memory in loader\n");
             exit(EXIT_FAILURE);
         }
         u->files = nf;
         u->owned_srcs = ns;
+        u->norm_paths = np;
         u->file_cap = ncap;
     }
+
+    StrBuf nbuf;
+    sb_init(&nbuf);
+    normalize_path(path, &nbuf);
+    const char *norm = arena_strdup(arena, sb_cstr(&nbuf), nbuf.len);
+    sb_free(&nbuf);
 
     size_t slot = u->file_count++;
     memset(&u->files[slot], 0, sizeof(AstFile));
     u->files[slot].file_id = fid;
     u->files[slot].path = canon;
     u->owned_srcs[slot] = src;
+    u->norm_paths[slot] = norm;
 
     TokenList toks;
     if (!lex_file(arena, intern, diag, fid, src, len, &toks)) {

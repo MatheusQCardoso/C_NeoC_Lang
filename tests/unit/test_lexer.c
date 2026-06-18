@@ -184,6 +184,20 @@ static void test_kw_buckets(void)
     assert(lex_lookup_kw("nil", 3u) == TOK_IDENT);
     assert(lex_lookup_kw("i32x", 4u) == TOK_IDENT);
     assert(lex_lookup_kw("stat", 4u) == TOK_IDENT);
+
+    /* Verify LitBuf heap spill for >256-byte string literal */
+    char long_src[340];
+    long_src[0] = '"';
+    memset(long_src + 1, 'x', 320u);
+    long_src[321] = '"';
+    long_src[322] = '\n';
+    long_src[323] = '\0';
+    Arena a; InternTable it; DiagEngine d; TokenList toks;
+    arena_init(&a, 0u); intern_init(&it, &a); diag_init(&d, stderr);
+    d.use_color = false;
+    assert(lex_str(long_src, &a, &it, &d, &toks));
+    assert(toks.items[0].kind == TOK_STRING && toks.items[0].len == 320u);
+    diag_free(&d); intern_free(&it); arena_free(&a);
 }
 
 int main(void)
