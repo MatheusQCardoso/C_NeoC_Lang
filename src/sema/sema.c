@@ -4,16 +4,16 @@
 
 void s_push_scope(Sema *s)
 {
-    Scope *sc = (Scope *)arena_alloc_zero(s->arena, sizeof(Scope));
-    sc->parent = s->scope;
-    s->scope = sc;
+    if (s->scope_depth < 256u) {
+        s->scope_marks[s->scope_depth++] = s->local_count;
+    }
+    s->scope = &s->local_sentinel;
 }
 
 void s_pop_scope(Sema *s)
 {
-    if (s->scope && s->scope->parent) {
-        s->scope = s->scope->parent;
-    }
+    if (s->scope_depth > 0u) s->local_count = s->scope_marks[--s->scope_depth];
+    s->scope = (s->scope_depth > 0u) ? &s->local_sentinel : s->global;
 }
 
 static uint32_t hash_mix_str(uint32_t h, const char *s)
@@ -26,31 +26,25 @@ static uint32_t hash_mix_str(uint32_t h, const char *s)
 }
 
 static uint32_t hash_cstr(const char *s)
-{
-    return hash_mix_str(2166136261u, s);
-}
+{ return hash_mix_str(2166136261u, s); }
 
 static uint32_t hash_pair(const char *a, const char *b)
 {
     uint32_t h = hash_mix_str(2166136261u, a);
-    h ^= 0xFFu;
-    h *= 16777619u;
+    h = (h ^ 0xFFu) * 16777619u;
     return hash_mix_str(h, b);
 }
 
 static bool s_str_eq(const char *a, const char *b)
-{
-    return a == b || strcmp(a, b) == 0;
-}
+{ return a == b || strcmp(a, b) == 0; }
 
 static bool sym_matches_table(const Symbol *sym, int which)
 {
     if (!sym->name) return false;
     if (which == 0) return !sym->owner_type;
-    if (which == 1) {
+    if (which == 1)
         return sym->kind == SYM_TYPE || sym->kind == SYM_ENUM ||
                sym->kind == SYM_ERROR;
-    }
     return sym->kind == SYM_METHOD && sym->owner_type != NULL;
 }
 
@@ -59,11 +53,8 @@ static void sym_hash_link(Symbol *sym, SymHash *h, size_t idx, int which)
     uint32_t hv = (which == 2) ? hash_pair(sym->owner_type, sym->name)
                                : hash_cstr(sym->name);
     size_t b = (size_t)(hv & (uint32_t)(h->cap - 1u));
-    if (which == 1) {
-        sym->g_type_next = h->heads[b];
-    } else {
-        sym->g_sym_next = h->heads[b];
-    }
+    if (which == 1) sym->g_type_next = h->heads[b];
+    else sym->g_sym_next = h->heads[b];
     h->heads[b] = idx + 1u;
     h->count++;
 }
@@ -100,17 +91,32 @@ Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
     if (kind == SYM_VAR && name && name[0] == '_' && name[1] == '\0') {
         return NULL;
     }
-    if (sc->count == sc->cap) {
-        size_t nc = sc->cap ? sc->cap * 2u : 32u;
-        Symbol *ns = (Symbol *)arena_alloc(s->arena, nc * sizeof(Symbol));
-        if (sc->count > 0u) {
-            memcpy(ns, sc->syms, sc->count * sizeof(Symbol));
+    Symbol *sym = NULL;
+    size_t idx = 0u;
+    if (sc != s->global) {
+        if (s->local_count == s->local_cap) {
+            size_t nc = s->local_cap ? s->local_cap * 2u : 64u;
+            Symbol *ns = (Symbol *)arena_alloc(s->arena, nc * sizeof(Symbol));
+            if (s->local_count > 0u) {
+                memcpy(ns, s->locals, s->local_count * sizeof(Symbol));
+            }
+            s->locals = ns;
+            s->local_cap = nc;
         }
-        sc->syms = ns;
-        sc->cap = nc;
+        sym = &s->locals[s->local_count++];
+    } else {
+        if (sc->count == sc->cap) {
+            size_t nc = sc->cap ? sc->cap * 2u : 32u;
+            Symbol *ns = (Symbol *)arena_alloc(s->arena, nc * sizeof(Symbol));
+            if (sc->count > 0u) {
+                memcpy(ns, sc->syms, sc->count * sizeof(Symbol));
+            }
+            sc->syms = ns;
+            sc->cap = nc;
+        }
+        idx = sc->count++;
+        sym = &sc->syms[idx];
     }
-    size_t idx = sc->count++;
-    Symbol *sym = &sc->syms[idx];
     memset(sym, 0, sizeof(*sym));
     sym->kind = kind;
     sym->name = name;
@@ -122,24 +128,18 @@ Symbol *s_add_sym(Sema *s, Scope *sc, SymKind kind, const char *name,
         sym->file_id = decl->file_id;
         sym->is_static = decl->is_static;
     }
-    if (ty) {
-        sym->is_const = ty->is_const;
-    }
-    if (sc == s->global) {
-        s_index_global(s, idx);
-    }
+    if (ty) sym->is_const = ty->is_const;
+    if (sc == s->global) s_index_global(s, idx);
     return sym;
 }
 
 Symbol *s_lookup(Sema *s, const char *name)
 {
     if (!name) return NULL;
-    for (Scope *sc = s->scope; sc && sc != s->global; sc = sc->parent) {
-        for (size_t i = sc->count; i > 0u; --i) {
-            Symbol *sym = &sc->syms[i - 1u];
-            if (!sym->owner_type && sym->name && s_str_eq(sym->name, name)) {
-                return sym;
-            }
+    for (size_t i = s->local_count; i > s->local_base; --i) {
+        Symbol *sym = &s->locals[i - 1u];
+        if (!sym->owner_type && sym->name && s_str_eq(sym->name, name)) {
+            return sym;
         }
     }
     if (s->g_syms.cap == 0u) return NULL;
@@ -229,69 +229,90 @@ AstType *s_make_type(Sema *s, TypeKind kind, SourceLoc loc)
     return t;
 }
 
-bool s_is_numeric(const AstType *ty)
+AstType *s_prim_type(Sema *s, TypeKind kind)
 {
-    if (!ty) return false;
-    return ty->kind >= TY_BOOL && ty->kind <= TY_WCHAR;
+    if (kind > TY_ERROR) return s_make_type(s, kind, (SourceLoc){0});
+    if (!s->prim_cache[kind]) {
+        s->prim_cache[kind] = s_make_type(s, kind, (SourceLoc){0});
+    }
+    return s->prim_cache[kind];
 }
 
-bool s_is_ptr(const AstType *ty)
+AstType *s_prim_const_type(Sema *s, TypeKind kind)
 {
-    return ty && ty->kind == TY_PTR;
+    if (kind > TY_ERROR) {
+        AstType *t = s_make_type(s, kind, (SourceLoc){0});
+        t->is_const = true;
+        return t;
+    }
+    if (!s->prim_const_cache[kind]) {
+        AstType *t = s_make_type(s, kind, (SourceLoc){0});
+        t->is_const = true;
+        s->prim_const_cache[kind] = t;
+    }
+    return s->prim_const_cache[kind];
 }
+
+bool s_is_numeric(const AstType *ty)
+{ return ty && ty->kind >= TY_BOOL && ty->kind <= TY_WCHAR; }
+
+bool s_is_ptr(const AstType *ty) { return ty && ty->kind == TY_PTR; }
 
 bool s_is_nil_expr(const AstExpr *e)
 {
     if (!e || e->kind != EX_IDENT || !e->text) return false;
-    return strcmp(e->text, "nil") == 0 ||
-           strcmp(e->text, "NULL") == 0 ||
+    return strcmp(e->text, "nil") == 0 || strcmp(e->text, "NULL") == 0 ||
            strcmp(e->text, "nullptr") == 0;
 }
 
 TypeKind s_prim_owner_kind(const char *owner)
 {
     if (!owner) return TY_VOID;
-    if (strcmp(owner, "i8") == 0) return TY_I8;
-    if (strcmp(owner, "i16") == 0) return TY_I16;
-    if (strcmp(owner, "i32") == 0) return TY_I32;
-    if (strcmp(owner, "i64") == 0) return TY_I64;
-    if (strcmp(owner, "isize") == 0) return TY_ISIZE;
-    if (strcmp(owner, "u8") == 0) return TY_U8;
-    if (strcmp(owner, "u16") == 0) return TY_U16;
-    if (strcmp(owner, "u32") == 0) return TY_U32;
-    if (strcmp(owner, "u64") == 0) return TY_U64;
-    if (strcmp(owner, "usize") == 0) return TY_USIZE;
-    if (strcmp(owner, "f32") == 0) return TY_F32;
-    if (strcmp(owner, "f64") == 0) return TY_F64;
-    if (strcmp(owner, "bool") == 0) return TY_BOOL;
-    if (strcmp(owner, "char") == 0) return TY_CHAR;
-    if (strcmp(owner, "wchar") == 0) return TY_WCHAR;
-    if (strcmp(owner, "str") == 0) return TY_STR;
-    if (strcmp(owner, "wstr") == 0) return TY_WSTR;
-    return TY_VOID;
+    switch (strlen(owner)) {
+        case 2:
+            if (owner[0] == 'i' && owner[1] == '8') return TY_I8;
+            if (owner[0] == 'u' && owner[1] == '8') return TY_U8;
+            return TY_VOID;
+        case 3:
+            if (owner[0] == 'i') {
+                if (memcmp(owner, "i16", 3) == 0) return TY_I16;
+                if (memcmp(owner, "i32", 3) == 0) return TY_I32;
+                if (memcmp(owner, "i64", 3) == 0) return TY_I64;
+            } else if (owner[0] == 'u') {
+                if (memcmp(owner, "u16", 3) == 0) return TY_U16;
+                if (memcmp(owner, "u32", 3) == 0) return TY_U32;
+                if (memcmp(owner, "u64", 3) == 0) return TY_U64;
+            } else if (memcmp(owner, "f32", 3) == 0) return TY_F32;
+            else if (memcmp(owner, "f64", 3) == 0) return TY_F64;
+            else if (memcmp(owner, "str", 3) == 0) return TY_STR;
+            return TY_VOID;
+        case 4:
+            if (memcmp(owner, "bool", 4) == 0) return TY_BOOL;
+            if (memcmp(owner, "char", 4) == 0) return TY_CHAR;
+            if (memcmp(owner, "wstr", 4) == 0) return TY_WSTR;
+            return TY_VOID;
+        case 5:
+            if (memcmp(owner, "isize", 5) == 0) return TY_ISIZE;
+            if (memcmp(owner, "usize", 5) == 0) return TY_USIZE;
+            if (memcmp(owner, "wchar", 5) == 0) return TY_WCHAR;
+            return TY_VOID;
+        default:
+            return TY_VOID;
+    }
 }
 
 const char *s_prim_type_name(TypeKind k)
 {
     switch (k) {
-        case TY_I8: return "i8";
-        case TY_I16: return "i16";
-        case TY_I32: return "i32";
-        case TY_I64: return "i64";
-        case TY_ISIZE: return "isize";
-        case TY_U8: return "u8";
-        case TY_U16: return "u16";
-        case TY_U32: return "u32";
-        case TY_U64: return "u64";
-        case TY_USIZE: return "usize";
-        case TY_F32: return "f32";
-        case TY_F64: return "f64";
-        case TY_BOOL: return "bool";
-        case TY_CHAR: return "char";
-        case TY_WCHAR: return "wchar";
-        case TY_STR: return "str";
-        case TY_WSTR: return "wstr";
-        default: return NULL;
+        case TY_I8: return "i8"; case TY_I16: return "i16";
+        case TY_I32: return "i32"; case TY_I64: return "i64";
+        case TY_ISIZE: return "isize"; case TY_U8: return "u8";
+        case TY_U16: return "u16"; case TY_U32: return "u32";
+        case TY_U64: return "u64"; case TY_USIZE: return "usize";
+        case TY_F32: return "f32"; case TY_F64: return "f64";
+        case TY_BOOL: return "bool"; case TY_CHAR: return "char";
+        case TY_WCHAR: return "wchar"; case TY_STR: return "str";
+        case TY_WSTR: return "wstr"; default: return NULL;
     }
 }
 
@@ -341,6 +362,22 @@ static const char *mangle_c_name(Sema *s, const AstDecl *d)
     char *copy = arena_strdup(s->arena, sb_cstr(&sb), sb.len);
     sb_free(&sb);
     return copy;
+}
+
+static void add_recipe_method(Sema *s, AstDecl *d)
+{
+    if (s->recipe_method_count == s->recipe_method_cap) {
+        size_t nc = s->recipe_method_cap ? s->recipe_method_cap * 2u : 16u;
+        AstDecl **nr = (AstDecl **)arena_alloc(
+            s->arena, nc * sizeof(AstDecl *));
+        if (s->recipe_method_count > 0u) {
+            memcpy(nr, s->recipe_methods,
+                   s->recipe_method_count * sizeof(AstDecl *));
+        }
+        s->recipe_methods = nr;
+        s->recipe_method_cap = nc;
+    }
+    s->recipe_methods[s->recipe_method_count++] = d;
 }
 
 static void register_globals(Sema *s)
@@ -395,6 +432,7 @@ static void register_globals(Sema *s)
                 s_add_sym(s, s->global,
                           d->owner_type ? SYM_METHOD : SYM_FUNC,
                           d->name, d->ty, d);
+                if (d->owner_type) add_recipe_method(s, d);
             }
         }
     }
@@ -443,6 +481,12 @@ static void register_globals(Sema *s)
                 }
                 SymKind sk = d->owner_type ? SYM_METHOD : SYM_FUNC;
                 s_add_sym(s, s->global, sk, d->name, d->ty, d);
+                if (d->owner_type) {
+                    Symbol *os = s_lookup_type(s, d->owner_type);
+                    if (os && os->decl && os->decl->type_param_count > 0u) {
+                        add_recipe_method(s, d);
+                    }
+                }
                 std_mark_type(s->usage, d->ty);
                 if (d->ty && d->ty->kind == TY_RESULT) {
                     std_req_result(s->usage, s->arena, d->ty->base);
@@ -480,6 +524,20 @@ bool sema_check_unit(Sema *s, Arena *arena, InternTable *intern,
     s->unit = unit;
     s->global = (Scope *)arena_alloc_zero(arena, sizeof(Scope));
     s->scope = s->global;
+    s->id_self = intern_cstr(intern, "self");
+    s->id_nil = intern_cstr(intern, "nil");
+    s->id_EmptyError = intern_cstr(intern, "EmptyError");
+    s->id_println = intern_cstr(intern, "println");
+    s->id_eprintln = intern_cstr(intern, "eprintln");
+    s->id_wprintln = intern_cstr(intern, "wprintln");
+    s->id_fmt_buf = intern_cstr(intern, "fmt_buf");
+    s->id_wfmt_buf = intern_cstr(intern, "wfmt_buf");
+    s->id_len = intern_cstr(intern, "len");
+    s->id_ptr = intern_cstr(intern, "ptr");
+    s->id_to_cstr = intern_cstr(intern, "to_cstr");
+    s->id_exit = intern_cstr(intern, "exit");
+    s->id_abort = intern_cstr(intern, "abort");
+    s->id_nc_type_info = intern_cstr(intern, "nc_type_info");
 
     size_t errs_before = diag->error_count;
     register_globals(s);

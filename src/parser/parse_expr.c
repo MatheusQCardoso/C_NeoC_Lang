@@ -370,9 +370,8 @@ static int infix_prec(TokenKind k)
 
 static void parse_call_args(Parser *p, AstExpr *call)
 {
-    size_t cap = 0u;
+    size_t cap = 0u, ncap = 0u;
     const char **names = NULL;
-    bool any_named = false;
     if (!p_check(p, TOK_RPAREN)) {
         for (;;) {
             const char *aname = NULL;
@@ -381,27 +380,26 @@ static void parse_call_args(Parser *p, AstExpr *call)
                 p_advance(p);
                 aname = p_advance(p)->text;
                 p_advance(p);
-                any_named = true;
             }
             AstExpr *arg = p_parse_assign_expr(p);
-            size_t prev_cap = cap;
             push_expr(p, &call->args, &call->arg_count, &cap, arg);
-            if (cap != prev_cap) {
-                const char **nn = (const char **)arena_alloc_zero(
-                    p->arena, cap * sizeof(const char *));
-                if (call->arg_count > 1u && names) {
-                    memcpy(nn, names, (call->arg_count - 1u) *
-                                      sizeof(const char *));
+            if (aname || names) {
+                if (cap != ncap) {
+                    const char **nn = (const char **)arena_alloc_zero(
+                        p->arena, cap * sizeof(const char *));
+                    if (names && call->arg_count > 1u) {
+                        memcpy(nn, names, (call->arg_count - 1u) *
+                                          sizeof(const char *));
+                    }
+                    names = nn;
+                    ncap = cap;
                 }
-                names = nn;
+                names[call->arg_count - 1u] = aname;
             }
-            names[call->arg_count - 1u] = aname;
-            if (!p_match(p, TOK_COMMA)) {
-                break;
-            }
+            if (!p_match(p, TOK_COMMA)) break;
         }
     }
-    if (any_named) call->arg_names = names;
+    call->arg_names = names;
     p_expect(p, TOK_RPAREN, "')'");
 }
 

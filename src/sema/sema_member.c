@@ -17,6 +17,8 @@ static bool is_classic_c_prim(TypeKind k)
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
 {
     /* Check Type.variant / Type.method (static ref, enum, error) */
+    Symbol *pre_ls = NULL;
+    bool have_pre_ls = false;
     if (e->a && e->a->kind == EX_IDENT && e->a->text) {
         if (s_prim_owner_kind(e->a->text) != TY_VOID) {
             if (e->is_arrow) {
@@ -37,6 +39,8 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
         Symbol *ts = s_lookup_type(s, e->a->text);
         Symbol *ls = s_lookup(s, e->a->text);
+        pre_ls = ls;
+        have_pre_ls = true;
         if (ts && (!ls || ls->kind == SYM_TYPE || ls->kind == SYM_ENUM ||
                    ls->kind == SYM_ERROR)) {
             if (e->is_arrow) {
@@ -78,7 +82,17 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
     }
 
-    AstType *bt = s_check_expr(s, e->a, NULL);
+    AstType *bt = NULL;
+    if (have_pre_ls && pre_ls &&
+        pre_ls->kind != SYM_TYPE && pre_ls->kind != SYM_ENUM &&
+        pre_ls->kind != SYM_ERROR &&
+        e->a->text != s->id_nil && e->a->text != s->id_EmptyError) {
+        e->a->resolved_fn = pre_ls->c_name;
+        e->a->ty = pre_ls->ty;
+        bt = pre_ls->ty;
+    } else {
+        bt = s_check_expr(s, e->a, NULL);
+    }
     if (!bt) return NULL;
     AstType *ub = s_unwrap_typedef(s, bt);
 
@@ -98,9 +112,8 @@ AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee)
     }
 
     AstType *target = (ub->kind == TY_PTR) ? s_unwrap_typedef(s, ub->base) : ub;
-    if (target && target->kind == TY_STR && e->text &&
-        strcmp(e->text, "len") == 0) {
-        return s_make_type(s, TY_USIZE, e->loc);
+    if (target && target->kind == TY_STR && e->text == s->id_len) {
+        return s_prim_type(s, TY_USIZE);
     }
     if (target && target->kind == TY_WSTR) {
         if (strcmp(e->text, "len") == 0) {

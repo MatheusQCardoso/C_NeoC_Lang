@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.29.0
+- Replaced linked per-block `Scope` allocations in `Sema` with a flat reusable local `Symbol` stack (`locals[]`, `scope_marks[]`, `local_base`) preserving scope isolation across generic body instantiations (`src/sema/sema.h`, `src/sema/sema.c`, `src/sema/sema_gen.c`).
+- Added cached canonical primitive `AstType` singletons (`s_prim_type`, `s_prim_const_type`), pre-interned hot identifiers (`id_self`, `id_nil`, `id_EmptyError`, `id_println`, etc.), and length-bucketed `s_prim_owner_kind` dispatch across `src/sema/`.
+- Eliminated redundant `s_lookup` in `s_check_member`, switched `EX_COMPOUND` default-field insertion to a single `O(F)` allocation, indexed monomorphized generic functions (`mono_fn_slots`) and generic struct cache hits (`s_lookup_type`), and added a dedicated `recipe_methods` list (`src/sema/sema_gen.c`).
+- Allocated `arg_names` lazily on the first named argument in `parse_call_args` (`src/parser/parse_expr.c`).
+- Added local-scope-stack and default-field unit coverage in `tests/unit/test_sema.c`.
+
 ## 0.28.0
 - Added stack-first `LitBuf` (256-byte inline buffer with heap spill) to `src/lexer/lex_lit.c`, eliminating per-literal `malloc`/`free` traffic across numbers, strings, multiline literals, and chars.
 - Pre-sized `TokenList` to `max(64, len / 4)`, tightened whitespace/comment/ident scanning loops, and added first-char filtering in `kw_scan` (`src/lexer/lex_core.c`).

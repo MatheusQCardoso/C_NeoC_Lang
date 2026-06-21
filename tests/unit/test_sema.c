@@ -150,11 +150,37 @@ static void test_fast_lookups(void)
     loader_free(&lu); diag_free(&d); intern_free(&it); arena_free(&a);
 }
 
+static void test_scope_stack_and_defaults(void)
+{
+    const char *p = "tests/tmp/sema_scope_gen.nc";
+    const char *src =
+        "struct Cfg {\n"
+        "    i32 a = 1; i32 b = 2; i32 c = 3; i32 d = 4;\n"
+        "    i32 e = 5; i32 f = 6; i32 g = 7; i32 h = 8;\n"
+        "}\n"
+        "T id<T>(T x) => x\n"
+        "i32 main() {\n"
+        "    i32 outer = 10\n"
+        "    { i32 inner = 20; outer += id(inner) }\n"
+        "    Cfg cfg = Cfg{ .c = 30 }\n"
+        "    return outer + cfg.a + cfg.c + cfg.h\n"
+        "}\n";
+    assert(plat_write_file(p, src, strlen(src)));
+    Arena a; InternTable it; DiagEngine d; StdUsage u; LoadedUnit lu; Sema s;
+    arena_init(&a, 0u); intern_init(&it, &a); diag_init(&d, stderr);
+    d.use_color = false;
+    assert(analyze_file(p, &a, &it, &d, &u, &lu, &s));
+    assert(s.mono_func_count == 1u);
+    assert(s.scope_depth == 0u);
+    loader_free(&lu); diag_free(&d); intern_free(&it); arena_free(&a);
+}
+
 int main(void)
 {
     test_multifile_and_std_minimality();
     test_negative_diagnostics();
     test_fast_lookups();
-    printf("test_sema: all 3 suites passed\n");
+    test_scope_stack_and_defaults();
+    printf("test_sema: all 4 suites passed\n");
     return 0;
 }

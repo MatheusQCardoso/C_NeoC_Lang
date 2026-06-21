@@ -288,15 +288,56 @@ static void push_mono(Arena *a, AstDecl ***arr, size_t *cnt, size_t *cap,
     (*arr)[(*cnt)++] = d;
 }
 
+static uint32_t fn_hash_cstr(const char *s)
+{
+    uint32_t h = 2166136261u;
+    for (const unsigned char *p = (const unsigned char *)s; *p; ++p) {
+        h ^= *p;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static AstDecl *mono_fn_find(const Sema *s, const char *mname)
+{
+    if (!s->mono_fn_cap) return NULL;
+    size_t mask = s->mono_fn_cap - 1u;
+    size_t i = (size_t)fn_hash_cstr(mname) & mask;
+    while (s->mono_fn_slots[i]) {
+        if (strcmp(s->mono_fn_slots[i]->c_name, mname) == 0) {
+            return s->mono_fn_slots[i];
+        }
+        i = (i + 1u) & mask;
+    }
+    return NULL;
+}
+
+static void mono_fn_put(Sema *s, AstDecl *d)
+{
+    if ((s->mono_func_count + 1u) * 2u >= s->mono_fn_cap) {
+        size_t nc = s->mono_fn_cap ? s->mono_fn_cap * 2u : 64u;
+        AstDecl **ns = (AstDecl **)arena_alloc_zero(
+            s->arena, nc * sizeof(AstDecl *));
+        for (size_t k = 0; k < s->mono_func_count; ++k) {
+            size_t j = (size_t)fn_hash_cstr(s->mono_funcs[k]->c_name) &
+                       (nc - 1u);
+            while (ns[j]) j = (j + 1u) & (nc - 1u);
+            ns[j] = s->mono_funcs[k];
+        }
+        s->mono_fn_slots = ns;
+        s->mono_fn_cap = nc;
+    }
+    size_t i = (size_t)fn_hash_cstr(d->c_name) & (s->mono_fn_cap - 1u);
+    while (s->mono_fn_slots[i]) i = (i + 1u) & (s->mono_fn_cap - 1u);
+    s->mono_fn_slots[i] = d;
+}
+
 AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
                               AstType *const *targs, size_t n)
 {
     const char *mname = mangle_generic(s->arena, recipe->name, targs, n);
-    for (size_t i = 0; i < s->mono_struct_count; ++i) {
-        if (strcmp(s->mono_structs[i]->name, mname) == 0) {
-            return s->mono_structs[i];
-        }
-    }
+    Symbol *existing = s_lookup_type(s, mname);
+    if (existing && existing->decl) return existing->decl;
     AstDecl *inst = (AstDecl *)arena_alloc(s->arena, sizeof(AstDecl));
     *inst = *recipe;
     inst->name = mname;
@@ -317,11 +358,11 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
         }
     }
     /* Instantiate methods declared for this generic struct recipe */
-    for (size_t i = 0; i < s->global->count; ++i) {
-        Symbol *ms = &s->global->syms[i];
-        if (ms->kind != SYM_METHOD || !ms->decl || !ms->owner_type) continue;
-        if (strcmp(ms->owner_type, recipe->name) != 0) continue;
-        AstDecl *mr = ms->decl;
+    for (size_t i = 0; i < s->recipe_method_count; ++i) {
+        AstDecl *mr = s->recipe_methods[i];
+        if (!mr->owner_type || strcmp(mr->owner_type, recipe->name) != 0) {
+            continue;
+        }
         if (mr->type_param_count != n && mr->type_param_count != 0u) continue;
         const char *const *mtp = mr->type_param_count ? mr->type_params
                                                       : recipe->type_params;
@@ -355,6 +396,7 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
         mi->body = clone_stmt(s, mr->body, mtp, targs, n);
         push_mono(s->arena, &s->mono_funcs, &s->mono_func_count,
                   &s->mono_func_cap, mi);
+        mono_fn_put(s, mi);
         s_add_sym(s, s->global, SYM_METHOD, mi->name, mi->ty, mi);
 
         if (mi->body) {
@@ -362,11 +404,12 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
             uint32_t prev_fid = s->cur_file_id;
             bool prev_mut = s->saw_self_mut;
             Scope *prev_sc = s->scope;
+            size_t prev_base = s->local_base;
 
             s->cur_fn = mi;
             s->cur_file_id = mi->file_id;
             s->saw_self_mut = false;
-            s->scope = s->global;
+            s->local_base = s->local_count;
             s_push_scope(s);
             AstType *st = s_make_type(s, TY_NAMED, mi->loc);
             st->name = mname;
@@ -381,6 +424,7 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
             if (!s->saw_self_mut) mi->is_method_const = true;
             s_pop_scope(s);
 
+            s->local_base = prev_base;
             s->scope = prev_sc;
             s->saw_self_mut = prev_mut;
             s->cur_file_id = prev_fid;
@@ -465,11 +509,8 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
                           AstType *const *targs, size_t n, SourceLoc call_loc)
 {
     const char *mname = mangle_generic(s->arena, recipe->name, targs, n);
-    for (size_t i = 0; i < s->mono_func_count; ++i) {
-        if (strcmp(s->mono_funcs[i]->c_name, mname) == 0) {
-            return s->mono_funcs[i];
-        }
-    }
+    AstDecl *found = mono_fn_find(s, mname);
+    if (found) return found;
     if (n != recipe->type_param_count) {
         diag_error(s->diag, call_loc,
                    "wrong number of type arguments for '%s'", recipe->name);
@@ -502,17 +543,19 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
     inst->body = clone_stmt(s, recipe->body, recipe->type_params, targs, n);
     push_mono(s->arena, &s->mono_funcs, &s->mono_func_count,
               &s->mono_func_cap, inst);
+    mono_fn_put(s, inst);
 
     /* Type-check instantiated body under substituted concrete types */
     AstDecl *prev_fn = s->cur_fn;
     uint32_t prev_fid = s->cur_file_id;
     bool prev_mut = s->saw_self_mut;
     Scope *prev_sc = s->scope;
+    size_t prev_base = s->local_base;
 
     s->cur_fn = inst;
     s->cur_file_id = inst->file_id;
     s->saw_self_mut = false;
-    s->scope = s->global;
+    s->local_base = s->local_count;
     s_push_scope(s);
     for (size_t i = 0; i < inst->param_count; ++i) {
         s_add_sym(s, s->scope, SYM_VAR, inst->params[i].name,
@@ -521,6 +564,7 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
     s_check_stmt(s, inst->body);
     s_pop_scope(s);
 
+    s->local_base = prev_base;
     s->scope = prev_sc;
     s->saw_self_mut = prev_mut;
     s->cur_file_id = prev_fid;

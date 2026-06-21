@@ -2,38 +2,36 @@
 
 #include <string.h>
 
-static bool is_interp_host(const AstExpr *callee)
+static bool is_interp_host(const Sema *s, const AstExpr *callee)
 {
     if (!callee || callee->kind != EX_IDENT || !callee->text) return false;
-    return strcmp(callee->text, "println") == 0 ||
-           strcmp(callee->text, "eprintln") == 0 ||
-           strcmp(callee->text, "wprintln") == 0 ||
-           strcmp(callee->text, "fmt_buf") == 0 ||
-           strcmp(callee->text, "wfmt_buf") == 0;
+    const char *t = callee->text;
+    return t == s->id_println || t == s->id_eprintln || t == s->id_wprintln ||
+           t == s->id_fmt_buf || t == s->id_wfmt_buf;
 }
 
 AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
 {
     AstType *res = NULL;
-    bool host = is_interp_host(e->a);
+    bool host = is_interp_host(s, e->a);
     if (host) {
         const char *fn = e->a->text;
-        if (strcmp(fn, "println") == 0 || strcmp(fn, "eprintln") == 0) {
+        if (fn == s->id_println || fn == s->id_eprintln) {
             s->usage->headers |= STD_STDIO;
             s->usage->rt_str = true;
-        } else if (strcmp(fn, "fmt_buf") == 0) {
+        } else if (fn == s->id_fmt_buf) {
             s->usage->headers |= STD_STDIO | STD_STRING;
             s->usage->rt_str = true;
             s->usage->rt_fmt = true;
-            res = s_make_type(s, TY_STR, e->loc);
-        } else if (strcmp(fn, "wprintln") == 0) {
+            res = s_prim_type(s, TY_STR);
+        } else if (fn == s->id_wprintln) {
             s->usage->headers |= STD_WCHAR;
             s->usage->rt_wstr = true;
-        } else if (strcmp(fn, "wfmt_buf") == 0) {
+        } else if (fn == s->id_wfmt_buf) {
             s->usage->headers |= STD_WCHAR;
             s->usage->rt_wstr = true;
             s->usage->rt_wfmt = true;
-            res = s_make_type(s, TY_WSTR, e->loc);
+            res = s_prim_type(s, TY_WSTR);
         }
     }
 
@@ -112,23 +110,19 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
     }
 
     if (!res) res = ct;
-    if (e->a && e->a->kind == EX_IDENT && e->a->text &&
-        strcmp(e->a->text, "to_cstr") == 0) {
+    if (e->a && e->a->kind == EX_IDENT && e->a->text == s->id_to_cstr) {
         s->usage->rt_to_cstr = true;
         for (size_t i = 0; i < e->arg_count; ++i) {
             s_check_expr(s, e->args[i], NULL);
         }
-        AstType *ct = s_make_type(s, TY_CHAR, e->loc);
-        ct->is_const = true;
         AstType *pt = s_make_type(s, TY_PTR, e->loc);
-        pt->base = ct;
+        pt->base = s_prim_const_type(s, TY_CHAR);
         AstType *rt = s_make_type(s, TY_RESULT, e->loc);
         rt->base = pt;
         std_req_result(s->usage, s->arena, pt);
         return rt;
     }
-    if (e->a && e->a->kind == EX_IDENT && e->a->text &&
-        strcmp(e->a->text, "exit") == 0) {
+    if (e->a && e->a->kind == EX_IDENT && e->a->text == s->id_exit) {
         s->usage->headers |= STD_STDLIB;
     }
 

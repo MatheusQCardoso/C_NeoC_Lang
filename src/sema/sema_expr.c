@@ -36,25 +36,25 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
 
     switch (e->kind) {
         case EX_INT:
-            res = s_make_type(s, s_int_lit_kind(e->text, e->text_len), e->loc);
+            res = s_prim_type(s, s_int_lit_kind(e->text, e->text_len));
             break;
         case EX_FLOAT: {
             bool is_f32 = (e->text_len > 0u &&
                            (e->text[e->text_len - 1u] == 'f' ||
                             e->text[e->text_len - 1u] == 'F'));
-            res = s_make_type(s, is_f32 ? TY_F32 : TY_F64, e->loc);
+            res = s_prim_type(s, is_f32 ? TY_F32 : TY_F64);
             break;
         }
         case EX_BOOL:
             s->usage->headers |= STD_STDBOOL;
-            res = s_make_type(s, TY_BOOL, e->loc);
+            res = s_prim_type(s, TY_BOOL);
             break;
         case EX_CHAR:
-            res = s_make_type(s, TY_CHAR, e->loc);
+            res = s_prim_type(s, TY_CHAR);
             break;
         case EX_WCHAR:
             s->usage->headers |= STD_WCHAR;
-            res = s_make_type(s, TY_WCHAR, e->loc);
+            res = s_prim_type(s, TY_WCHAR);
             break;
         case EX_STRING:
         case EX_RAW_STRING:
@@ -65,7 +65,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             } else {
                 s->usage->headers |= STD_STDINT | STD_STDDEF;
                 s->usage->rt_str = true;
-                res = s_make_type(s, TY_STR, e->loc);
+                res = s_prim_type(s, TY_STR);
             }
             break;
         case EX_WSTRING:
@@ -75,7 +75,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 res = expected;
             } else {
                 s->usage->rt_wstr = true;
-                res = s_make_type(s, TY_WSTR, e->loc);
+                res = s_prim_type(s, TY_WSTR);
             }
             break;
         case EX_INTERP:
@@ -103,17 +103,17 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
             break;
         }
         case EX_IDENT: {
-            if (strcmp(e->text, "nil") == 0) {
+            if (e->text == s->id_nil) {
                 s->usage->headers |= STD_STDDEF;
                 res = s_make_type(s, TY_PTR, e->loc);
-                res->base = s_make_type(s, TY_VOID, e->loc);
+                res->base = s_prim_type(s, TY_VOID);
                 break;
             }
-            if (strcmp(e->text, "EmptyError") == 0) {
+            if (e->text == s->id_EmptyError) {
                 std_req_error(s->usage, s->arena,
                               "NC_ERR_EmptyError", "EmptyError");
                 s->usage->rt_empty_err = true;
-                res = s_make_type(s, TY_ERROR, e->loc);
+                res = s_prim_type(s, TY_ERROR);
                 break;
             }
             Symbol *sym = s_lookup(s, e->text);
@@ -463,6 +463,7 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                 if (sd && sd->kind == DK_STRUCT &&
                     (e->init_count == 0u ||
                      e->inits[0].is_designator_field)) {
+                    size_t add = 0u;
                     for (size_t fi = 0; fi < sd->field_count; ++fi) {
                         if (!sd->fields[fi].def_val) continue;
                         bool present = false;
@@ -474,19 +475,38 @@ AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected)
                                 break;
                             }
                         }
-                        if (!present) {
-                            size_t nc = e->init_count + 1u;
-                            InitItem *ni = (InitItem *)arena_alloc(
-                                s->arena, nc * sizeof(InitItem));
-                            memcpy(ni, e->inits,
-                                   e->init_count * sizeof(InitItem));
-                            memset(&ni[e->init_count], 0, sizeof(InitItem));
-                            ni[e->init_count].is_designator_field = true;
-                            ni[e->init_count].field_name = sd->fields[fi].name;
-                            ni[e->init_count].value = sd->fields[fi].def_val;
-                            e->inits = ni;
-                            e->init_count = nc;
+                        if (!present) add++;
+                    }
+                    if (add > 0u) {
+                        size_t orig = e->init_count;
+                        size_t nc = orig + add;
+                        InitItem *ni = (InitItem *)arena_alloc(
+                            s->arena, nc * sizeof(InitItem));
+                        if (orig > 0u) {
+                            memcpy(ni, e->inits, orig * sizeof(InitItem));
                         }
+                        size_t wi = orig;
+                        for (size_t fi = 0; fi < sd->field_count; ++fi) {
+                            if (!sd->fields[fi].def_val) continue;
+                            bool present = false;
+                            for (size_t i = 0; i < orig; ++i) {
+                                if (e->inits[i].is_designator_field &&
+                                    strcmp(e->inits[i].field_name,
+                                           sd->fields[fi].name) == 0) {
+                                    present = true;
+                                    break;
+                                }
+                            }
+                            if (!present) {
+                                memset(&ni[wi], 0, sizeof(InitItem));
+                                ni[wi].is_designator_field = true;
+                                ni[wi].field_name = sd->fields[fi].name;
+                                ni[wi].value = sd->fields[fi].def_val;
+                                wi++;
+                            }
+                        }
+                        e->inits = ni;
+                        e->init_count = nc;
                     }
                 }
             }
