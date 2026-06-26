@@ -4,24 +4,12 @@
 
 const char *em_slice_name(Emitter *e, const AstType *elem)
 {
-    const char *key = std_req_slice(e->usage, e->arena, elem);
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "nc_slice_%s", key);
-    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
-    sb_free(&sb);
-    return copy;
+    return std_req_slice_cname(e->usage, e->arena, elem);
 }
 
 const char *em_res_name(Emitter *e, const AstType *val_ty)
 {
-    const char *key = std_req_result(e->usage, e->arena, val_ty);
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "nc_res_%s", key);
-    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
-    sb_free(&sb);
-    return copy;
+    return std_req_result_cname(e->usage, e->arena, val_ty);
 }
 
 static void write_prim(StrBuf *sb, TypeKind k)

@@ -38,11 +38,13 @@ typedef struct ExtInclude {
 
 typedef struct SliceReq {
     const char *key;
+    const char *c_name;
     const AstType *elem;
 } SliceReq;
 
 typedef struct ResultReq {
     const char *key;
+    const char *c_name;
     const AstType *val_ty;
 } ResultReq;
 
@@ -53,6 +55,7 @@ typedef struct ErrSymReq {
 
 typedef struct MapReq {
     const char *key;
+    const char *c_name;
     const AstType *k_ty;
     const AstType *v_ty;
 } MapReq;
@@ -106,11 +109,15 @@ void std_add_ext_include(StdUsage *u, Arena *a, const char *path,
                          bool is_angle);
 const char *std_type_key(Arena *a, const AstType *ty);
 const char *std_req_slice(StdUsage *u, Arena *a, const AstType *elem);
+const char *std_req_slice_cname(StdUsage *u, Arena *a, const AstType *elem);
 const char *std_req_result(StdUsage *u, Arena *a, const AstType *val_ty);
+const char *std_req_result_cname(StdUsage *u, Arena *a, const AstType *val_ty);
 const char *std_req_error(StdUsage *u, Arena *a, const char *c_name,
                           const char *display_name);
 const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
                         const AstType *v_ty);
+const char *std_req_map_cname(StdUsage *u, Arena *a, const AstType *k_ty,
+                              const AstType *v_ty);
 const char *std_header_name(uint32_t bit);
 
 #endif

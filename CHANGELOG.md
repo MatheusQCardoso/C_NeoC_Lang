@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.30.0
+- Split `emit_heap_sift`, `sort_cmp_name`, `em_sort_call`, and `em_bsearch_call` out of `src/emit/emit_builtin.c` into `src/emit/emit_sort.c`.
+- Consolidated `em_is_str_lvalue` in `src/emit/emit_string.c` and reused it in `em_is_str_rvalue`, `str` assignment cloning, and `ST_RETURN` cloning (`src/emit/emit_stmt.c`).
+- Added stack-buffered `type_key_buf` and cached `c_name` on `SliceReq`/`ResultReq`/`MapReq` (`src/std_map/std_map.h`, `src/std_map/std_map.c`, `src/emit/emit_type.c`, `src/emit/emit_map.c`), eliminating heap `StrBuf` allocations on cache hits.
+- Replaced heap `StrBuf` in `em_tmp` with a stack buffer, switched `em_indent` to a single `sb_append_n` from a static space buffer, and pre-reserved `16384` bytes on `e.out` (`src/emit/emit_unit.c`).
+- Sorted `C_STR_APIS` with binary search in `src/emit/emit_call.c` and skipped C-API checks whenever a NeoC user function `fdecl` is resolved.
+
 ## 0.29.0
 - Replaced linked per-block `Scope` allocations in `Sema` with a flat reusable local `Symbol` stack (`locals[]`, `scope_marks[]`, `local_base`) preserving scope isolation across generic body instantiations (`src/sema/sema.h`, `src/sema/sema.c`, `src/sema/sema_gen.c`).
 - Added cached canonical primitive `AstType` singletons (`s_prim_type`, `s_prim_const_type`), pre-interned hot identifiers (`id_self`, `id_nil`, `id_EmptyError`, `id_println`, etc.), and length-bucketed `s_prim_owner_kind` dispatch across `src/sema/`.

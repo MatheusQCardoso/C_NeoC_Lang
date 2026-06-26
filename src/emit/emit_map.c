@@ -4,13 +4,7 @@
 
 const char *em_map_name(Emitter *e, const AstType *mty)
 {
-    const char *key = std_req_map(e->usage, e->arena, mty->base, mty->val_ty);
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "nc_map_%s", key);
-    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
-    sb_free(&sb);
-    return copy;
+    return std_req_map_cname(e->usage, e->arena, mty->base, mty->val_ty);
 }
 
 static void emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname,

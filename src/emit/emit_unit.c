@@ -16,19 +16,20 @@ void em_line(Emitter *e, SourceLoc loc)
 
 void em_indent(Emitter *e, StrBuf *sb)
 {
-    for (int i = 0; i < e->indent; ++i) {
-        sb_append(sb, "    ");
-    }
+    static const char SPACES[65] =
+        "                                                                ";
+    int n = e->indent;
+    while (n >= 16) { sb_append_n(sb, SPACES, 64u); n -= 16; }
+    if (n > 0) sb_append_n(sb, SPACES, (size_t)n * 4u);
 }
 
 const char *em_tmp(Emitter *e, const char *prefix)
 {
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "__nc_%s_%d", prefix, e->tmp_id++);
-    char *copy = arena_strdup(e->arena, sb_cstr(&sb), sb.len);
-    sb_free(&sb);
-    return copy;
+    char buf[48];
+    int n = snprintf(buf, sizeof(buf), "__nc_%s_%d", prefix, e->tmp_id++);
+    if (n < 0) n = 0;
+    if ((size_t)n >= sizeof(buf)) n = (int)(sizeof(buf) - 1u);
+    return arena_strdup(e->arena, buf, (size_t)n);
 }
 
 void em_fn_sig(Emitter *e, StrBuf *o, const AstDecl *d)
@@ -391,20 +392,16 @@ void em_prepare_usage(Arena *arena, StdUsage *usage)
         usage->rt_str = true;
         usage->rt_trap = true;
     }
-    if (usage->rt_str_fmt) {
-        usage->headers |= STD_STDARG;
-    }
-    if (usage->rt_trap || usage->rt_bounds) {
+    if (usage->rt_str_fmt) usage->headers |= STD_STDARG;
+    if (usage->rt_trap || usage->rt_bounds)
         usage->headers |= STD_STDIO | STD_STDLIB;
-    }
     for (size_t i = 0; i < usage->map_count; ++i) {
         const AstType *kt = usage->maps[i].k_ty;
         if (kt && kt->kind == TY_STR) usage->rt_str_eq = true;
         if (kt && kt->kind == TY_WSTR) usage->rt_wstr_eq = true;
     }
-    if (usage->rt_str_eq || usage->rt_wstr_eq || usage->rt_wstr_sw) {
+    if (usage->rt_str_eq || usage->rt_wstr_eq || usage->rt_wstr_sw)
         usage->headers |= STD_STRING | STD_STDBOOL;
-    }
     if (usage->rt_utf8) {
         usage->headers |= STD_STDINT | STD_WCHAR | STD_STDDEF;
         AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
@@ -478,6 +475,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     e.emit_lines = true;
     e.cur_file_id = (uint32_t)-1;
     sb_init(&e.out);
+    sb_reserve(&e.out, 16384u);
     sb_init(&e.pre);
     sb_init(&e.post);
 

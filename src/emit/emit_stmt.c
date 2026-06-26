@@ -381,10 +381,8 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 if (e->usage->rt_str_own && rt_exp &&
                     rt_exp->kind == TY_STR && st->expr->ty &&
                     st->expr->ty->kind == TY_STR &&
-                    (st->expr->kind == EX_MEMBER ||
-                     st->expr->kind == EX_INDEX ||
-                     (st->expr->kind == EX_UNARY &&
-                      st->expr->op == TOK_STAR))) {
+                    em_is_str_lvalue(st->expr) &&
+                    st->expr->kind != EX_IDENT) {
                     sb_append(&ex, "nc_str_clone(");
                     em_expr(e, &ex, st->expr, NULL);
                     sb_append_c(&ex, ')');

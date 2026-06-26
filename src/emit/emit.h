@@ -96,6 +96,7 @@ void em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 const char *em_interp_fmt_spec(const AstType *ty, bool is_wide);
 void em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se);
 void em_str_runtime(Emitter *e);
+bool em_is_str_lvalue(const AstExpr *ex);
 bool em_is_str_rvalue(const AstExpr *ex);
 void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex);

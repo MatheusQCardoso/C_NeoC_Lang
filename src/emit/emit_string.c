@@ -99,22 +99,22 @@ void em_str_runtime(Emitter *e)
     sb_append_c(o, '\n');
 }
 
+bool em_is_str_lvalue(const AstExpr *ex)
+{
+    if (!ex) return false;
+    return ex->kind == EX_IDENT || ex->kind == EX_MEMBER ||
+           ex->kind == EX_INDEX ||
+           (ex->kind == EX_UNARY && ex->op == TOK_STAR);
+}
+
 bool em_is_str_rvalue(const AstExpr *ex)
 {
     if (!ex || !ex->ty || ex->ty->kind != TY_STR) return false;
-    switch (ex->kind) {
-        case EX_STRING:
-        case EX_RAW_STRING:
-        case EX_NAMEOF:
-        case EX_IDENT:
-        case EX_MEMBER:
-        case EX_INDEX:
-            return false;
-        case EX_UNARY:
-            return ex->op != TOK_STAR;
-        default:
-            return true;
+    if (ex->kind == EX_STRING || ex->kind == EX_RAW_STRING ||
+        ex->kind == EX_NAMEOF || em_is_str_lvalue(ex)) {
+        return false;
     }
+    return true;
 }
 
 void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex)
@@ -261,9 +261,7 @@ bool em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
         sb_append(sb, "nc_str_assign(&(");
         em_expr(e, sb, ex->a, NULL);
         sb_append(sb, "), ");
-        if (rb && (ex->b->kind == EX_IDENT || ex->b->kind == EX_MEMBER ||
-                   ex->b->kind == EX_INDEX ||
-                   (ex->b->kind == EX_UNARY && ex->b->op == TOK_STAR))) {
+        if (rb && em_is_str_lvalue(ex->b)) {
             sb_append(sb, "nc_str_clone(");
             em_expr(e, sb, ex->b, NULL);
             sb_append_c(sb, ')');

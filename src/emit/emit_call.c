@@ -4,22 +4,23 @@
 
 static bool is_c_str_api(const char *name)
 {
+    static const char *const APIS[] = {
+        "_popen", "fopen", "fprintf", "fputs", "memchr", "memcmp",
+        "memcpy", "memmove", "mkdir", "opendir", "popen", "printf",
+        "puts", "remove", "snprintf", "sprintf", "stat", "strcat",
+        "strchr", "strcmp", "strcpy", "strlen", "strncat", "strncmp",
+        "strncpy", "strrchr", "strstr", "vfprintf", "vsnprintf"
+    };
     if (!name) return false;
-    return strcmp(name, "strcmp") == 0 || strcmp(name, "strncmp") == 0 ||
-           strcmp(name, "strlen") == 0 || strcmp(name, "strcpy") == 0 ||
-           strcmp(name, "strncpy") == 0 || strcmp(name, "strcat") == 0 ||
-           strcmp(name, "strncat") == 0 || strcmp(name, "strstr") == 0 ||
-           strcmp(name, "puts") == 0 || strcmp(name, "fputs") == 0 ||
-           strcmp(name, "printf") == 0 || strcmp(name, "fprintf") == 0 ||
-           strcmp(name, "sprintf") == 0 || strcmp(name, "snprintf") == 0 ||
-           strcmp(name, "vsnprintf") == 0 || strcmp(name, "vfprintf") == 0 ||
-           strcmp(name, "strchr") == 0 || strcmp(name, "strrchr") == 0 ||
-           strcmp(name, "remove") == 0 || strcmp(name, "popen") == 0 ||
-           strcmp(name, "_popen") == 0 || strcmp(name, "mkdir") == 0 ||
-           strcmp(name, "opendir") == 0 || strcmp(name, "stat") == 0 ||
-           strcmp(name, "memcmp") == 0 || strcmp(name, "memcpy") == 0 ||
-           strcmp(name, "memmove") == 0 || strcmp(name, "memchr") == 0 ||
-           strcmp(name, "fopen") == 0;
+    size_t lo = 0u, hi = sizeof(APIS) / sizeof(APIS[0]);
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2u;
+        int c = strcmp(APIS[mid], name);
+        if (c == 0) return true;
+        if (c < 0) lo = mid + 1u;
+        else hi = mid;
+    }
+    return false;
 }
 
 static bool is_c_wstr_api(const char *name)
@@ -186,8 +187,8 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
     cstr_ty.kind = TY_PTR; cstr_ty.base = &ch_ty;
     wch_ty.kind = TY_WCHAR; wch_ty.is_const = true;
     cwstr_ty.kind = TY_PTR; cwstr_ty.base = &wch_ty;
-    bool c_str_api = is_c_str_api(cname);
-    bool c_wstr_api = is_c_wstr_api(cname);
+    bool c_str_api = (!fdecl && is_c_str_api(cname));
+    bool c_wstr_api = (!fdecl && !c_str_api && is_c_wstr_api(cname));
     for (size_t i = 0; i < ex->arg_count; ++i) {
         if (i > 0u) sb_append(sb, ", ");
         AstType *ep = (fdecl && i < fdecl->param_count)

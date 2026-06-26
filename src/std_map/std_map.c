@@ -267,14 +267,85 @@ const char *std_type_key(Arena *a, const AstType *ty)
     return copy;
 }
 
-const char *std_req_slice(StdUsage *u, Arena *a, const AstType *elem)
+static const char *type_key_buf(char *buf, size_t bcap, StrBuf *heap,
+                                const AstType *ty, size_t *out_len)
+{
+    size_t len = 0u;
+    bool overflow = false;
+    /* Small fast path using stack buffer; StrBuf fallback if long */
+    if (!ty) {
+        memcpy(buf, "void", 5u);
+        if (out_len) *out_len = 4u;
+        return buf;
+    }
+    if (ty->kind != TY_PTR && ty->kind != TY_SLICE && ty->kind != TY_MAP) {
+        const char *cp = ty->is_const ? "c_" : "";
+        const char *base = "t";
+        switch (ty->kind) {
+            case TY_VOID: base = "void"; break;
+            case TY_BOOL: base = "bool"; break;
+            case TY_CHAR: base = "char"; break;
+            case TY_SCHAR: base = "schar"; break;
+            case TY_UCHAR: base = "uchar"; break;
+            case TY_SHORT: base = "short"; break;
+            case TY_USHORT: base = "ushort"; break;
+            case TY_INT: base = "int"; break;
+            case TY_UINT: base = "uint"; break;
+            case TY_LONG: base = "long"; break;
+            case TY_ULONG: base = "ulong"; break;
+            case TY_LLONG: base = "llong"; break;
+            case TY_ULLONG: base = "ullong"; break;
+            case TY_I8: base = "i8"; break;
+            case TY_I16: base = "i16"; break;
+            case TY_I32: base = "i32"; break;
+            case TY_I64: base = "i64"; break;
+            case TY_U8: base = "u8"; break;
+            case TY_U16: base = "u16"; break;
+            case TY_U32: base = "u32"; break;
+            case TY_U64: base = "u64"; break;
+            case TY_ISIZE: base = "isize"; break;
+            case TY_USIZE: base = "usize"; break;
+            case TY_F32: base = "f32"; break;
+            case TY_F64: base = "f64"; break;
+            case TY_LDOUBLE: base = "ldbl"; break;
+            case TY_WCHAR: base = "wchar"; break;
+            case TY_STR: base = "str"; break;
+            case TY_WSTR: base = "wstr"; break;
+            case TY_ERROR: base = "err"; break;
+            case TY_NAMED: base = ty->name ? ty->name : "named"; break;
+            default: base = "t"; break;
+        }
+        size_t cpl = ty->is_const ? 2u : 0u;
+        size_t bl = strlen(base);
+        if (cpl + bl + 1u <= bcap) {
+            if (cpl) memcpy(buf, cp, cpl);
+            memcpy(buf + cpl, base, bl + 1u);
+            if (out_len) *out_len = cpl + bl;
+            return buf;
+        }
+        overflow = true;
+    }
+    (void)overflow;
+    sb_init(heap);
+    write_type_key(heap, ty);
+    len = heap->len;
+    if (out_len) *out_len = len;
+    return sb_cstr(heap);
+}
+
+static SliceReq *req_slice_entry(StdUsage *u, Arena *a, const AstType *elem)
 {
     u->headers |= STD_STDDEF;
     std_mark_type(u, elem);
-    const char *key = std_type_key(a, elem);
+    char kbuf[256];
+    StrBuf heap;
+    heap.data = NULL;
+    size_t klen = 0u;
+    const char *k = type_key_buf(kbuf, sizeof(kbuf), &heap, elem, &klen);
     for (size_t i = 0; i < u->slice_count; ++i) {
-        if (strcmp(u->slices[i].key, key) == 0) {
-            return u->slices[i].key;
+        if (strcmp(u->slices[i].key, k) == 0) {
+            if (heap.data) sb_free(&heap);
+            return &u->slices[i];
         }
     }
     if (u->slice_count == u->slice_cap) {
@@ -286,21 +357,53 @@ const char *std_req_slice(StdUsage *u, Arena *a, const AstType *elem)
         u->slices = ns;
         u->slice_cap = nc;
     }
-    u->slices[u->slice_count].key = key;
-    u->slices[u->slice_count].elem = elem;
-    u->slice_count++;
-    return key;
+    const char *akey = arena_strdup(a, k, klen);
+    char cbuf[272];
+    const char *cname = NULL;
+    if (klen + 10u <= sizeof(cbuf)) {
+        memcpy(cbuf, "nc_slice_", 9u);
+        memcpy(cbuf + 9u, k, klen + 1u);
+        cname = arena_strdup(a, cbuf, klen + 9u);
+    } else {
+        StrBuf cb;
+        sb_init(&cb);
+        sb_printf(&cb, "nc_slice_%s", k);
+        cname = arena_strdup(a, sb_cstr(&cb), cb.len);
+        sb_free(&cb);
+    }
+    if (heap.data) sb_free(&heap);
+    SliceReq *r = &u->slices[u->slice_count++];
+    r->key = akey;
+    r->c_name = cname;
+    r->elem = elem;
+    return r;
 }
 
-const char *std_req_result(StdUsage *u, Arena *a, const AstType *val_ty)
+const char *std_req_slice(StdUsage *u, Arena *a, const AstType *elem)
+{
+    return req_slice_entry(u, a, elem)->key;
+}
+
+const char *std_req_slice_cname(StdUsage *u, Arena *a, const AstType *elem)
+{
+    return req_slice_entry(u, a, elem)->c_name;
+}
+
+static ResultReq *req_result_entry(StdUsage *u, Arena *a,
+                                   const AstType *val_ty)
 {
     u->headers |= STD_STDDEF;
     u->rt_error = true;
     std_mark_type(u, val_ty);
-    const char *key = std_type_key(a, val_ty);
+    char kbuf[256];
+    StrBuf heap;
+    heap.data = NULL;
+    size_t klen = 0u;
+    const char *k = type_key_buf(kbuf, sizeof(kbuf), &heap, val_ty, &klen);
     for (size_t i = 0; i < u->res_count; ++i) {
-        if (strcmp(u->results[i].key, key) == 0) {
-            return u->results[i].key;
+        if (strcmp(u->results[i].key, k) == 0) {
+            if (heap.data) sb_free(&heap);
+            return &u->results[i];
         }
     }
     if (u->res_count == u->res_cap) {
@@ -312,10 +415,36 @@ const char *std_req_result(StdUsage *u, Arena *a, const AstType *val_ty)
         u->results = nr;
         u->res_cap = nc;
     }
-    u->results[u->res_count].key = key;
-    u->results[u->res_count].val_ty = val_ty;
-    u->res_count++;
-    return key;
+    const char *akey = arena_strdup(a, k, klen);
+    char cbuf[272];
+    const char *cname = NULL;
+    if (klen + 8u <= sizeof(cbuf)) {
+        memcpy(cbuf, "nc_res_", 7u);
+        memcpy(cbuf + 7u, k, klen + 1u);
+        cname = arena_strdup(a, cbuf, klen + 7u);
+    } else {
+        StrBuf cb;
+        sb_init(&cb);
+        sb_printf(&cb, "nc_res_%s", k);
+        cname = arena_strdup(a, sb_cstr(&cb), cb.len);
+        sb_free(&cb);
+    }
+    if (heap.data) sb_free(&heap);
+    ResultReq *r = &u->results[u->res_count++];
+    r->key = akey;
+    r->c_name = cname;
+    r->val_ty = val_ty;
+    return r;
+}
+
+const char *std_req_result(StdUsage *u, Arena *a, const AstType *val_ty)
+{
+    return req_result_entry(u, a, val_ty)->key;
+}
+
+const char *std_req_result_cname(StdUsage *u, Arena *a, const AstType *val_ty)
+{
+    return req_result_entry(u, a, val_ty)->c_name;
 }
 
 const char *std_req_error(StdUsage *u, Arena *a, const char *c_name,
@@ -343,22 +472,43 @@ const char *std_req_error(StdUsage *u, Arena *a, const char *c_name,
     return u->errors[u->err_count - 1u].c_name;
 }
 
-const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
-                        const AstType *v_ty)
+static MapReq *req_map_entry(StdUsage *u, Arena *a, const AstType *k_ty,
+                             const AstType *v_ty)
 {
     u->headers |= STD_STDLIB | STD_STDINT | STD_STDDEF |
                   STD_STRING | STD_STDBOOL;
     u->rt_trap = true;
     std_mark_type(u, k_ty);
     std_mark_type(u, v_ty);
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "%s_%s", std_type_key(a, k_ty), std_type_key(a, v_ty));
-    const char *key = arena_strdup(a, sb_cstr(&sb), sb.len);
-    sb_free(&sb);
+    char kb[128], vb[128];
+    StrBuf kh, vh;
+    kh.data = NULL;
+    vh.data = NULL;
+    size_t kl = 0u, vl = 0u;
+    const char *ks = type_key_buf(kb, sizeof(kb), &kh, k_ty, &kl);
+    const char *vs = type_key_buf(vb, sizeof(vb), &vh, v_ty, &vl);
+    char mk[272];
+    StrBuf mheap;
+    mheap.data = NULL;
+    const char *key = NULL;
+    size_t mlen = kl + 1u + vl;
+    if (mlen + 1u <= sizeof(mk)) {
+        memcpy(mk, ks, kl);
+        mk[kl] = '_';
+        memcpy(mk + kl + 1u, vs, vl + 1u);
+        key = mk;
+    } else {
+        sb_init(&mheap);
+        sb_printf(&mheap, "%s_%s", ks, vs);
+        key = sb_cstr(&mheap);
+        mlen = mheap.len;
+    }
     for (size_t i = 0; i < u->map_count; ++i) {
         if (strcmp(u->maps[i].key, key) == 0) {
-            return u->maps[i].key;
+            if (mheap.data) sb_free(&mheap);
+            if (kh.data) sb_free(&kh);
+            if (vh.data) sb_free(&vh);
+            return &u->maps[i];
         }
     }
     if (u->map_count == u->map_cap) {
@@ -370,11 +520,41 @@ const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
         u->maps = nm;
         u->map_cap = nc;
     }
-    u->maps[u->map_count].key = key;
-    u->maps[u->map_count].k_ty = k_ty;
-    u->maps[u->map_count].v_ty = v_ty;
-    u->map_count++;
-    return key;
+    const char *akey = arena_strdup(a, key, mlen);
+    char cbuf[288];
+    const char *cname = NULL;
+    if (mlen + 8u <= sizeof(cbuf)) {
+        memcpy(cbuf, "nc_map_", 7u);
+        memcpy(cbuf + 7u, key, mlen + 1u);
+        cname = arena_strdup(a, cbuf, mlen + 7u);
+    } else {
+        StrBuf cb;
+        sb_init(&cb);
+        sb_printf(&cb, "nc_map_%s", key);
+        cname = arena_strdup(a, sb_cstr(&cb), cb.len);
+        sb_free(&cb);
+    }
+    if (mheap.data) sb_free(&mheap);
+    if (kh.data) sb_free(&kh);
+    if (vh.data) sb_free(&vh);
+    MapReq *r = &u->maps[u->map_count++];
+    r->key = akey;
+    r->c_name = cname;
+    r->k_ty = k_ty;
+    r->v_ty = v_ty;
+    return r;
+}
+
+const char *std_req_map(StdUsage *u, Arena *a, const AstType *k_ty,
+                        const AstType *v_ty)
+{
+    return req_map_entry(u, a, k_ty, v_ty)->key;
+}
+
+const char *std_req_map_cname(StdUsage *u, Arena *a, const AstType *k_ty,
+                              const AstType *v_ty)
+{
+    return req_map_entry(u, a, k_ty, v_ty)->c_name;
 }
 
 const char *std_header_name(uint32_t bit)
