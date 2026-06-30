@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.30\.0$"
+./build/neoc --version | grep -q "^neoc 0\.31\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -924,6 +924,53 @@ EOF
 ./build/neoc build tests/tmp/p310_break.nc -o tests/tmp/p310_break -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p310_break > tests/tmp/p310b.out
 grep -q "^p310_break: OK$" tests/tmp/p310b.out
+
+# Phase 3.11 (0.31.0): NC_COLD_NORETURN, SplitMix64, put_mv, nc_str_concat
+cat > tests/tmp/p311_cat.nc <<'EOF'
+str mk_a() => "foo_${""}"
+str mk_b() => "bar"
+i32 main(void) {
+    str a = "hello"
+    str b = "world"
+    str c = "${a} ${b}"
+    str d = "${mk_a()}-${mk_b()}"
+    assert(c == "hello world")
+    assert(d == "foo_-bar")
+    println("${c} ${d}")
+    return 0
+}
+EOF
+./build/neoc gen tests/tmp/p311_cat.nc -o tests/tmp/p311_cat.c
+grep -q "nc_str_concat" tests/tmp/p311_cat.c
+grep -q "NC_COLD_NORETURN" tests/tmp/p311_cat.c
+if grep -q "#include <stdarg.h>" tests/tmp/p311_cat.c; then
+    echo "FAIL: pure-str interp should not include <stdarg.h>" >&2
+    exit 1
+fi
+./build/neoc build tests/tmp/p311_cat.nc -o tests/tmp/p311_cat -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p311_cat > tests/tmp/p311c.out
+grep -q "^hello world foo_-bar$" tests/tmp/p311c.out
+
+cat > tests/tmp/p311_map.nc <<'EOF'
+i32 main(void) {
+    map<i32, i32> mi = {}
+    for (i32 i = 0; i < 64; ++i) mi[i] = i * 2
+    assert(mi[33] == 66)
+    map<str, str> sm = { "${1}": "v1_${1}" }
+    sm["${1}"] = "v2_${1}"
+    sm["${2}"] = "v1_${2}"
+    assert(sm["1"] == "v2_1")
+    assert(sm["2"] == "v1_2")
+    println("p311_map: OK")
+    return 0
+}
+EOF
+./build/neoc gen tests/tmp/p311_map.nc -o tests/tmp/p311_map.c
+grep -q "0xbf58476d1ce4e5b9ULL" tests/tmp/p311_map.c
+grep -q "put_mv" tests/tmp/p311_map.c
+./build/neoc build tests/tmp/p311_map.nc -o tests/tmp/p311_map -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p311_map > tests/tmp/p311m.out
+grep -q "^p311_map: OK$" tests/tmp/p311m.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

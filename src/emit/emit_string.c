@@ -68,6 +68,28 @@ void em_str_runtime(Emitter *e)
         "    else s->ptr = (const uint8_t *)\"\";\n"
         "}\n");
 
+    if (u->rt_str_cat) {
+        sb_append(o,
+            "static inline nc_str nc_str_concat(size_t n, "
+            "const nc_str *parts) {\n"
+            "    size_t tot = 0;\n"
+            "    for (size_t i = 0; i < n; ++i) tot += parts[i].len;\n"
+            "    if (tot == 0u) "
+            "return (nc_str){ (const uint8_t *)\"\", 0, 0 };\n"
+            "    uint8_t *b = (uint8_t *)malloc(tot + 1u);\n"
+            "    if (NC_UNLIKELY(!b)) nc_trap(\"out of memory\", \"str\", 0);\n"
+            "    size_t off = 0;\n"
+            "    for (size_t i = 0; i < n; ++i) {\n"
+            "        if (parts[i].len > 0u) {\n"
+            "            memcpy(b + off, parts[i].ptr, parts[i].len);\n"
+            "            off += parts[i].len;\n"
+            "        }\n"
+            "    }\n"
+            "    b[tot] = 0;\n"
+            "    return (nc_str){ b, tot, tot + 1u };\n"
+            "}\n");
+    }
+
     if (u->rt_str_fmt) {
         sb_append(o,
             "static inline nc_str nc_str_fmt(const char *fmt, ...) {\n"
@@ -83,7 +105,7 @@ void em_str_runtime(Emitter *e)
             "    }\n"
             "    size_t cap = (size_t)n + 1u;\n"
             "    uint8_t *b = (uint8_t *)malloc(cap);\n"
-            "    if (!b) {\n"
+            "    if (NC_UNLIKELY(!b)) {\n"
             "        va_end(ap2);\n"
             "        nc_trap(\"out of memory\", \"str\", 0);\n"
             "    }\n"
@@ -137,6 +159,37 @@ void em_str_temp(Emitter *e, StrBuf *sb, const AstExpr *ex)
 
 void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
+    if (ex_is_pure_str_interp(ex)) {
+        StrBuf items;
+        sb_init(&items);
+        size_t cnt = 0u;
+        for (size_t i = 0; i < ex->part_count; ++i) {
+            if (ex->parts[i].text_len > 0u) {
+                if (cnt > 0u) sb_append(&items, ", ");
+                sb_append(&items, "(nc_str){ (const uint8_t *)");
+                em_c_str_lit(&items, ex->parts[i].text,
+                             ex->parts[i].text_len, false);
+                sb_append(&items, ", sizeof(");
+                em_c_str_lit(&items, ex->parts[i].text,
+                             ex->parts[i].text_len, false);
+                sb_append(&items, ") - 1, 0 }");
+                cnt++;
+            }
+            const AstExpr *se = ex->parts[i].expr;
+            if (!se) continue;
+            if (cnt > 0u) sb_append(&items, ", ");
+            em_str_temp(e, &items, se);
+            cnt++;
+        }
+        if (cnt == 0u) {
+            sb_append(sb, "(nc_str){ (const uint8_t *)\"\", 0, 0 }");
+        } else {
+            sb_printf(sb, "nc_str_concat(%zu, (const nc_str[]){ %s })",
+                      cnt, sb_cstr(&items));
+        }
+        sb_free(&items);
+        return;
+    }
     StrBuf fmt;
     StrBuf args;
     sb_init(&fmt);

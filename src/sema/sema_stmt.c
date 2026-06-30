@@ -155,6 +155,16 @@ void s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count,
     }
 }
 
+bool ex_is_pure_str_interp(const AstExpr *ex)
+{
+    if (!ex || ex->kind != EX_INTERP || ex->is_wide) return false;
+    for (size_t i = 0; i < ex->part_count; ++i) {
+        const AstExpr *se = ex->parts[i].expr;
+        if (se && (!se->ty || se->ty->kind != TY_STR)) return false;
+    }
+    return true;
+}
+
 AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
 {
     for (size_t i = 0; i < e->part_count; ++i) {
@@ -183,10 +193,16 @@ AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected)
     (void)expected;
     s->usage->rt_str = true;
     s->usage->rt_str_own = true;
-    s->usage->rt_str_fmt = true;
     s->usage->rt_trap = true;
-    s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
-                         STD_STRING | STD_STDBOOL | STD_STDARG;
+    if (ex_is_pure_str_interp(e)) {
+        s->usage->rt_str_cat = true;
+        s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                             STD_STRING | STD_STDBOOL;
+    } else {
+        s->usage->rt_str_fmt = true;
+        s->usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                             STD_STRING | STD_STDBOOL | STD_STDARG;
+    }
     return s_make_type(s, TY_STR, e->loc);
 }
 

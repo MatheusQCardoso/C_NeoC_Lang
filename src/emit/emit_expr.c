@@ -264,12 +264,25 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             } else if (ex->is_map_set) {
                 const AstType *mt = ex->a->a->ty;
                 const char *mname = em_map_name(e, mt);
-                sb_printf(sb, "%s_put(&", mname);
+                bool k_str = (e->usage->rt_str_own &&
+                              mt->base->kind == TY_STR);
+                bool v_str = (e->usage->rt_str_own &&
+                              mt->val_ty->kind == TY_STR);
+                bool mk = (k_str && em_is_str_rvalue(ex->a->b));
+                bool mv = (v_str && em_is_str_rvalue(ex->b));
+                sb_printf(sb, "%s_%s(&", mname,
+                          (mk || mv) ? "put_mv" : "put");
                 em_expr(e, sb, ex->a->a, NULL);
                 sb_append(sb, ", ");
-                em_arg_maybe_slice(e, sb, ex->a->b, mt->base);
+                if (mk) em_expr(e, sb, ex->a->b, mt->base);
+                else em_arg_maybe_slice(e, sb, ex->a->b, mt->base);
                 sb_append(sb, ", ");
-                em_arg_maybe_slice(e, sb, ex->b, mt->val_ty);
+                if (mv) em_expr(e, sb, ex->b, mt->val_ty);
+                else em_arg_maybe_slice(e, sb, ex->b, mt->val_ty);
+                if (mk || mv) {
+                    sb_printf(sb, ", %s, %s",
+                              mk ? "true" : "false", mv ? "true" : "false");
+                }
                 sb_append_c(sb, ')');
             } else if (ex->op == TOK_QQUESTION) {
                 const char *qt = em_tmp(e, "qq");

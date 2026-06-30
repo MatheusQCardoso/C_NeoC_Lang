@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.31.0
+- Added portable `NC_COLD_NORETURN` annotations on `nc_trap`/`nc_trap_err` and emitted `NC_UNLIKELY` whenever bounds, traps, maps, or owned strings are used (`src/emit/emit_rt.c`).
+- Optimized `map<K, V>` runtime (`src/emit/emit_map.c`, `src/emit/emit_expr.c`): SplitMix64 hashing for scalar integer/enum/pointer/error keys, `malloc` (instead of `calloc`) for `nk`/`nv` arrays during `grow()` with `NC_UNLIKELY` OOM guards, and move-aware `put_mv` transferring owned `str` rvalue keys/values without clone+free.
+- Added `nc_str_concat` `memcpy` fast path (`rt_str_cat`) for pure-`str` standalone interpolation (`src/std_map/std_map.h`, `src/sema/sema.h`, `src/sema/sema_stmt.c`, `src/emit/emit_string.c`), skipping `vsnprintf` and `<stdarg.h>` when unused.
+- Added Phase 3.11 generated-C and runtime verification tests in `tests/run_tests.sh`.
+
 ## 0.30.0
 - Split `emit_heap_sift`, `sort_cmp_name`, `em_sort_call`, and `em_bsearch_call` out of `src/emit/emit_builtin.c` into `src/emit/emit_sort.c`.
 - Consolidated `em_is_str_lvalue` in `src/emit/emit_string.c` and reused it in `em_is_str_rvalue`, `str` assignment cloning, and `ST_RETURN` cloning (`src/emit/emit_stmt.c`).

@@ -69,6 +69,7 @@ typedef struct StdUsage {
     bool rt_str_eq;
     bool rt_str_own;
     bool rt_str_fmt;
+    bool rt_str_cat;
     bool rt_wstr;
     bool rt_wstr_eq;
     bool rt_wstr_sw;

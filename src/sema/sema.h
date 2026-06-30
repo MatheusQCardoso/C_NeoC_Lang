@@ -133,6 +133,7 @@ TypeKind s_int_lit_kind(const char *s, size_t len);
 AstType *s_check_expr(Sema *s, AstExpr *e, AstType *expected);
 AstType *s_check_member(Sema *s, AstExpr *e, bool is_callee);
 AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected);
+bool ex_is_pure_str_interp(const AstExpr *ex);
 AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected);
 
 /* Lazy generics & comptime helpers (sema_gen.c) */

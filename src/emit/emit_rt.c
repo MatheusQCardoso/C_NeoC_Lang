@@ -244,9 +244,29 @@ void em_runtime_core(Emitter *e)
             "#endif\n\n");
     }
 
+    if (u->rt_bounds || u->rt_trap || u->map_count > 0u || u->rt_str_own) {
+        sb_append(o,
+            "#ifndef NC_UNLIKELY\n"
+            "#if defined(__GNUC__) || defined(__clang__)\n"
+            "#define NC_UNLIKELY(x) __builtin_expect(!!(x), 0)\n"
+            "#else\n"
+            "#define NC_UNLIKELY(x) (x)\n"
+            "#endif\n"
+            "#endif\n");
+    }
+
     if (u->rt_trap || u->rt_bounds) {
         sb_append(o,
-            "static inline void nc_trap(const char *msg, "
+            "#ifndef NC_COLD_NORETURN\n"
+            "#if defined(__GNUC__) || defined(__clang__)\n"
+            "#define NC_COLD_NORETURN __attribute__((cold, noreturn))\n"
+            "#elif defined(_MSC_VER)\n"
+            "#define NC_COLD_NORETURN __declspec(noreturn)\n"
+            "#else\n"
+            "#define NC_COLD_NORETURN\n"
+            "#endif\n"
+            "#endif\n"
+            "static inline NC_COLD_NORETURN void nc_trap(const char *msg, "
             "const char *file, int line) {\n"
             "    fprintf(stderr, \"%s:%d: fatal: %s\\n\", file, line, msg);\n"
             "    abort();\n"
@@ -259,8 +279,8 @@ void em_runtime_core(Emitter *e)
             "typedef const nc_error_info *nc_error;\n");
         if (u->rt_trap) {
             sb_append(o,
-                "static inline void nc_trap_err(nc_error err, "
-                "const char *file, int line) {\n"
+                "static inline NC_COLD_NORETURN void nc_trap_err("
+                "nc_error err, const char *file, int line) {\n"
                 "    fprintf(stderr, \"%s:%d: fatal: unhandled error %s\\n\",\n"
                 "            file, line, err ? err->name : \"unknown\");\n"
                 "    abort();\n"
@@ -272,13 +292,6 @@ void em_runtime_core(Emitter *e)
 
     if (u->rt_bounds) {
         sb_append(o,
-            "#ifndef NC_UNLIKELY\n"
-            "#if defined(__GNUC__) || defined(__clang__)\n"
-            "#define NC_UNLIKELY(x) __builtin_expect(!!(x), 0)\n"
-            "#else\n"
-            "#define NC_UNLIKELY(x) (x)\n"
-            "#endif\n"
-            "#endif\n"
             "static inline size_t nc_bounds_check(size_t idx, size_t len, "
             "const char *file, int line) {\n"
             "#ifdef NEOC_NO_BOUNDS_CHECK\n"
