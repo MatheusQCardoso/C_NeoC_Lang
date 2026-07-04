@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.32.0
+- Switched scalar integer/enum/pointer/error `map<K, V>` hashing to Fibonacci mix (`11400714819323198485ULL`) in `src/emit/emit_map.c`.
+- Combined `states`, `keys`, and `vals` in `nc_map_*_grow()` into a single aligned contiguous `malloc` (and single `free(m->states)` in `grow`/`free`), and removed the unused `put` forward declaration.
+- Used 4-slot inline SBO for fat keys/values (`str`/`wstr`/struct, keeping 8-slot SBO for scalars), cutting `sizeof(map<str, str>)` from 440 B to under 300 B.
+- Added empty-map fast exits (`if (m->len == 0u)`) to `get()` and `remove()`.
+- Updated Phase 3.11 hash assertion and added Phase 3.12 map tests in `tests/run_tests.sh`.
+
 ## 0.31.0
 - Added portable `NC_COLD_NORETURN` annotations on `nc_trap`/`nc_trap_err` and emitted `NC_UNLIKELY` whenever bounds, traps, maps, or owned strings are used (`src/emit/emit_rt.c`).
 - Optimized `map<K, V>` runtime (`src/emit/emit_map.c`, `src/emit/emit_expr.c`): SplitMix64 hashing for scalar integer/enum/pointer/error keys, `malloc` (instead of `calloc`) for `nk`/`nv` arrays during `grow()` with `NC_UNLIKELY` OOM guards, and move-aware `put_mv` transferring owned `str` rvalue keys/values without clone+free.

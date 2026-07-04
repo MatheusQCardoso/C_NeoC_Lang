@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.31\.0$"
+./build/neoc --version | grep -q "^neoc 0\.32\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -966,11 +966,38 @@ i32 main(void) {
 }
 EOF
 ./build/neoc gen tests/tmp/p311_map.nc -o tests/tmp/p311_map.c
-grep -q "0xbf58476d1ce4e5b9ULL" tests/tmp/p311_map.c
+grep -q "11400714819323198485ULL" tests/tmp/p311_map.c
 grep -q "put_mv" tests/tmp/p311_map.c
 ./build/neoc build tests/tmp/p311_map.nc -o tests/tmp/p311_map -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p311_map > tests/tmp/p311m.out
 grep -q "^p311_map: OK$" tests/tmp/p311m.out
+
+# Phase 3.12 (0.32.0): fat SBO, empty fast exits, single-alloc grow
+cat > tests/tmp/p312_map.nc <<'EOF'
+i32 main(void) {
+    map<str, str> sm = {}
+    assert(!sm.has("missing"))
+    assert(sm.get("missing") == nil)
+    assert(!sm.remove("missing"))
+    assert(sizeof(map<str, str>) < 300)
+    for (i32 i = 0; i < 120; ++i) {
+        sm["${i}"] = "v_${i}"
+    }
+    for (i32 i = 0; i < 80; ++i) {
+        assert(sm.remove("${i}"))
+    }
+    assert(sm.len == 40)
+    assert(sm["119"] == "v_119")
+    sm.free()
+    sm.free()
+    assert(sm.len == 0)
+    println("p312_map: OK")
+    return 0
+}
+EOF
+./build/neoc build tests/tmp/p312_map.nc -o tests/tmp/p312_map -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p312_map > tests/tmp/p312.out
+grep -q "^p312_map: OK$" tests/tmp/p312.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

@@ -28,13 +28,13 @@ static void emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname,
     if (kt->kind == TY_PTR || kt->kind == TY_FN || kt->kind == TY_ERROR) {
         sb_append(o,
             "    uint64_t x = (uint64_t)(uintptr_t)k;\n"
-            "    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;\n"
-            "    return x ^ (x >> 27);\n}\n");
+            "    x = (x ^ (x >> 32)) * 11400714819323198485ULL;\n"
+            "    return x ^ (x >> 32);\n}\n");
     } else if (is_scalar_int_key(e, kt)) {
         sb_append(o,
             "    uint64_t x = (uint64_t)k;\n"
-            "    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;\n"
-            "    return x ^ (x >> 27);\n}\n");
+            "    x = (x ^ (x >> 32)) * 11400714819323198485ULL;\n"
+            "    return x ^ (x >> 32);\n}\n");
     } else {
         sb_append(o, "    uint64_t h = 14695981039346656037ULL;\n");
         if (kt->kind == TY_STR) {
@@ -83,12 +83,18 @@ static void emit_one_map(Emitter *e, const MapReq *req)
     sb_printf(&mb, "nc_map_%s", req->key);
     const char *m = sb_cstr(&mb);
 
+    bool fat_sbo = (req->k_ty->kind == TY_STR || req->k_ty->kind == TY_WSTR ||
+                    req->k_ty->kind == TY_NAMED ||
+                    req->v_ty->kind == TY_STR || req->v_ty->kind == TY_WSTR ||
+                    req->v_ty->kind == TY_NAMED);
+    size_t sbo_n = fat_sbo ? 4u : 8u;
+
     sb_printf(o, "typedef struct %s {\n", m);
-    sb_append(o, "    uint8_t states_sbo[8];\n    ");
+    sb_printf(o, "    uint8_t states_sbo[%zu];\n    ", sbo_n);
     em_type_plain(e, o, req->k_ty);
-    sb_append(o, " keys_sbo[8];\n    ");
+    sb_printf(o, " keys_sbo[%zu];\n    ", sbo_n);
     em_type_plain(e, o, req->v_ty);
-    sb_append(o, " vals_sbo[8];\n");
+    sb_printf(o, " vals_sbo[%zu];\n", sbo_n);
     sb_append(o, "    uint8_t *states;\n    ");
     em_type_plain(e, o, req->k_ty);
     sb_append(o, " *keys;\n    ");
@@ -101,11 +107,11 @@ static void emit_one_map(Emitter *e, const MapReq *req)
 
     sb_printf(o,
         "static inline size_t %s_cap(const %s *m) {\n"
-        "    return m->cap ? m->cap : 8u;\n"
+        "    return m->cap ? m->cap : %zuu;\n"
         "}\n"
         "static inline uint8_t *%s_st(%s *m) {\n"
         "    return m->states ? m->states : m->states_sbo;\n"
-        "}\n", m, m, m, m);
+        "}\n", m, m, sbo_n, m, m);
     sb_printf(o, "static inline ");
     em_type_plain(e, o, req->k_ty);
     sb_printf(o, " *%s_ks(%s *m) {\n", m, m);
@@ -136,18 +142,12 @@ static void emit_one_map(Emitter *e, const MapReq *req)
     }
     sb_append(o,
         "    if (m->states) {\n"
-        "        free(m->states); free(m->keys); free(m->vals);\n"
+        "        free(m->states);\n"
         "        m->states = NULL; m->keys = NULL; m->vals = NULL;\n"
         "    }\n"
         "    memset(m->states_sbo, 0, sizeof(m->states_sbo));\n"
         "    m->len = 0; m->used = 0; m->cap = 0;\n"
         "}\n");
-
-    sb_printf(o, "static inline void %s_put(%s *m, ", m, m);
-    em_type_plain(e, o, req->k_ty);
-    sb_append(o, " k, ");
-    em_type_plain(e, o, req->v_ty);
-    sb_append(o, " v);\n");
 
     sb_printf(o,
         "static inline void %s_grow(%s *m) {\n"
@@ -161,18 +161,30 @@ static void emit_one_map(Emitter *e, const MapReq *req)
     sb_printf(o, " *ov = %s_vs(m);\n", m);
     sb_append(o,
         "    bool was_heap = (m->states != NULL);\n"
-        "    uint8_t *ns = (uint8_t *)calloc(nc, 1u);\n    ");
+        "    size_t ka = _Alignof(");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, "), va = _Alignof(");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, ");\n"
+        "    size_t ko = (nc + ka - 1u) & ~(ka - 1u);\n"
+        "    size_t vo = (ko + nc * sizeof(");
+    em_type_plain(e, o, req->k_ty);
+    sb_append(o, ") + va - 1u) & ~(va - 1u);\n"
+        "    uint8_t *blk = (uint8_t *)malloc(vo + nc * sizeof(");
+    em_type_plain(e, o, req->v_ty);
+    sb_append(o, "));\n"
+        "    if (NC_UNLIKELY(!blk)) nc_trap(\"map oom\", \"map\", 0);\n"
+        "    uint8_t *ns = blk;\n"
+        "    memset(ns, 0, nc);\n    ");
     em_type_plain(e, o, req->k_ty);
     sb_append(o, " *nk = (");
     em_type_plain(e, o, req->k_ty);
-    sb_append(o, " *)malloc(nc * sizeof(*nk));\n    ");
+    sb_append(o, " *)(blk + ko);\n    ");
     em_type_plain(e, o, req->v_ty);
     sb_append(o, " *nv = (");
     em_type_plain(e, o, req->v_ty);
-    sb_append(o, " *)malloc(nc * sizeof(*nv));\n");
+    sb_append(o, " *)(blk + vo);\n");
     sb_printf(o,
-        "    if (NC_UNLIKELY(!ns || !nk || !nv)) "
-        "nc_trap(\"map oom\", \"map\", 0);\n"
         "    m->states = ns; m->keys = nk; m->vals = nv;\n"
         "    m->cap = nc; m->len = 0; m->used = 0;\n"
         "    for (size_t i = 0; i < oc; ++i) {\n"
@@ -183,7 +195,7 @@ static void emit_one_map(Emitter *e, const MapReq *req)
         "        ns[j] = 1; nk[j] = ok[i]; nv[j] = ov[i];\n"
         "        m->len++; m->used++;\n"
         "    }\n"
-        "    if (was_heap) { free(os); free(ok); free(ov); }\n"
+        "    if (was_heap) free(os);\n"
         "}\n", m);
 
     if (k_str || v_str) {
@@ -258,6 +270,7 @@ static void emit_one_map(Emitter *e, const MapReq *req)
     sb_printf(o, " *%s_get(%s *m, ", m, m);
     em_type_plain(e, o, req->k_ty);
     sb_append(o, " k) {\n");
+    sb_append(o, "    if (m->len == 0u) return NULL;\n");
     sb_printf(o,
         "    size_t c = %s_cap(m);\n"
         "    uint8_t *st = %s_st(m);\n", m, m);
@@ -295,6 +308,7 @@ static void emit_one_map(Emitter *e, const MapReq *req)
     sb_printf(o, "static inline bool %s_remove(%s *m, ", m, m);
     em_type_plain(e, o, req->k_ty);
     sb_append(o, " k) {\n");
+    sb_append(o, "    if (m->len == 0u) return false;\n");
     sb_printf(o,
         "    size_t c = %s_cap(m);\n"
         "    uint8_t *st = %s_st(m);\n", m, m);
