@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.33.0
+- Emitted direct `return expr;` in `src/emit/emit_stmt.c` whenever no active `defer`s or statement temporaries exist (`has_active_defers`), preserving temp + defer ordering otherwise.
+- Added `em_nc_str_lit` (`src/emit/emit_builtin.c`, reused in `emit_expr.c`, `emit_string.c`, and `emit_unit.c`) emitting exact numeric lengths for raw and escape-free string literals instead of duplicating them inside `sizeof("...") - 1`.
+- Emitted short `#line <n>` directives when staying within the same `file_id` (`src/emit/emit_unit.c`).
+- Added Phase 3.13 generated-C and runtime verification tests in `tests/run_tests.sh`.
+
 ## 0.32.0
 - Switched scalar integer/enum/pointer/error `map<K, V>` hashing to Fibonacci mix (`11400714819323198485ULL`) in `src/emit/emit_map.c`.
 - Combined `states`, `keys`, and `vals` in `nc_map_*_grow()` into a single aligned contiguous `malloc` (and single `free(m->states)` in `grow`/`free`), and removed the unused `put` forward declaration.

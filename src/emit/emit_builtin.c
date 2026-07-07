@@ -30,6 +30,22 @@ void em_raw_str_lit(StrBuf *sb, const char *s, size_t len)
     sb_append_c(sb, '"');
 }
 
+void em_nc_str_lit(StrBuf *sb, const char *s, size_t len,
+                   bool is_raw, bool omit_cast)
+{
+    sb_append(sb, omit_cast ? "{ (const uint8_t *)"
+                            : "(nc_str){ (const uint8_t *)");
+    if (is_raw) em_raw_str_lit(sb, s, len);
+    else em_c_str_lit(sb, s, len, false);
+    if (is_raw || memchr(s, '\\', len) == NULL) {
+        sb_printf(sb, ", %zu, 0 }", len);
+    } else {
+        sb_append(sb, ", sizeof(");
+        em_c_str_lit(sb, s, len, false);
+        sb_append(sb, ") - 1, 0 }");
+    }
+}
+
 static const char *map_int_suffix(const char *suf, size_t slen,
                                   const char **out_c_suf)
 {

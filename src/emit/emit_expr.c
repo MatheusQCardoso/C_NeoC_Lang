@@ -137,11 +137,7 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                  expected->base->kind == TY_VOID)) {
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
             } else {
-                sb_append(sb, "(nc_str){ (const uint8_t *)");
-                em_c_str_lit(sb, ex->text, ex->text_len, false);
-                sb_append(sb, ", sizeof(");
-                em_c_str_lit(sb, ex->text, ex->text_len, false);
-                sb_append(sb, ") - 1, 0 }");
+                em_nc_str_lit(sb, ex->text, ex->text_len, false, false);
             }
             break;
         case EX_RAW_STRING:
@@ -151,11 +147,7 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
                  expected->base->kind == TY_VOID)) {
                 em_raw_str_lit(sb, ex->text, ex->text_len);
             } else {
-                sb_append(sb, "(nc_str){ (const uint8_t *)");
-                em_raw_str_lit(sb, ex->text, ex->text_len);
-                sb_append(sb, ", sizeof(");
-                em_raw_str_lit(sb, ex->text, ex->text_len);
-                sb_append(sb, ") - 1, 0 }");
+                em_nc_str_lit(sb, ex->text, ex->text_len, true, false);
             }
             break;
         case EX_WSTRING:

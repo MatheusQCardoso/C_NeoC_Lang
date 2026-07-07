@@ -9,9 +9,14 @@ void em_line(Emitter *e, SourceLoc loc)
                            ? e->diag->files[loc.file_id].path
                            : e->cur_file_path;
     if (loc.file_id == e->cur_file_id && loc.line == e->cur_line) return;
+    bool same_file = (loc.file_id == e->cur_file_id);
     e->cur_file_id = loc.file_id;
     e->cur_line = loc.line;
-    sb_printf(&e->out, "#line %u \"%s\"\n", loc.line, path ? path : "");
+    if (same_file) {
+        sb_printf(&e->out, "#line %u\n", loc.line);
+    } else {
+        sb_printf(&e->out, "#line %u \"%s\"\n", loc.line, path ? path : "");
+    }
 }
 
 void em_indent(Emitter *e, StrBuf *sb)
@@ -306,25 +311,11 @@ void em_prototypes(Emitter *e)
                             if (d->ty && d->ty->kind == TY_STR &&
                                 (d->init_expr->kind == EX_STRING ||
                                  d->init_expr->kind == EX_RAW_STRING)) {
-                                sb_append(o, "{ (const uint8_t *)");
-                                if (d->init_expr->kind == EX_RAW_STRING) {
-                                    em_raw_str_lit(o, d->init_expr->text,
-                                                   d->init_expr->text_len);
-                                } else {
-                                    em_c_str_lit(o, d->init_expr->text,
-                                                 d->init_expr->text_len,
-                                                 false);
-                                }
-                                sb_append(o, ", sizeof(");
-                                if (d->init_expr->kind == EX_RAW_STRING) {
-                                    em_raw_str_lit(o, d->init_expr->text,
-                                                   d->init_expr->text_len);
-                                } else {
-                                    em_c_str_lit(o, d->init_expr->text,
-                                                 d->init_expr->text_len,
-                                                 false);
-                                }
-                                sb_append(o, ") - 1 }");
+                                em_nc_str_lit(o, d->init_expr->text,
+                                              d->init_expr->text_len,
+                                              d->init_expr->kind ==
+                                                  EX_RAW_STRING,
+                                              true);
                             } else if (d->ty && d->ty->kind == TY_WSTR &&
                                        d->init_expr->kind == EX_WSTRING) {
                                 sb_append(o, "{ ");

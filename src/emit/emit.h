@@ -85,6 +85,8 @@ void em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void em_c_str_lit(StrBuf *sb, const char *s, size_t len, bool is_wide);
 void em_raw_str_lit(StrBuf *sb, const char *s, size_t len);
+void em_nc_str_lit(StrBuf *sb, const char *s, size_t len,
+                   bool is_raw, bool omit_cast);
 void em_int_lit(StrBuf *sb, const char *s, size_t len);
 void em_slice_or_arr(Emitter *e, StrBuf *sb, const AstExpr *arg,
                      const AstType *elem_ty);

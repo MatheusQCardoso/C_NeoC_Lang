@@ -80,7 +80,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.32\.0$"
+./build/neoc --version | grep -q "^neoc 0\.33\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -998,6 +998,39 @@ EOF
 ./build/neoc build tests/tmp/p312_map.nc -o tests/tmp/p312_map -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p312_map > tests/tmp/p312.out
 grep -q "^p312_map: OK$" tests/tmp/p312.out
+
+# Phase 3.13 (0.33.0): direct returns, single-copy str lits, short #line
+cat > tests/tmp/p313_lean.nc <<'EOF'
+i32 simple_add(i32 a, i32 b) => a + b
+i32 g_flag = 0
+i32 deferred_ret(i32 x) {
+    defer g_flag = 99
+    return x + 1
+}
+i32 main(void) {
+    const str h = "hello"
+    const str e = "a\nb"
+    assert(h.len == 5)
+    assert(e.len == 3)
+    assert(simple_add(2, 3) == 5)
+    assert(deferred_ret(41) == 42)
+    assert(g_flag == 99)
+    println("p313_lean: OK")
+    return 0
+}
+EOF
+./build/neoc gen tests/tmp/p313_lean.nc -o tests/tmp/p313_lean.c
+grep -q "return (a + b);" tests/tmp/p313_lean.c
+grep -q "__nc_ret_" tests/tmp/p313_lean.c
+grep -q '"hello", 5, 0' tests/tmp/p313_lean.c
+if grep -q 'sizeof("hello")' tests/tmp/p313_lean.c; then
+    echo "FAIL: plain string literal duplicated inside sizeof()" >&2
+    exit 1
+fi
+grep -qE '^#line [0-9]+$' tests/tmp/p313_lean.c
+./build/neoc build tests/tmp/p313_lean.nc -o tests/tmp/p313_lean -Wall -Wextra -Wno-unused-function -Werror
+./tests/tmp/p313_lean > tests/tmp/p313.out
+grep -q "^p313_lean: OK$" tests/tmp/p313.out
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

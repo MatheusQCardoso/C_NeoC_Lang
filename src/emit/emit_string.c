@@ -166,13 +166,8 @@ void em_standalone_interp(Emitter *e, StrBuf *sb, const AstExpr *ex)
         for (size_t i = 0; i < ex->part_count; ++i) {
             if (ex->parts[i].text_len > 0u) {
                 if (cnt > 0u) sb_append(&items, ", ");
-                sb_append(&items, "(nc_str){ (const uint8_t *)");
-                em_c_str_lit(&items, ex->parts[i].text,
-                             ex->parts[i].text_len, false);
-                sb_append(&items, ", sizeof(");
-                em_c_str_lit(&items, ex->parts[i].text,
-                             ex->parts[i].text_len, false);
-                sb_append(&items, ") - 1, 0 }");
+                em_nc_str_lit(&items, ex->parts[i].text,
+                              ex->parts[i].text_len, false, false);
                 cnt++;
             }
             const AstExpr *se = ex->parts[i].expr;

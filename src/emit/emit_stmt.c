@@ -158,6 +158,14 @@ void em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label)
     e->defer_top = sc.parent;
 }
 
+static bool has_active_defers(const Emitter *e)
+{
+    for (const DeferScope *d = e->defer_top; d; d = d->parent) {
+        if (d->count > 0u) return true;
+    }
+    return false;
+}
+
 void em_stmt(Emitter *e, const AstStmt *st)
 {
     if (!st) return;
@@ -392,6 +400,22 @@ void em_stmt(Emitter *e, const AstStmt *st)
                     em_arg_maybe_slice(e, &ex, st->expr, rt_exp);
                 }
                 em_flush_pre(e);
+                bool bare_lit = (st->expr->kind == EX_COMPOUND &&
+                                 !st->expr->target_type);
+                if (!has_active_defers(e) && e->post.len == 0u &&
+                    (!bare_lit || is_res)) {
+                    em_indent(e, &e->out);
+                    if (is_res) {
+                        const char *rn = em_res_name(e, e->cur_fn->ty->base);
+                        sb_printf(&e->out,
+                                  "return (%s){ .err = NULL, .val = %s };\n",
+                                  rn, sb_cstr(&ex));
+                    } else {
+                        sb_printf(&e->out, "return %s;\n", sb_cstr(&ex));
+                    }
+                    sb_free(&ex);
+                    break;
+                }
                 const char *ret_t = em_tmp(e, "ret");
                 em_indent(e, &e->out);
                 sb_append(&e->out, "{\n");
