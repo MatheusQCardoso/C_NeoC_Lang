@@ -59,6 +59,7 @@ static void test_shebang_crlf_and_newlines(void)
     assert(toks.items[19].kind == TOK_KW_RETURN);
     assert(toks.items[20].kind == TOK_NEWLINE);
     assert(toks.items[21].kind == TOK_EOF);
+    lex_free_tokens(&toks);
 
     diag_free(&d); intern_free(&it); arena_free(&a);
 }
@@ -103,6 +104,7 @@ static void test_literals_and_ops(void)
     assert(toks.items[19].kind == TOK_QQUESTION);
     assert(toks.items[20].kind == TOK_FATARROW);
     assert(toks.items[21].kind == TOK_ARROW);
+    lex_free_tokens(&toks);
 
     diag_free(&d); intern_free(&it); arena_free(&a);
 }
@@ -136,6 +138,7 @@ static void test_interpolation_and_multiline(void)
     assert(toks.items[11].kind == TOK_NEWLINE);
     assert(toks.items[12].kind == TOK_STRING);
     assert(strcmp(toks.items[12].text, "line1\nline2") == 0);
+    lex_free_tokens(&toks);
 
     diag_free(&d); intern_free(&it); arena_free(&a);
 }
@@ -153,12 +156,14 @@ static void test_preproc_and_errors(void)
     assert(toks.items[2].kind == TOK_KW_INT);
     assert(toks.items[3].kind == TOK_IDENT);
     assert(strcmp(toks.items[3].text, "nil") == 0);
+    lex_free_tokens(&toks);
 
     FILE *sink = tmpfile();
     DiagEngine d2;
     diag_init(&d2, sink);
     d2.use_color = false;
     assert(!lex_str("\"unterminated\n", &a, &it, &d2, &toks));
+    lex_free_tokens(&toks);
     assert(d2.error_count == 1u);
     diag_free(&d2);
     fclose(sink);
@@ -197,6 +202,7 @@ static void test_kw_buckets(void)
     d.use_color = false;
     assert(lex_str(long_src, &a, &it, &d, &toks));
     assert(toks.items[0].kind == TOK_STRING && toks.items[0].len == 320u);
+    lex_free_tokens(&toks);
     diag_free(&d); intern_free(&it); arena_free(&a);
 }
 

@@ -184,9 +184,10 @@ void lex_push_tok(Lexer *l, TokenList *out, TokenKind kind,
 
     if (out->count == out->cap) {
         size_t ncap = out->cap ? out->cap * 2u : 256u;
-        Token *ni = (Token *)arena_alloc(l->arena, ncap * sizeof(Token));
-        if (out->count > 0u) {
-            memcpy(ni, out->items, out->count * sizeof(Token));
+        Token *ni = (Token *)realloc(out->items, ncap * sizeof(Token));
+        if (!ni) {
+            fprintf(stderr, "neoc: fatal: out of memory in lexer\n");
+            exit(EXIT_FAILURE);
         }
         out->items = ni;
         out->cap = ncap;
@@ -196,7 +197,7 @@ void lex_push_tok(Lexer *l, TokenList *out, TokenKind kind,
     t->kind = kind;
     t->loc = loc;
     t->text = text;
-    t->len = len;
+    t->len = (uint32_t)len;
     l->prev_kind = kind;
 }
 
@@ -433,7 +434,11 @@ bool lex_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     l.diag = diag;
     size_t icap = len / 4u;
     if (icap < 64u) icap = 64u;
-    out->items = (Token *)arena_alloc(arena, icap * sizeof(Token));
+    out->items = (Token *)malloc(icap * sizeof(Token));
+    if (!out->items) {
+        fprintf(stderr, "neoc: fatal: out of memory in lexer\n");
+        exit(EXIT_FAILURE);
+    }
     out->count = 0u;
     out->cap = icap;
 
@@ -509,6 +514,14 @@ bool lex_file(Arena *arena, InternTable *intern, DiagEngine *diag,
     SourceLoc eof_loc = { l.file_id, l.line, l.col, 1u };
     lex_push_tok(&l, out, TOK_EOF, eof_loc, "", 0u);
     return diag->error_count == errs_before;
+}
+
+void lex_free_tokens(TokenList *out)
+{
+    free(out->items);
+    out->items = NULL;
+    out->count = 0u;
+    out->cap = 0u;
 }
 
 const char *token_kind_name(TokenKind kind)

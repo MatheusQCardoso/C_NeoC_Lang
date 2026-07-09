@@ -15,9 +15,12 @@ static bool parse_src(const char *src, Arena *a, InternTable *it,
     uint32_t fid = diag_add_file(d, "test.nc", src, strlen(src));
     TokenList toks;
     if (!lex_file(a, it, d, fid, src, strlen(src), &toks)) {
+        lex_free_tokens(&toks);
         return false;
     }
-    return parse_file(a, it, d, fid, "test.nc", &toks, out);
+    bool ok = parse_file(a, it, d, fid, "test.nc", &toks, out);
+    lex_free_tokens(&toks);
+    return ok;
 }
 
 static void test_neoc_decls_and_methods(void)

@@ -311,12 +311,15 @@ static bool load_recursive(LoadedUnit *u, Arena *arena, InternTable *intern,
 
     TokenList toks;
     if (!lex_file(arena, intern, diag, fid, src, len, &toks)) {
+        lex_free_tokens(&toks);
         return false;
     }
     prescan_tok_includes(u, arena, intern, diag, usage, canon, &toks);
-    if (!parse_file_with_types(arena, intern, diag, fid, canon, &toks,
-                               u->known_types, u->known_type_count,
-                               &u->files[slot])) {
+    bool parsed = parse_file_with_types(arena, intern, diag, fid, canon, &toks,
+                                        u->known_types, u->known_type_count,
+                                        &u->files[slot]);
+    lex_free_tokens(&toks);
+    if (!parsed) {
         return false;
     }
 

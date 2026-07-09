@@ -21,21 +21,21 @@ typedef enum SymKind {
 } SymKind;
 
 typedef struct Symbol {
-    SymKind kind;
     const char *name;
     const char *owner_type;
     const char *c_name;
-    uint32_t file_id;
-    bool is_static;
-    bool is_const;
     AstType *ty;
     AstDecl *decl;
-    size_t g_sym_next;
-    size_t g_type_next;
+    uint32_t file_id;
+    uint32_t g_sym_next;
+    uint32_t g_type_next;
+    SymKind kind;
+    unsigned is_static : 1;
+    unsigned is_const : 1;
 } Symbol;
 
 typedef struct SymHash {
-    size_t *heads;
+    uint32_t *heads;
     size_t cap;
     size_t count;
 } SymHash;
@@ -139,6 +139,13 @@ AstType *s_check_interp(Sema *s, AstExpr *e, AstType *expected);
 /* Lazy generics & comptime helpers (sema_gen.c) */
 bool s_type_eq(Sema *s, const AstType *a, const AstType *b);
 AstType *s_resolve_type(Sema *s, AstType *ty);
+AstType *s_subst_type(Sema *s, const AstType *ty,
+                      const char *const *tparams,
+                      AstType *const *targs, size_t n);
+AstExpr *s_clone_expr(Sema *s, const AstExpr *ex,
+                      const char *const *tp, AstType *const *ta, size_t n);
+AstStmt *s_clone_stmt(Sema *s, const AstStmt *st,
+                      const char *const *tp, AstType *const *ta, size_t n);
 AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
                               AstType *const *targs, size_t n);
 AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,

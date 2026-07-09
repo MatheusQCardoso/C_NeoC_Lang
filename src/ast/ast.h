@@ -55,22 +55,28 @@ typedef enum TypeKind {
 } TypeKind;
 
 struct AstType {
-    TypeKind kind;
     SourceLoc loc;
-    bool is_const;
-    bool is_volatile;
-    bool is_restrict;
-    bool is_atomic;
-    bool is_complex;
-    const char *name;        /* TY_NAMED */
     AstType *base;           /* PTR, SLICE, ARRAY, RESULT, FN, TYPEOF, MAP K */
-    AstType *val_ty;         /* TY_MAP V */
-    AstExpr *array_len;      /* TY_ARRAY (NULL for flexible []) */
-    AstExpr *typeof_expr;    /* TY_TYPEOF */
-    AstType **params;        /* TY_FN */
-    size_t param_count;
-    AstType **type_args;     /* TY_NAMED<T...> */
-    size_t type_arg_count;
+    TypeKind kind;
+    unsigned is_const : 1;
+    unsigned is_volatile : 1;
+    unsigned is_restrict : 1;
+    unsigned is_atomic : 1;
+    unsigned is_complex : 1;
+    union {
+        struct {
+            const char *name;        /* TY_NAMED */
+            AstType **type_args;     /* TY_NAMED<T...> */
+            size_t type_arg_count;
+        };
+        struct {
+            AstType **params;        /* TY_FN */
+            size_t param_count;
+        };
+        AstExpr *array_len;          /* TY_ARRAY (NULL for flexible []) */
+        AstExpr *typeof_expr;        /* TY_TYPEOF */
+        AstType *val_ty;             /* TY_MAP V */
+    };
 };
 
 typedef enum ExprKind {
@@ -161,48 +167,58 @@ typedef struct CatchClause {
 } CatchClause;
 
 struct AstExpr {
-    ExprKind kind;
     SourceLoc loc;
     AstType *ty;          /* filled by sema */
-    bool is_wide;         /* EX_INTERP */
-    bool is_arrow;        /* EX_MEMBER */
-    bool is_calloc;       /* EX_ALLOC */
-    bool is_inclusive;    /* EX_SLICE */
-    bool is_c_cast;       /* EX_CAST */
-    TokenKind op;         /* UNARY, POSTFIX, BINARY */
-    const char *text;     /* literals, ident, member, enum lit, embed path */
-    size_t text_len;
-    AstType *target_type; /* CAST, BITCAST, SIZEOF/ALIGNOF, COMPOUND, ALLOC */
     AstExpr *a;           /* lhs / operand / cond / callee / base */
-    AstExpr *b;           /* rhs / then / lo */
-    AstExpr *c;           /* else / hi */
-    AstExpr **args;
-    size_t arg_count;
-    const char **arg_names; /* optional named call args (.name = val) */
-    AstType **type_args;  /* EX_CALL explicit <T...> */
-    size_t type_arg_count;
-    InitItem *inits;
-    size_t init_count;
-    InterpPart *parts;
-    size_t part_count;
-    SwitchArm *arms;
-    size_t arm_count;
-    CatchClause catch_clause;
-    /* Resolved metadata filled by sema */
+    AstType *target_type; /* CAST, BITCAST, SIZEOF/ALIGNOF, COMPOUND, ALLOC */
     const char *resolved_fn;
-    bool is_method_call;
-    bool is_value_method;
-    bool is_static_ref;
-    uint32_t owner_file_id;
-    bool is_c_array_decay;
-    bool is_slice_coerce;
-    bool is_map_set;
-    bool is_discard_assign;
-    bool auto_unwrap;
-    bool has_variadic_pack;
-    size_t variadic_start;
-    AstType *variadic_elem;
     const char *tagged_ctor; /* Type__Variant */
+    ExprKind kind;
+    uint16_t op;          /* UNARY, POSTFIX, BINARY */
+    unsigned is_wide : 1;          /* EX_INTERP */
+    unsigned is_arrow : 1;         /* EX_MEMBER */
+    unsigned is_calloc : 1;        /* EX_ALLOC */
+    unsigned is_inclusive : 1;     /* EX_SLICE */
+    unsigned is_c_cast : 1;        /* EX_CAST */
+    unsigned is_method_call : 1;
+    unsigned is_value_method : 1;
+    unsigned is_static_ref : 1;
+    unsigned is_map_set : 1;
+    unsigned is_discard_assign : 1;
+    unsigned auto_unwrap : 1;
+    unsigned has_variadic_pack : 1;
+    union {
+        struct {
+            AstExpr *b;            /* rhs / then / lo */
+            AstExpr *c;            /* else / hi */
+        };
+        struct {
+            const char *text;      /* literals, ident, member, enum, embed */
+            size_t text_len;
+        };
+        struct {
+            AstExpr **args;
+            const char **arg_names;/* optional named call args (.name = val) */
+            AstType **type_args;   /* EX_CALL explicit <T...> */
+            AstType *variadic_elem;
+            size_t arg_count;
+            uint32_t type_arg_count;
+            uint32_t variadic_start;
+        };
+        struct {
+            InitItem *inits;
+            size_t init_count;
+        };
+        struct {
+            InterpPart *parts;
+            size_t part_count;
+        };
+        struct {
+            SwitchArm *arms;
+            size_t arm_count;
+        };
+        CatchClause catch_clause;
+    };
 };
 
 typedef enum StmtKind {
@@ -238,35 +254,47 @@ typedef struct CaseItem {
 } CaseItem;
 
 struct AstStmt {
-    StmtKind kind;
     SourceLoc loc;
-    AstStmt **stmts;      /* ST_BLOCK */
-    size_t stmt_count;
+    AstExpr *expr;        /* ST_EXPR, IF/GUARD/WHILE cond, RETURN/FAIL */
+    AstStmt *then_stmt;   /* IF, DEFER, WHILE, DO_WHILE, FOR_*, LABEL */
     AstType *var_type;    /* ST_VAR, FOR_* */
     const char *name;     /* ST_VAR, label, goto, break/continue label */
-    const char *name2;    /* ST_FOR_SLICE value name when indexed */
-    AstType *var_type2;   /* ST_FOR_SLICE value type when indexed */
-    bool is_uninit;
-    bool is_static;
-    bool is_const;
-    bool is_inclusive;    /* ST_FOR_RANGE */
-    AstExpr *expr;        /* ST_EXPR, IF/GUARD/WHILE cond, RETURN/FAIL */
-    AstExpr *init_expr;   /* ST_VAR, ST_FOR_C init, ST_FOR_RANGE lo */
-    AstExpr *cond_expr;   /* ST_FOR_C cond, ST_FOR_RANGE hi */
-    AstExpr *step_expr;   /* ST_FOR_C step */
-    AstStmt *init_stmt;   /* ST_FOR_C typed var init */
-    AstStmt *then_stmt;   /* IF, DEFER, WHILE, DO_WHILE, FOR_*, LABEL */
-    AstStmt *else_stmt;   /* IF, GUARD */
-    SwitchArm *arms;      /* ST_SWITCH_PAT */
-    size_t arm_count;
-    CaseItem *cases;      /* ST_SWITCH_C */
-    size_t case_count;
-    const char *msg;      /* ST_STATIC_ASSERT */
-    bool is_unhandled_res;/* ST_EXPR returning ReturnType! */
-    bool is_map_local;    /* auto-free local mutable map value */
-    bool is_map_clone;    /* deep clone from another map value */
-    bool is_str_local;    /* auto-free local str if owned (cap > 0) */
-    bool is_str_clone;    /* clone str if owned (cap > 0) */
+    const char *msg;      /* ST_STATIC_ASSERT / loop label */
+    StmtKind kind;
+    unsigned is_uninit : 1;
+    unsigned is_static : 1;
+    unsigned is_const : 1;
+    unsigned is_inclusive : 1;     /* ST_FOR_RANGE */
+    unsigned is_unhandled_res : 1; /* ST_EXPR returning ReturnType! */
+    unsigned is_map_local : 1;     /* auto-free local mutable map value */
+    unsigned is_map_clone : 1;     /* deep clone from another map value */
+    unsigned is_str_local : 1;     /* auto-free local str if owned */
+    unsigned is_str_clone : 1;     /* clone str if owned */
+    union {
+        struct {
+            AstStmt **stmts;       /* ST_BLOCK */
+            size_t stmt_count;
+        };
+        struct {
+            SwitchArm *arms;       /* ST_SWITCH_PAT */
+            size_t arm_count;
+        };
+        struct {
+            CaseItem *cases;       /* ST_SWITCH_C */
+            size_t case_count;
+        };
+        AstStmt *else_stmt;        /* IF, GUARD */
+        struct {
+            AstType *var_type2;    /* ST_FOR_SLICE value type when indexed */
+            const char *name2;     /* ST_FOR_SLICE value name when indexed */
+        };
+        struct {
+            AstExpr *init_expr;    /* ST_VAR, ST_FOR_C init, ST_FOR_RANGE lo */
+            AstExpr *cond_expr;    /* ST_FOR_C cond, ST_FOR_RANGE hi */
+            AstExpr *step_expr;    /* ST_FOR_C step */
+            AstStmt *init_stmt;    /* ST_FOR_C typed var init */
+        };
+    };
 };
 
 typedef enum DeclKind {

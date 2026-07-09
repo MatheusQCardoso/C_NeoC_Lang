@@ -4,9 +4,8 @@
 
 void s_push_scope(Sema *s)
 {
-    if (s->scope_depth < 256u) {
+    if (s->scope_depth < 256u)
         s->scope_marks[s->scope_depth++] = s->local_count;
-    }
     s->scope = &s->local_sentinel;
 }
 
@@ -55,7 +54,7 @@ static void sym_hash_link(Symbol *sym, SymHash *h, size_t idx, int which)
     size_t b = (size_t)(hv & (uint32_t)(h->cap - 1u));
     if (which == 1) sym->g_type_next = h->heads[b];
     else sym->g_sym_next = h->heads[b];
-    h->heads[b] = idx + 1u;
+    h->heads[b] = (uint32_t)(idx + 1u);
     h->count++;
 }
 
@@ -63,7 +62,8 @@ static void sym_hash_insert(Sema *s, SymHash *h, size_t idx, int which)
 {
     if ((h->count + 1u) * 2u >= h->cap) {
         size_t nc = h->cap ? h->cap * 2u : 128u;
-        h->heads = (size_t *)arena_alloc_zero(s->arena, nc * sizeof(size_t));
+        h->heads = (uint32_t *)arena_alloc_zero(
+            s->arena, nc * sizeof(uint32_t));
         h->cap = nc;
         h->count = 0u;
         for (size_t i = 0; i < s->global->count; ++i) {
@@ -144,7 +144,7 @@ Symbol *s_lookup(Sema *s, const char *name)
     }
     if (s->g_syms.cap == 0u) return NULL;
     size_t b = (size_t)(hash_cstr(name) & (uint32_t)(s->g_syms.cap - 1u));
-    for (size_t cur = s->g_syms.heads[b]; cur != 0u; ) {
+    for (uint32_t cur = s->g_syms.heads[b]; cur != 0u; ) {
         Symbol *sym = &s->global->syms[cur - 1u];
         cur = sym->g_sym_next;
         if (sym->is_static && sym->file_id != s->cur_file_id) {
@@ -162,7 +162,7 @@ Symbol *s_lookup_method(Sema *s, const char *owner, const char *name)
     if (!owner || !name || s->g_methods.cap == 0u) return NULL;
     size_t b = (size_t)(hash_pair(owner, name) &
                         (uint32_t)(s->g_methods.cap - 1u));
-    for (size_t cur = s->g_methods.heads[b]; cur != 0u; ) {
+    for (uint32_t cur = s->g_methods.heads[b]; cur != 0u; ) {
         Symbol *sym = &s->global->syms[cur - 1u];
         cur = sym->g_sym_next;
         if (s_str_eq(sym->owner_type, owner) && s_str_eq(sym->name, name)) {
@@ -176,7 +176,7 @@ Symbol *s_lookup_type(Sema *s, const char *name)
 {
     if (!name || s->g_types.cap == 0u) return NULL;
     size_t b = (size_t)(hash_cstr(name) & (uint32_t)(s->g_types.cap - 1u));
-    for (size_t cur = s->g_types.heads[b]; cur != 0u; ) {
+    for (uint32_t cur = s->g_types.heads[b]; cur != 0u; ) {
         Symbol *sym = &s->global->syms[cur - 1u];
         cur = sym->g_type_next;
         if (s_str_eq(sym->name, name)) {

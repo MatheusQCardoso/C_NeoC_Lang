@@ -182,10 +182,10 @@ typedef enum TokenKind {
 } TokenKind;
 
 typedef struct Token {
-    TokenKind kind;
     SourceLoc loc;
     const char *text;
-    size_t len;
+    TokenKind kind;
+    uint32_t len;
 } Token;
 
 typedef struct TokenList {
@@ -219,6 +219,7 @@ typedef struct Lexer {
 
 bool lex_file(Arena *arena, InternTable *intern, DiagEngine *diag,
               uint32_t file_id, const char *src, size_t len, TokenList *out);
+void lex_free_tokens(TokenList *out);
 const char *token_kind_name(TokenKind kind);
 
 /* Internal helpers shared by lex_core.c and lex_lit.c */

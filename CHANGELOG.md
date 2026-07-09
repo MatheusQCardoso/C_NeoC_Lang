@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.34.0
+- Added 1-byte-aligned string packing in `src/arena.c` (`arena_alloc_align`), eliminating up to 15 bytes of alignment waste per `arena_strdup`.
+- Packed `Token` (`40 B -> 32 B`), allocated `TokenList` on the heap instead of the permanent arena, and added `lex_free_tokens()` called immediately after parsing in `src/loader/loader.c` and unit tests (`src/lexer/lexer.h`, `src/lexer/lex_core.c`).
+- Compacted `AstType`, `AstExpr`, `AstStmt` (`src/ast/ast.h`) via ISO C11 anonymous unions + bitfield flags (and dropped 3 unused `AstExpr` fields), and compacted `Symbol` (`src/sema/sema.h`) + `SymHash` (`uint32_t` indices).
+- Switched `subst_type`, `clone_expr`, and `clone_stmt` (`src/sema/sema_gen.c`) to strict kind-dispatched cloning so only active union arms are copied (also fixing `switch`/`case` cloning inside generic bodies).
+
 ## 0.33.0
 - Emitted direct `return expr;` in `src/emit/emit_stmt.c` whenever no active `defer`s or statement temporaries exist (`has_active_defers`), preserving temp + defer ordering otherwise.
 - Added `em_nc_str_lit` (`src/emit/emit_builtin.c`, reused in `emit_expr.c`, `emit_string.c`, and `emit_unit.c`) emitting exact numeric lengths for raw and escape-free string literals instead of duplicating them inside `sizeof("...") - 1`.

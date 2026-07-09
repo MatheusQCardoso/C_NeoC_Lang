@@ -28,13 +28,13 @@ void arena_init(Arena *a, size_t chunk_size)
     a->default_cap = chunk_size ? chunk_size : NEOC_ARENA_DEFAULT_CAP;
 }
 
-void *arena_alloc(Arena *a, size_t size)
+static void *arena_alloc_align(Arena *a, size_t size, size_t align)
 {
-    const size_t align = _Alignof(max_align_t);
-    size_t need = align_up(size ? size : 1u, align);
+    size_t need = size ? size : 1u;
     ArenaChunk *c = a->head;
+    size_t start = c ? align_up(c->used, align) : 0u;
 
-    if (!c || c->cap - c->used < need) {
+    if (!c || start > c->cap || c->cap - start < need) {
         size_t cap = a->default_cap ? a->default_cap : NEOC_ARENA_DEFAULT_CAP;
         if (need > cap) {
             cap = need;
@@ -42,11 +42,17 @@ void *arena_alloc(Arena *a, size_t size)
         c = new_chunk(cap);
         c->next = a->head;
         a->head = c;
+        start = 0u;
     }
 
-    void *ptr = c->data + c->used;
-    c->used += need;
+    void *ptr = c->data + start;
+    c->used = start + need;
     return ptr;
+}
+
+void *arena_alloc(Arena *a, size_t size)
+{
+    return arena_alloc_align(a, size, _Alignof(max_align_t));
 }
 
 void *arena_alloc_zero(Arena *a, size_t size)
@@ -58,7 +64,7 @@ void *arena_alloc_zero(Arena *a, size_t size)
 
 char *arena_strdup(Arena *a, const char *s, size_t len)
 {
-    char *copy = (char *)arena_alloc(a, len + 1u);
+    char *copy = (char *)arena_alloc_align(a, len + 1u, 1u);
     if (len > 0) {
         memcpy(copy, s, len);
     }

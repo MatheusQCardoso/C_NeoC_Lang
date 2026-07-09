@@ -117,164 +117,6 @@ static const char *mangle_generic(Arena *a, const char *base,
     return copy;
 }
 
-static AstType *subst_type(Sema *s, const AstType *ty,
-                           const char *const *tparams,
-                           AstType *const *targs, size_t n)
-{
-    if (!ty) return NULL;
-    if (ty->kind == TY_NAMED && ty->name && ty->type_arg_count == 0u) {
-        for (size_t i = 0; i < n; ++i) {
-            if (strcmp(ty->name, tparams[i]) == 0) {
-                AstType *cp = (AstType *)arena_alloc(s->arena,
-                                                     sizeof(AstType));
-                *cp = *targs[i];
-                if (ty->is_const) cp->is_const = true;
-                if (ty->is_volatile) cp->is_volatile = true;
-                return cp;
-            }
-        }
-    }
-    AstType *out = (AstType *)arena_alloc(s->arena, sizeof(AstType));
-    *out = *ty;
-    if (ty->base) {
-        out->base = subst_type(s, ty->base, tparams, targs, n);
-    }
-    if (ty->param_count > 0u) {
-        out->params = (AstType **)arena_alloc(
-            s->arena, ty->param_count * sizeof(AstType *));
-        for (size_t i = 0; i < ty->param_count; ++i) {
-            out->params[i] = subst_type(s, ty->params[i], tparams, targs, n);
-        }
-    }
-    if (ty->type_arg_count > 0u) {
-        out->type_args = (AstType **)arena_alloc(
-            s->arena, ty->type_arg_count * sizeof(AstType *));
-        for (size_t i = 0; i < ty->type_arg_count; ++i) {
-            out->type_args[i] = subst_type(s, ty->type_args[i],
-                                           tparams, targs, n);
-        }
-    }
-    if (ty->kind == TY_NAMED && ty->type_arg_count > 0u) {
-        s_resolve_type(s, out);
-    }
-    return out;
-}
-
-static AstStmt *clone_stmt(Sema *s, const AstStmt *st,
-                           const char *const *tp, AstType *const *ta,
-                           size_t n);
-
-static AstExpr *clone_expr(Sema *s, const AstExpr *ex,
-                           const char *const *tp, AstType *const *ta,
-                           size_t n)
-{
-    if (!ex) return NULL;
-    AstExpr *out = (AstExpr *)arena_alloc(s->arena, sizeof(AstExpr));
-    *out = *ex;
-    out->ty = NULL;
-    out->resolved_fn = NULL;
-    if (ex->target_type) {
-        out->target_type = subst_type(s, ex->target_type, tp, ta, n);
-    }
-    out->a = clone_expr(s, ex->a, tp, ta, n);
-    out->b = clone_expr(s, ex->b, tp, ta, n);
-    out->c = clone_expr(s, ex->c, tp, ta, n);
-    if (ex->arg_count > 0u) {
-        out->args = (AstExpr **)arena_alloc(
-            s->arena, ex->arg_count * sizeof(AstExpr *));
-        for (size_t i = 0; i < ex->arg_count; ++i) {
-            out->args[i] = clone_expr(s, ex->args[i], tp, ta, n);
-        }
-    }
-    if (ex->type_arg_count > 0u) {
-        out->type_args = (AstType **)arena_alloc(
-            s->arena, ex->type_arg_count * sizeof(AstType *));
-        for (size_t i = 0; i < ex->type_arg_count; ++i) {
-            out->type_args[i] = subst_type(s, ex->type_args[i], tp, ta, n);
-        }
-    }
-    if (ex->init_count > 0u) {
-        out->inits = (InitItem *)arena_alloc(
-            s->arena, ex->init_count * sizeof(InitItem));
-        for (size_t i = 0; i < ex->init_count; ++i) {
-            out->inits[i] = ex->inits[i];
-            out->inits[i].index_expr = clone_expr(
-                s, ex->inits[i].index_expr, tp, ta, n);
-            out->inits[i].value = clone_expr(
-                s, ex->inits[i].value, tp, ta, n);
-        }
-    }
-    if (ex->part_count > 0u) {
-        out->parts = (InterpPart *)arena_alloc(
-            s->arena, ex->part_count * sizeof(InterpPart));
-        for (size_t i = 0; i < ex->part_count; ++i) {
-            out->parts[i] = ex->parts[i];
-            out->parts[i].expr = clone_expr(s, ex->parts[i].expr, tp, ta, n);
-        }
-    }
-    if (ex->arm_count > 0u) {
-        out->arms = (SwitchArm *)arena_alloc(
-            s->arena, ex->arm_count * sizeof(SwitchArm));
-        for (size_t i = 0; i < ex->arm_count; ++i) {
-            out->arms[i] = ex->arms[i];
-            if (ex->arms[i].pat_count > 0u) {
-                size_t pc = ex->arms[i].pat_count;
-                out->arms[i].pats = (SwitchArmPat *)arena_alloc(
-                    s->arena, pc * sizeof(SwitchArmPat));
-                for (size_t j = 0; j < pc; ++j) {
-                    out->arms[i].pats[j] = ex->arms[i].pats[j];
-                    out->arms[i].pats[j].lo = clone_expr(
-                        s, ex->arms[i].pats[j].lo, tp, ta, n);
-                    out->arms[i].pats[j].hi = clone_expr(
-                        s, ex->arms[i].pats[j].hi, tp, ta, n);
-                    out->arms[i].pats[j].pat_type = subst_type(
-                        s, ex->arms[i].pats[j].pat_type, tp, ta, n);
-                    out->arms[i].pats[j].bind_type = subst_type(
-                        s, ex->arms[i].pats[j].bind_type, tp, ta, n);
-                }
-            }
-            out->arms[i].guard = clone_expr(s, ex->arms[i].guard, tp, ta, n);
-            out->arms[i].body_expr = clone_expr(
-                s, ex->arms[i].body_expr, tp, ta, n);
-            out->arms[i].body_stmt = clone_stmt(
-                s, ex->arms[i].body_stmt, tp, ta, n);
-        }
-    }
-    out->catch_clause.err_type = subst_type(
-        s, ex->catch_clause.err_type, tp, ta, n);
-    out->catch_clause.fallback_expr = clone_expr(
-        s, ex->catch_clause.fallback_expr, tp, ta, n);
-    out->catch_clause.handler_stmt = clone_stmt(
-        s, ex->catch_clause.handler_stmt, tp, ta, n);
-    return out;
-}
-
-static AstStmt *clone_stmt(Sema *s, const AstStmt *st,
-                           const char *const *tp, AstType *const *ta,
-                           size_t n)
-{
-    if (!st) return NULL;
-    AstStmt *out = (AstStmt *)arena_alloc(s->arena, sizeof(AstStmt));
-    *out = *st;
-    out->var_type = subst_type(s, st->var_type, tp, ta, n);
-    out->var_type2 = subst_type(s, st->var_type2, tp, ta, n);
-    out->expr = clone_expr(s, st->expr, tp, ta, n);
-    out->init_expr = clone_expr(s, st->init_expr, tp, ta, n);
-    out->cond_expr = clone_expr(s, st->cond_expr, tp, ta, n);
-    out->step_expr = clone_expr(s, st->step_expr, tp, ta, n);
-    out->init_stmt = clone_stmt(s, st->init_stmt, tp, ta, n);
-    out->then_stmt = clone_stmt(s, st->then_stmt, tp, ta, n);
-    out->else_stmt = clone_stmt(s, st->else_stmt, tp, ta, n);
-    if (st->stmt_count > 0u) {
-        out->stmts = (AstStmt **)arena_alloc(
-            s->arena, st->stmt_count * sizeof(AstStmt *));
-        for (size_t i = 0; i < st->stmt_count; ++i) {
-            out->stmts[i] = clone_stmt(s, st->stmts[i], tp, ta, n);
-        }
-    }
-    return out;
-}
-
 static void push_mono(Arena *a, AstDecl ***arr, size_t *cnt, size_t *cap,
                       AstDecl *d)
 {
@@ -352,7 +194,7 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
             s->arena, recipe->field_count * sizeof(Field));
         for (size_t i = 0; i < recipe->field_count; ++i) {
             inst->fields[i] = recipe->fields[i];
-            inst->fields[i].ty = subst_type(
+            inst->fields[i].ty = s_subst_type(
                 s, recipe->fields[i].ty, recipe->type_params, targs, n);
             std_mark_type(s->usage, inst->fields[i].ty);
         }
@@ -378,7 +220,7 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
         sb_printf(&cn, "%s__%s", mname, mr->name);
         mi->c_name = arena_strdup(s->arena, sb_cstr(&cn), cn.len);
         sb_free(&cn);
-        mi->ty = subst_type(s, mr->ty, mtp, targs, n);
+        mi->ty = s_subst_type(s, mr->ty, mtp, targs, n);
         std_mark_type(s->usage, mi->ty);
         if (mi->ty && mi->ty->kind == TY_RESULT) {
             std_req_result(s->usage, s->arena, mi->ty->base);
@@ -388,12 +230,12 @@ AstDecl *s_instantiate_struct(Sema *s, AstDecl *recipe,
                 s->arena, mr->param_count * sizeof(Param));
             for (size_t k = 0; k < mr->param_count; ++k) {
                 mi->params[k] = mr->params[k];
-                mi->params[k].ty = subst_type(s, mr->params[k].ty,
-                                              mtp, targs, n);
+                mi->params[k].ty = s_subst_type(s, mr->params[k].ty,
+                                                mtp, targs, n);
                 std_mark_type(s->usage, mi->params[k].ty);
             }
         }
-        mi->body = clone_stmt(s, mr->body, mtp, targs, n);
+        mi->body = s_clone_stmt(s, mr->body, mtp, targs, n);
         push_mono(s->arena, &s->mono_funcs, &s->mono_func_count,
                   &s->mono_func_cap, mi);
         mono_fn_put(s, mi);
@@ -523,7 +365,7 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
     inst->is_inline = true;
     inst->type_params = NULL;
     inst->type_param_count = 0u;
-    inst->ty = subst_type(s, recipe->ty, recipe->type_params, targs, n);
+    inst->ty = s_subst_type(s, recipe->ty, recipe->type_params, targs, n);
     std_mark_type(s->usage, inst->ty);
     if (inst->ty && inst->ty->kind == TY_RESULT) {
         std_req_result(s->usage, s->arena, inst->ty->base);
@@ -533,14 +375,14 @@ AstDecl *s_instantiate_fn(Sema *s, AstDecl *recipe,
             s->arena, recipe->param_count * sizeof(Param));
         for (size_t i = 0; i < recipe->param_count; ++i) {
             inst->params[i] = recipe->params[i];
-            inst->params[i].ty = subst_type(
+            inst->params[i].ty = s_subst_type(
                 s, recipe->params[i].ty, recipe->type_params, targs, n);
-            inst->params[i].def_val = clone_expr(
+            inst->params[i].def_val = s_clone_expr(
                 s, recipe->params[i].def_val, recipe->type_params, targs, n);
             std_mark_type(s->usage, inst->params[i].ty);
         }
     }
-    inst->body = clone_stmt(s, recipe->body, recipe->type_params, targs, n);
+    inst->body = s_clone_stmt(s, recipe->body, recipe->type_params, targs, n);
     push_mono(s->arena, &s->mono_funcs, &s->mono_func_count,
               &s->mono_func_cap, inst);
     mono_fn_put(s, inst);
