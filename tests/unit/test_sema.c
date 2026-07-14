@@ -10,6 +10,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(__LP64__) || defined(_WIN64)
+_Static_assert(sizeof(Symbol) == 56u, "Symbol should be 56 bytes on 64-bit");
+#endif
+
 static bool analyze_file(const char *path, Arena *a, InternTable *it,
                          DiagEngine *d, StdUsage *u, LoadedUnit *lu, Sema *s)
 {

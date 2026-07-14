@@ -74,6 +74,7 @@ $CC $CFLAGS \
     src/sema/sema_call.c \
     src/sema/sema_gen.c \
     src/sema/sema_clone.c \
+    src/sema/sema_prim.c \
     src/sema/sema_member.c \
     -o build/test_sema
 
@@ -81,7 +82,7 @@ $CC $CFLAGS \
 
 # CLI smoke tests
 ./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.34\.0$"
+./build/neoc --version | grep -q "^neoc 0\.35\.0$"
 if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1

@@ -29,9 +29,9 @@ typedef struct Symbol {
     uint32_t file_id;
     uint32_t g_sym_next;
     uint32_t g_type_next;
-    SymKind kind;
-    unsigned is_static : 1;
-    unsigned is_const : 1;
+    uint8_t kind;
+    bool is_static;
+    bool is_const;
 } Symbol;
 
 typedef struct SymHash {
@@ -120,6 +120,7 @@ bool s_is_ptr(const AstType *ty);
 bool s_is_nil_expr(const AstExpr *e);
 TypeKind s_prim_owner_kind(const char *owner);
 const char *s_prim_type_name(TypeKind k);
+bool s_is_builtin_prim_member(TypeKind k, const char *name);
 bool s_stmt_always_exits(const AstStmt *st);
 
 void s_check_stmt(Sema *s, AstStmt *st);

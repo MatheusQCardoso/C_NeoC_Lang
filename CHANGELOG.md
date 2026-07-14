@@ -2,6 +2,10 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.35.0
+- Packed `Symbol.kind` as `uint8_t` with `bool is_static` and `bool is_const` in `src/sema/sema.h`, shrinking `sizeof(Symbol)` from 64 B to 56 B on 64-bit targets (verified with `_Static_assert` in `tests/unit/test_sema.c`).
+- Split `s_prim_owner_kind`, `s_prim_type_name`, and `s_is_builtin_prim_member` out of `src/sema/sema.c` into `src/sema/sema_prim.c` (added to `tests/run_tests.sh`).
+
 ## 0.34.0
 - Added 1-byte-aligned string packing in `src/arena.c` (`arena_alloc_align`), eliminating up to 15 bytes of alignment waste per `arena_strdup`.
 - Packed `Token` (`40 B -> 32 B`), allocated `TokenList` on the heap instead of the permanent arena, and added `lex_free_tokens()` called immediately after parsing in `src/loader/loader.c` and unit tests (`src/lexer/lexer.h`, `src/lexer/lex_core.c`).
