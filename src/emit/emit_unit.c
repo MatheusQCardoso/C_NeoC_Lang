@@ -278,6 +278,7 @@ void em_prototypes(Emitter *e)
     StrBuf *o = &e->out;
     for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
         const AstFile *af = &e->unit->files[fi];
+        e->sema->cur_file_id = af->file_id;
         int pp_depth = 0;
         for (size_t di = 0; di < af->decl_count; ++di) {
             const AstDecl *d = af->decls[di];
@@ -529,6 +530,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
 
     for (size_t i = 0; i < e.sema->mono_func_count; ++i) {
         AstDecl *d = e.sema->mono_funcs[i];
+        e.sema->cur_file_id = d->file_id;
         e.cur_fn = d;
         e.defer_top = NULL;
         em_line(&e, d->loc);
@@ -542,6 +544,7 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     for (size_t fi = 0; fi < unit->file_count; ++fi) {
         const AstFile *af = &unit->files[fi];
         e.cur_file_path = af->path;
+        e.sema->cur_file_id = af->file_id;
         for (size_t di = 0; di < af->decl_count; ++di) {
             AstDecl *d = af->decls[di];
             if (d->kind != DK_FUNC || !d->body || d->type_param_count > 0u) {

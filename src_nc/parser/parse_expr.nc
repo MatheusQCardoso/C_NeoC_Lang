@@ -311,7 +311,7 @@ static void nc_parse_call_args(Parser *p, AstExpr *call) {
             AstExpr *arg = nc_p_parse_assign_expr(p)
             usize prev_cap = cap
             nc_push_expr(p, &call->args, &call->arg_count, &cap, arg)
-            if (cap != prev_cap) {
+            if (any_named && (names == nil || cap != prev_cap)) {
                 const char **nn = (const char **)nc_arena_alloc_zero(
                     p->arena, cap * sizeof(const char *))
                 if (call->arg_count > 1 && names != nil) {
@@ -320,7 +320,7 @@ static void nc_parse_call_args(Parser *p, AstExpr *call) {
                 }
                 names = nn
             }
-            names[call->arg_count - 1] = aname
+            if (names != nil) names[call->arg_count - 1] = aname
             if (!nc_p_match(p, .TOK_COMMA)) break
         }
     }

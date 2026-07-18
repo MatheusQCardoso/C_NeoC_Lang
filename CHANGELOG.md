@@ -2,6 +2,21 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.36.0
+- Ported Phase 1-2 compiler speed and memory optimizations to the self-hosted compiler modules under `src_nc/`:
+  - `src_nc/arena.nc`: 1-byte-aligned `nc_arena_strdup` via `nc_arena_alloc_align`.
+  - `src_nc/str.nc`: single-pass optimistic `nc_sb_printf` with 256 B stack fast path.
+  - `src_nc/diag.nc`: lazy `line_offsets` indexing (`nc_ensure_line_offsets`).
+  - `src_nc/platform.nc`: POSIX `stat()` single-allocation fast path in `nc_plat_read_file`.
+  - `src_nc/lexer/`: 32 B packed `Token`, heap-owned `TokenList` (`nc_lex_free_tokens`), pre-sized token buffer, tight ASCII whitespace/comment/ident loops, length-bucketed `nc_lex_lookup_kw`, and stack-first 256 B `LitBuf`.
+  - `src_nc/parser/`: O(1) open-addressing pointer-hash `TypeNameSet`, lazy call `arg_names`, and post-parse `nc_lex_free_tokens` verification in `parser_test.nc`.
+  - `src_nc/loader/`: post-parse `TokenList` freeing, cached `norm_paths`, C-header ingestion dedup, and O(1) pointer-hash `kt_buckets` for `known_types`.
+  - `src_nc/std_map/std_map.nc`: ASCII-sorted binary search over `syms[107]` and stack-backed `KeyBuf` for `nc_write_type_key`, `nc_std_req_slice`, `nc_std_req_result`, and `nc_std_req_map`.
+  - `src_nc/ast/ast.nc`: reordered struct fields for tighter 64-bit packing and shrunk `text_len` to `u32`.
+- Fixed two C11 compiler bugs uncovered while porting `src_nc/`:
+  - Preserved external C `struct`/`union`/`enum` tags via a 2-bit `c_tag` field on `AstType` (0 extra bytes; `src/ast/ast.h`, `src/parser/parse_type.c`, `src/emit/emit_type.c`).
+  - Synced `e->sema->cur_file_id` per file/monomorphized function during C emission so `static` functions with `const char *` parameters resolve correctly (`src/emit/emit_unit.c`, `src/emit/emit_each.c`, `src/emit/emit_test.c`).
+
 ## 0.35.0
 - Packed `Symbol.kind` as `uint8_t` with `bool is_static` and `bool is_const` in `src/sema/sema.h`, shrinking `sizeof(Symbol)` from 64 B to 56 B on 64-bit targets (verified with `_Static_assert` in `tests/unit/test_sema.c`).
 - Split `s_prim_owner_kind`, `s_prim_type_name`, and `s_is_builtin_prim_member` out of `src/sema/sema.c` into `src/sema/sema_prim.c` (added to `tests/run_tests.sh`).

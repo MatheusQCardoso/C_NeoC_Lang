@@ -22,8 +22,11 @@ void nc_loader_free(LoadedUnit *u) {
         free(u->owned_srcs[i])
     }
     free(u->owned_srcs)
+    free(u->norm_paths)
     free(u->files)
     free((void *)u->known_types)
+    free((void *)u->kt_buckets)
+    free((void *)u->ingested_hdrs)
     memset(u, 0, sizeof(LoadedUnit))
 }
 
@@ -140,16 +143,13 @@ static bool nc_already_loaded(const LoadedUnit *u, const char *path) {
     StrBuf np
     nc_sb_init(&np)
     nc_normalize_path(path, &np)
+    const char *nps = nc_sb_cstr(&np)
     bool found = false
     for (usize i = 0; i < u->file_count; ++i) {
-        StrBuf ep
-        nc_sb_init(&ep)
-        nc_normalize_path(u->files[i].path, &ep)
-        if (strcmp(nc_sb_cstr(&np), nc_sb_cstr(&ep)) == 0) {
+        if (strcmp(nps, u->norm_paths[i]) == 0) {
             found = true
+            break
         }
-        nc_sb_free(&ep)
-        if (found) break
     }
     nc_sb_free(&np)
     return found
@@ -235,15 +235,23 @@ static bool nc_load_recursive(LoadedUnit *u, Arena *arena,
         usize ncap = u->file_cap ? u->file_cap * 2 : 8
         AstFile *nf = (AstFile *)realloc(u->files, ncap * sizeof(AstFile))
         char **ns = (char **)realloc(u->owned_srcs, ncap * sizeof(char *))
-        if (nf == nil || ns == nil) {
+        char **nn = (char **)realloc(u->norm_paths, ncap * sizeof(char *))
+        if (nf == nil || ns == nil || nn == nil) {
             free(src)
             fprintf(stderr, "neoc: fatal: out of memory in loader\n")
             exit(1)
         }
         u->files = nf
         u->owned_srcs = ns
+        u->norm_paths = nn
         u->file_cap = ncap
     }
+
+    StrBuf np_buf
+    nc_sb_init(&np_buf)
+    nc_normalize_path(path, &np_buf)
+    char *norm = nc_arena_strdup(arena, nc_sb_cstr(&np_buf), np_buf.len)
+    nc_sb_free(&np_buf)
 
     usize slot = u->file_count
     u->file_count += 1
@@ -251,17 +259,19 @@ static bool nc_load_recursive(LoadedUnit *u, Arena *arena,
     u->files[slot].file_id = fid
     u->files[slot].path = canon
     u->owned_srcs[slot] = src
+    u->norm_paths[slot] = norm
 
     TokenList toks
     if (!nc_lex_file(arena, intern, diag, fid, src, len, &toks)) {
+        nc_lex_free_tokens(&toks)
         return false
     }
     nc_prescan_tok_includes(u, arena, intern, diag, usage, canon, &toks)
-    if (!nc_parse_file_with_types(arena, intern, diag, fid, canon, &toks,
-                                  u->known_types, u->known_type_count,
-                                  &u->files[slot])) {
-        return false
-    }
+    bool pok = nc_parse_file_with_types(arena, intern, diag, fid, canon, &toks,
+                                        u->known_types, u->known_type_count,
+                                        &u->files[slot])
+    nc_lex_free_tokens(&toks)
+    if (!pok) return false
 
     AstFile *af = &u->files[slot]
     for (usize i = 0; i < af->decl_count; ++i) {

@@ -20,6 +20,9 @@ test "nc std_map and loader" {
         nc_arena_free(&a)
     }
 
+    assert(nc_std_mark_symbol(&u, "CHAR_BIT"))
+    assert(nc_std_mark_symbol(&u, "_pclose"))
+    assert(nc_std_mark_symbol(&u, "wprintf"))
     assert(nc_std_mark_symbol(&u, "printf"))
     assert((u.headers & NC_STD_STDIO) != 0)
     assert(!u.needs_libm)

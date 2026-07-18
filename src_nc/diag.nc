@@ -73,31 +73,38 @@ u32 nc_diag_add_file(DiagEngine *d, const char *path,
         d->files = nf
         d->file_cap = ncap
     }
-    usize *offs = nil
-    usize count = 0
-    usize cap = 0
-    nc_push_offset(&offs, &count, &cap, 0)
-    for (usize i = 0; i < len; ++i) {
-        if (src[i] == '\r') {
-            if (i + 1 < len && src[i + 1] == '\n') i += 1
-            nc_push_offset(&offs, &count, &cap, i + 1)
-        } else if (src[i] == '\n') {
-            nc_push_offset(&offs, &count, &cap, i + 1)
-        }
-    }
     u32 id = (u32)d->file_count
     d->files[id].path = (path != nil) ? path : "<input>"
     d->files[id].src = (src != nil) ? src : ""
     d->files[id].len = len
-    d->files[id].line_offsets = offs
-    d->files[id].line_count = count
+    d->files[id].line_offsets = nil
+    d->files[id].line_count = 0
     d->file_count += 1
     return id
 }
 
+static void nc_ensure_line_offsets(SourceFile *f) {
+    if (f->line_offsets != nil) return
+    usize *offs = nil
+    usize count = 0
+    usize cap = 0
+    nc_push_offset(&offs, &count, &cap, 0)
+    for (usize i = 0; i < f->len; ++i) {
+        if (f->src[i] == '\r') {
+            if (i + 1 < f->len && f->src[i + 1] == '\n') i += 1
+            nc_push_offset(&offs, &count, &cap, i + 1)
+        } else if (f->src[i] == '\n') {
+            nc_push_offset(&offs, &count, &cap, i + 1)
+        }
+    }
+    f->line_offsets = offs
+    f->line_count = count
+}
+
 static void nc_print_snippet(DiagEngine *d, SourceLoc loc) {
     if (loc.file_id >= d->file_count || loc.line == 0) return
-    const SourceFile *f = &d->files[loc.file_id]
+    SourceFile *f = &d->files[loc.file_id]
+    nc_ensure_line_offsets(f)
     usize lidx = (usize)(loc.line - 1)
     if (lidx >= f->line_count) return
     usize start = f->line_offsets[lidx]
@@ -157,8 +164,10 @@ test "nc diag crlf indexing" {
     }
     const char *src = "a\r\nbad_token\r\n"
     u32 fid = nc_diag_add_file(&d, "t.nc", src, strlen(src))
-    assert(d.files[fid].line_count == 3)
+    assert(d.files[fid].line_count == 0)
+    assert(d.files[fid].line_offsets == nil)
     SourceLoc loc = { .file_id = fid, .line = 2, .col = 1, .len = 3 }
     nc_diag_error_hint(&d, loc, "fix it", "boom")
+    assert(d.files[fid].line_count == 3)
     assert(d.error_count == 1)
 }

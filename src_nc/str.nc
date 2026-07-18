@@ -169,12 +169,36 @@ void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
     va_list ap2
     va_start(ap, fmt)
     va_copy(ap2, ap)
-    i32 need = vsnprintf(nil, 0, fmt, ap)
+
+    if (b->data != nil && b->cap - b->len >= 64) {
+        usize avail = b->cap - b->len
+        i32 need = vsnprintf(b->data + b->len, avail, fmt, ap)
+        va_end(ap)
+        if (need >= 0 && (usize)need < avail) {
+            b->len += (usize)need
+            va_end(ap2)
+            return
+        }
+        if (need > 0) {
+            nc_sb_reserve(b, (usize)need)
+            vsnprintf(b->data + b->len, (usize)need + 1, fmt, ap2)
+            b->len += (usize)need
+        }
+        va_end(ap2)
+        return
+    }
+
+    char tmp[256]
+    i32 need = vsnprintf(tmp, 256, fmt, ap)
     va_end(ap)
     if (need > 0) {
-        nc_sb_reserve(b, (usize)need)
-        vsnprintf(b->data + b->len, (usize)need + 1, fmt, ap2)
-        b->len += (usize)need
+        if ((usize)need < 256) {
+            nc_sb_append_n(b, tmp, (usize)need)
+        } else {
+            nc_sb_reserve(b, (usize)need)
+            vsnprintf(b->data + b->len, (usize)need + 1, fmt, ap2)
+            b->len += (usize)need
+        }
     }
     va_end(ap2)
 }
@@ -201,4 +225,7 @@ test "nc str intern and buf" {
     assert(p1 == p2)
     nc_sb_printf(&sb, "%s=%d", p1, 42)
     assert(strcmp(nc_sb_cstr(&sb), "hello=42") == 0)
+    nc_sb_clear(&sb)
+    nc_sb_printf(&sb, "%0300d", 7)
+    assert(sb.len == 300 && sb.data[299] == '7')
 }

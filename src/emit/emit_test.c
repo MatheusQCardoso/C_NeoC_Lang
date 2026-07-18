@@ -10,6 +10,7 @@ void em_emit_test_runner(Emitter *e)
     for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
         const AstFile *af = &e->unit->files[fi];
         e->cur_file_path = af->path;
+        e->sema->cur_file_id = af->file_id;
         for (size_t di = 0; di < af->decl_count; ++di) {
             AstDecl *d = af->decls[di];
             if (d->kind != DK_TEST || !d->body) continue;

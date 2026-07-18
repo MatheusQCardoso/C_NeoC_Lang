@@ -2,11 +2,51 @@
 
 include "lexer"
 
+struct LitBuf {
+    char[256] stack
+    char *data
+    usize len
+    usize cap
+}
+
+static void nc_lb_init(LitBuf *b) {
+    b->data = b->stack
+    b->len = 0
+    b->cap = 256
+    b->data[0] = '\0'
+}
+
+static void nc_lb_free(LitBuf *b) {
+    if (b->data != b->stack) free(b->data)
+}
+
+static void nc_lb_push(LitBuf *b, char c) {
+    if (b->len + 1 >= b->cap) {
+        usize ncap = b->cap * 2
+        char *nd = nil
+        if (b->data == b->stack) {
+            nd = (char *)malloc(ncap)
+            if (nd != nil) memcpy(nd, b->stack, b->len)
+        } else {
+            nd = (char *)realloc(b->data, ncap)
+        }
+        if (nd == nil) {
+            fprintf(stderr, "neoc: fatal: out of memory in lexer\n")
+            exit(1)
+        }
+        b->data = nd
+        b->cap = ncap
+    }
+    b->data[b->len] = c
+    b->len += 1
+    b->data[b->len] = '\0'
+}
+
 void nc_lex_scan_number(Lexer *l, TokenList *out) {
     SourceLoc loc = { .file_id = l->file_id, .line = l->line,
                       .col = l->col, .len = 1 }
-    StrBuf sb
-    nc_sb_init(&sb)
+    LitBuf sb
+    nc_lb_init(&sb)
     bool is_float = false
     bool is_hex = false
 
@@ -15,11 +55,11 @@ void nc_lex_scan_number(Lexer *l, TokenList *out) {
         char n = nc_lex_peek(l, 1)
         if (n == 'x' || n == 'X') {
             is_hex = true
-            nc_sb_append_c(&sb, nc_lex_advance(l))
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
         } else if (n == 'b' || n == 'B') {
-            nc_sb_append_c(&sb, nc_lex_advance(l))
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
         }
     }
 
@@ -35,22 +75,22 @@ void nc_lex_scan_number(Lexer *l, TokenList *out) {
             continue
         }
         if (isxdigit((u8)c)) {
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }
         if (c == '.' && nc_lex_peek(l, 1) != '.' &&
             nc_lex_peek(l, 1) != '<' && !is_float) {
             is_float = true
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }
         if ((!is_hex && (c == 'e' || c == 'E')) ||
             (is_hex && (c == 'p' || c == 'P'))) {
             is_float = true
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             char sgn = nc_lex_peek(l, 0)
             if (sgn == '+' || sgn == '-') {
-                nc_sb_append_c(&sb, nc_lex_advance(l))
+                nc_lb_push(&sb, nc_lex_advance(l))
             }
             continue
         }
@@ -61,23 +101,23 @@ void nc_lex_scan_number(Lexer *l, TokenList *out) {
         char s = nc_lex_peek(l, 0)
         if (isalnum((u8)s)) {
             if ((s == 'f' || s == 'F') && !is_hex) is_float = true
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
         } else {
             break
         }
     }
 
-    char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+    char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
     loc.len = (u32)(sb.len ? sb.len : 1)
     nc_lex_push_tok(l, out, is_float ? .TOK_FLOAT : .TOK_INT,
                     loc, copy, sb.len)
-    nc_sb_free(&sb)
+    nc_lb_free(&sb)
 }
 
-static void nc_scan_esc(Lexer *l, StrBuf *sb) {
-    nc_sb_append_c(sb, nc_lex_advance(l))
+static void nc_scan_esc(Lexer *l, LitBuf *sb) {
+    nc_lb_push(sb, nc_lex_advance(l))
     if (l->pos < l->len) {
-        nc_sb_append_c(sb, nc_lex_advance(l))
+        nc_lb_push(sb, nc_lex_advance(l))
     }
 }
 
@@ -85,8 +125,8 @@ void nc_lex_scan_string(Lexer *l, TokenList *out, bool is_wide,
                         bool is_raw, bool is_multi, bool is_interp_cont) {
     SourceLoc loc = { .file_id = l->file_id, .line = l->line,
                       .col = l->col, .len = 1 }
-    StrBuf sb
-    nc_sb_init(&sb)
+    LitBuf sb
+    nc_lb_init(&sb)
     if (!is_interp_cont) {
         nc_lex_advance(l)
         if (is_multi) {
@@ -103,29 +143,29 @@ void nc_lex_scan_string(Lexer *l, TokenList *out, bool is_wide,
                 nc_lex_advance(l)
                 nc_lex_advance(l)
                 nc_lex_advance(l)
-                char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+                char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
                 nc_lex_push_tok(l, out, .TOK_STRING, loc, copy, sb.len)
-                nc_sb_free(&sb)
+                nc_lb_free(&sb)
                 return
             }
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }
         if (is_raw) {
             if (c == '"') {
                 nc_lex_advance(l)
-                char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+                char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
                 loc.len = (u32)(sb.len + 2)
                 nc_lex_push_tok(l, out, .TOK_RAW_STRING, loc, copy, sb.len)
-                nc_sb_free(&sb)
+                nc_lb_free(&sb)
                 return
             }
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }
         if (c == '\\' && nc_lex_peek(l, 1) == '$') {
             nc_lex_advance(l)
-            nc_sb_append_c(&sb, nc_lex_advance(l))
+            nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }
         if (c == '\\') {
@@ -142,7 +182,7 @@ void nc_lex_scan_string(Lexer *l, TokenList *out, bool is_wide,
             } else {
                 nc_diag_error(l->diag, loc, "interpolation too deep")
             }
-            char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+            char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
             TokenKind k = .TOK_INTERP_START
             if (is_wide) {
                 k = is_interp_cont ? .TOK_WINTERP_MID : .TOK_WINTERP_START
@@ -150,34 +190,34 @@ void nc_lex_scan_string(Lexer *l, TokenList *out, bool is_wide,
                 k = .TOK_INTERP_MID
             }
             nc_lex_push_tok(l, out, k, loc, copy, sb.len)
-            nc_sb_free(&sb)
+            nc_lb_free(&sb)
             return
         }
         if (c == '"') {
             nc_lex_advance(l)
-            char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+            char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
             TokenKind k = is_wide ? .TOK_WSTRING : .TOK_STRING
             if (is_interp_cont) {
                 k = is_wide ? .TOK_WINTERP_END : .TOK_INTERP_END
             }
             loc.len = (u32)(sb.len + 2)
             nc_lex_push_tok(l, out, k, loc, copy, sb.len)
-            nc_sb_free(&sb)
+            nc_lb_free(&sb)
             return
         }
         if (c == '\n' || c == '\r') break
-        nc_sb_append_c(&sb, nc_lex_advance(l))
+        nc_lb_push(&sb, nc_lex_advance(l))
     }
 
     nc_diag_error(l->diag, loc, "unterminated string literal")
-    nc_sb_free(&sb)
+    nc_lb_free(&sb)
 }
 
 void nc_lex_scan_char(Lexer *l, TokenList *out, bool is_wide) {
     SourceLoc loc = { .file_id = l->file_id, .line = l->line,
                       .col = l->col, .len = 1 }
-    StrBuf sb
-    nc_sb_init(&sb)
+    LitBuf sb
+    nc_lb_init(&sb)
     nc_lex_advance(l)
     while (l->pos < l->len) {
         char c = nc_lex_peek(l, 0)
@@ -187,16 +227,16 @@ void nc_lex_scan_char(Lexer *l, TokenList *out, bool is_wide) {
         }
         if (c == '\'') {
             nc_lex_advance(l)
-            char *copy = nc_arena_strdup(l->arena, nc_sb_cstr(&sb), sb.len)
+            char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
             loc.len = (u32)(sb.len + 2)
             nc_lex_push_tok(l, out, is_wide ? .TOK_WCHAR : .TOK_CHAR,
                             loc, copy, sb.len)
-            nc_sb_free(&sb)
+            nc_lb_free(&sb)
             return
         }
         if (c == '\n' || c == '\r') break
-        nc_sb_append_c(&sb, nc_lex_advance(l))
+        nc_lb_push(&sb, nc_lex_advance(l))
     }
     nc_diag_error(l->diag, loc, "unterminated character literal")
-    nc_sb_free(&sb)
+    nc_lb_free(&sb)
 }

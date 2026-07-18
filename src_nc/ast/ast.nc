@@ -44,13 +44,6 @@ enum TypeKind : u8 {
 }
 
 struct AstType {
-    TypeKind kind
-    SourceLoc loc
-    bool is_const
-    bool is_volatile
-    bool is_restrict
-    bool is_atomic
-    bool is_complex
     const char *name
     AstType *base
     AstType *val_ty
@@ -60,6 +53,13 @@ struct AstType {
     usize param_count
     AstType **type_args
     usize type_arg_count
+    SourceLoc loc
+    TypeKind kind
+    bool is_const
+    bool is_volatile
+    bool is_restrict
+    bool is_atomic
+    bool is_complex
 }
 
 enum ExprKind : u8 {
@@ -101,24 +101,20 @@ enum ExprKind : u8 {
 }
 
 struct InitItem {
-    bool is_designator_field
-    bool is_designator_index
     const char *field_name
     AstExpr *index_expr
     AstExpr *value
+    bool is_designator_field
+    bool is_designator_index
 }
 
 struct InterpPart {
     const char *text
-    usize text_len
     AstExpr *expr
+    u32 text_len
 }
 
 struct SwitchArmPat {
-    bool is_default
-    bool is_range
-    bool is_inclusive
-    bool is_open_low
     AstExpr *lo
     AstExpr *hi
     const char *bind_name
@@ -128,15 +124,19 @@ struct SwitchArmPat {
     usize bind_count
     AstType *pat_type
     AstExpr *guard_expr
+    bool is_default
+    bool is_range
+    bool is_inclusive
+    bool is_open_low
 }
 
 struct SwitchArm {
     SwitchArmPat *pats
     usize pat_count
-    bool is_default
     AstExpr *guard_expr
     AstExpr *body_expr
     AstStmt *body_stmt
+    bool is_default
 }
 
 struct CatchClause {
@@ -150,17 +150,8 @@ struct CatchClause {
 }
 
 struct AstExpr {
-    ExprKind kind
-    SourceLoc loc
     AstType *ty
-    bool is_wide
-    bool is_arrow
-    bool is_calloc
-    bool is_inclusive
-    bool is_c_cast
-    TokenKind op
     const char *text
-    usize text_len
     AstType *target_type
     AstExpr *a
     AstExpr *b
@@ -178,19 +169,28 @@ struct AstExpr {
     usize arm_count
     CatchClause catch_clause
     const char *resolved_fn
+    usize variadic_start
+    AstType *variadic_elem
+    const char *tagged_ctor
+    SourceLoc loc
+    u32 text_len
+    u32 owner_file_id
+    TokenKind op
+    ExprKind kind
+    bool is_wide
+    bool is_arrow
+    bool is_calloc
+    bool is_inclusive
+    bool is_c_cast
     bool is_method_call
     bool is_value_method
     bool is_static_ref
-    u32 owner_file_id
     bool is_c_array_decay
     bool is_slice_coerce
     bool is_map_set
     bool is_discard_assign
     bool auto_unwrap
     bool has_variadic_pack
-    usize variadic_start
-    AstType *variadic_elem
-    const char *tagged_ctor
 }
 
 enum StmtKind : u8 {
@@ -219,25 +219,19 @@ enum StmtKind : u8 {
 }
 
 struct CaseItem {
-    bool is_default
     AstExpr *val
     AstStmt **stmts
     usize stmt_count
+    bool is_default
 }
 
 struct AstStmt {
-    StmtKind kind
-    SourceLoc loc
     AstStmt **stmts
     usize stmt_count
     AstType *var_type
     const char *name
     const char *name2
     AstType *var_type2
-    bool is_uninit
-    bool is_static
-    bool is_const
-    bool is_inclusive
     AstExpr *expr
     AstExpr *init_expr
     AstExpr *cond_expr
@@ -250,6 +244,12 @@ struct AstStmt {
     CaseItem *cases
     usize case_count
     const char *msg
+    SourceLoc loc
+    StmtKind kind
+    bool is_uninit
+    bool is_static
+    bool is_const
+    bool is_inclusive
     bool is_unhandled_res
     bool is_map_local
     bool is_map_clone
@@ -273,52 +273,38 @@ enum DeclKind : u8 {
 }
 
 struct Field {
-    SourceLoc loc
     AstType *ty
     const char *name
     AstExpr *bit_width
     AstExpr *def_val
     AstExpr *align_expr
     AstType *align_type
+    SourceLoc loc
 }
 
 struct EnumItem {
-    SourceLoc loc
     const char *name
     AstExpr *val
     AstType *payload_ty
     AstType **payload_tys
     const char **payload_names
     usize payload_count
+    SourceLoc loc
 }
 
 struct Param {
-    SourceLoc loc
     AstType *ty
     const char *name
     AstExpr *def_val
+    SourceLoc loc
     bool is_variadic
 }
 
 struct AstDecl {
-    DeclKind kind
-    SourceLoc loc
-    u32 file_id
     const char *name
     const char *owner_type
     AstType *owner_ty
     const char *text
-    bool is_angle
-    bool is_static
-    bool is_extern
-    bool is_inline
-    bool is_packed
-    bool is_opaque
-    bool is_uninit
-    bool is_method_const
-    bool is_c_varargs
-    bool is_comptime
-    bool is_thread_local
     const char **type_params
     usize type_param_count
     AstExpr *align_expr
@@ -333,11 +319,25 @@ struct AstDecl {
     AstExpr *init_expr
     const char *msg
     const char *c_name
+    SourceLoc loc
+    u32 file_id
+    DeclKind kind
+    bool is_angle
+    bool is_static
+    bool is_extern
+    bool is_inline
+    bool is_packed
+    bool is_opaque
+    bool is_uninit
+    bool is_method_const
+    bool is_c_varargs
+    bool is_comptime
+    bool is_thread_local
 }
 
 struct AstFile {
-    u32 file_id
     const char *path
     AstDecl **decls
     usize decl_count
+    u32 file_id
 }

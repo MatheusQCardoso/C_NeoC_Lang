@@ -63,6 +63,7 @@ struct AstType {
     unsigned is_restrict : 1;
     unsigned is_atomic : 1;
     unsigned is_complex : 1;
+    unsigned c_tag : 2;
     union {
         struct {
             const char *name;        /* TY_NAMED */

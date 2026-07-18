@@ -95,6 +95,7 @@ static bool emit_single_nc(Emitter *e, const AstFile *af, size_t fi,
     StrBuf *o = &e->out;
     sb_clear(o);
     e->cur_file_path = af->path;
+    e->sema->cur_file_id = af->file_id;
     e->cur_file_id = (uint32_t)-1;
     e->cur_line = 0u;
 

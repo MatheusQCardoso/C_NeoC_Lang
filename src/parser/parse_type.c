@@ -310,6 +310,8 @@ static AstType *parse_base_type(Parser *p)
             const Token *nm = p_expect(p, TOK_IDENT, "type name");
             base = p_alloc_type(p, TY_NAMED, loc);
             base->name = nm->text;
+            base->c_tag = (k == TOK_KW_STRUCT) ? 1u
+                        : (k == TOK_KW_UNION ? 2u : 3u);
             break;
         } else if (k == TOK_KW_MAP && !base && !has_any_spec) {
             p_advance(p);

@@ -12,6 +12,34 @@ include "str"
 char *nc_plat_read_file(const char *path, usize *out_len) {
     FILE *fp = fopen(path, "rb")
     if (fp == nil) return nil
+#ifndef _WIN32
+    struct stat st
+    if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) {
+        usize sz = (usize)st.st_size
+        char *data = (char *)malloc(sz + 1)
+        if (data == nil) {
+            fclose(fp)
+            return nil
+        }
+        usize off = 0
+        while (off < sz) {
+            usize n = fread(data + off, 1, sz - off, fp)
+            if (n == 0) {
+                if (ferror(fp)) {
+                    fclose(fp)
+                    free(data)
+                    return nil
+                }
+                break
+            }
+            off += n
+        }
+        fclose(fp)
+        data[off] = '\0'
+        if (out_len != nil) *out_len = off
+        return data
+    }
+#endif
     StrBuf buf
     nc_sb_init(&buf)
     char tmp[4096]

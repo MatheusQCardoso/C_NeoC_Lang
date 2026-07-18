@@ -46,30 +46,49 @@ static bool nc_is_type_qual_or_spec(TokenKind k) {
     }
 }
 
+static usize nc_ptr_hash(const char *p) {
+    u64 h = (u64)(usize)p
+    return (usize)((h ^ (h >> 16)) * 11400714819323198485ULL >> 32)
+}
+
+static void nc_ts_grow(Parser *p) {
+    usize ncap = p->type_names.cap ? p->type_names.cap * 2 : 128
+    const char **nn = (const char **)nc_arena_alloc_zero(
+        p->arena, ncap * sizeof(const char *))
+    usize mask = ncap - 1
+    for (usize i = 0; i < p->type_names.cap; ++i) {
+        const char *cur = p->type_names.names[i]
+        if (cur == nil) continue
+        usize idx = nc_ptr_hash(cur) & mask
+        while (nn[idx] != nil) idx = (idx + 1) & mask
+        nn[idx] = cur
+    }
+    p->type_names.names = nn
+    p->type_names.cap = ncap
+}
+
 void nc_p_register_type(Parser *p, const char *name) {
-    if (name == nil || nc_p_is_type_name(p, name)) {
-        return
+    if (name == nil) return
+    if ((p->type_names.count + 1) * 2 >= p->type_names.cap) {
+        nc_ts_grow(p)
     }
-    if (p->type_names.count == p->type_names.cap) {
-        usize ncap = p->type_names.cap ? p->type_names.cap * 2 : 64
-        const char **nn = (const char **)nc_arena_alloc(
-            p->arena, ncap * sizeof(const char *))
-        if (p->type_names.count > 0) {
-            memcpy(nn, p->type_names.names,
-                   p->type_names.count * sizeof(const char *))
-        }
-        p->type_names.names = nn
-        p->type_names.cap = ncap
+    usize mask = p->type_names.cap - 1
+    usize idx = nc_ptr_hash(name) & mask
+    while (p->type_names.names[idx] != nil) {
+        if (p->type_names.names[idx] == name) return
+        idx = (idx + 1) & mask
     }
-    p->type_names.names[p->type_names.count] = name
+    p->type_names.names[idx] = name
     p->type_names.count += 1
 }
 
 bool nc_p_is_type_name(const Parser *p, const char *name) {
-    for (usize i = 0; i < p->type_names.count; ++i) {
-        if (p->type_names.names[i] == name) {
-            return true
-        }
+    if (name == nil || p->type_names.cap == 0) return false
+    usize mask = p->type_names.cap - 1
+    usize idx = nc_ptr_hash(name) & mask
+    while (p->type_names.names[idx] != nil) {
+        if (p->type_names.names[idx] == name) return true
+        idx = (idx + 1) & mask
     }
     return false
 }

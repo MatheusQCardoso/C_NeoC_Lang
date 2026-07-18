@@ -172,10 +172,10 @@ enum TokenKind : u16 {
 }
 
 struct Token {
-    TokenKind kind
-    SourceLoc loc
     const char *text
-    usize len
+    SourceLoc loc
+    u32 len
+    TokenKind kind
 }
 
 struct TokenList {

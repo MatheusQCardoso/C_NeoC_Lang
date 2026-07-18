@@ -3,71 +3,175 @@
 include "lexer"
 include "lex_lit"
 
-struct KwPair {
-    const char *name
-    TokenKind kind
-}
-
 TokenKind nc_lex_lookup_kw(const char *s, usize len) {
-    static const KwPair tbl[81] = {
-        { "auto", .TOK_KW_AUTO }, { "break", .TOK_KW_BREAK },
-        { "case", .TOK_KW_CASE }, { "char", .TOK_KW_CHAR },
-        { "const", .TOK_KW_CONST }, { "continue", .TOK_KW_CONTINUE },
-        { "default", .TOK_KW_DEFAULT }, { "do", .TOK_KW_DO },
-        { "double", .TOK_KW_DOUBLE }, { "else", .TOK_KW_ELSE },
-        { "enum", .TOK_KW_ENUM }, { "extern", .TOK_KW_EXTERN },
-        { "float", .TOK_KW_FLOAT }, { "for", .TOK_KW_FOR },
-        { "goto", .TOK_KW_GOTO }, { "if", .TOK_KW_IF },
-        { "inline", .TOK_KW_INLINE }, { "int", .TOK_KW_INT },
-        { "long", .TOK_KW_LONG }, { "register", .TOK_KW_REGISTER },
-        { "restrict", .TOK_KW_RESTRICT }, { "return", .TOK_KW_RETURN },
-        { "short", .TOK_KW_SHORT }, { "signed", .TOK_KW_SIGNED },
-        { "sizeof", .TOK_KW_SIZEOF }, { "static", .TOK_KW_STATIC },
-        { "struct", .TOK_KW_STRUCT }, { "switch", .TOK_KW_SWITCH },
-        { "typedef", .TOK_KW_TYPEDEF }, { "union", .TOK_KW_UNION },
-        { "unsigned", .TOK_KW_UNSIGNED }, { "void", .TOK_KW_VOID },
-        { "volatile", .TOK_KW_VOLATILE }, { "while", .TOK_KW_WHILE },
-        { "_Atomic", .TOK_KW_ATOMIC }, { "_Complex", .TOK_KW_COMPLEX },
-        { "_Noreturn", .TOK_KW_NORETURN }, { "_Alignas", .TOK_KW_ALIGNAS_C },
-        { "_Alignof", .TOK_KW_ALIGNOF_C },
-        { "_Static_assert", .TOK_KW_STATIC_ASSERT_C },
-        { "_Thread_local", .TOK_KW_THREAD_LOCAL_C },
-        { "_Bool", .TOK_KW_BOOL_C },
-        { "include", .TOK_KW_INCLUDE },
-        { "i8", .TOK_KW_I8 }, { "i16", .TOK_KW_I16 },
-        { "i32", .TOK_KW_I32 }, { "i64", .TOK_KW_I64 },
-        { "u8", .TOK_KW_U8 }, { "u16", .TOK_KW_U16 },
-        { "u32", .TOK_KW_U32 }, { "u64", .TOK_KW_U64 },
-        { "isize", .TOK_KW_ISIZE }, { "usize", .TOK_KW_USIZE },
-        { "f32", .TOK_KW_F32 }, { "f64", .TOK_KW_F64 },
-        { "bool", .TOK_KW_BOOL }, { "wchar", .TOK_KW_WCHAR },
-        { "str", .TOK_KW_STR }, { "wstr", .TOK_KW_WSTR },
-        { "true", .TOK_KW_TRUE }, { "false", .TOK_KW_FALSE },
-        { "fn", .TOK_KW_FN },
-        { "fail", .TOK_KW_FAIL }, { "catch", .TOK_KW_CATCH },
-        { "defer", .TOK_KW_DEFER }, { "guard", .TOK_KW_GUARD },
-        { "in", .TOK_KW_IN }, { "tagged", .TOK_KW_TAGGED },
-        { "packed", .TOK_KW_PACKED }, { "alignas", .TOK_KW_ALIGNAS },
-        { "alignof", .TOK_KW_ALIGNOF },
-        { "static_assert", .TOK_KW_STATIC_ASSERT },
-        { "thread_local", .TOK_KW_THREAD_LOCAL }, { "as", .TOK_KW_AS },
-        { "bitcast", .TOK_KW_BITCAST }, { "uninit", .TOK_KW_UNINIT },
-        { "comptime", .TOK_KW_COMPTIME }, { "typeof", .TOK_KW_TYPEOF },
-        { "nameof", .TOK_KW_NAMEOF }, { "typeinfo", .TOK_KW_TYPEINFO },
-        { "embed", .TOK_KW_EMBED },
+    if (len < 2 || len > 14) return .TOK_IDENT
+    char c = s[0]
+    switch (len) {
+        case 2:
+            if (c == 'a' && s[1] == 's') return .TOK_KW_AS
+            if (c == 'd' && s[1] == 'o') return .TOK_KW_DO
+            if (c == 'f' && s[1] == 'n') return .TOK_KW_FN
+            if (c == 'i') {
+                if (s[1] == 'f') return .TOK_KW_IF
+                if (s[1] == 'n') return .TOK_KW_IN
+                if (s[1] == '8') return .TOK_KW_I8
+            } else if (c == 'u' && s[1] == '8') return .TOK_KW_U8
+            return .TOK_IDENT
+        case 3:
+            if (c == 'i') {
+                if (memcmp(s, "int", 3) == 0) return .TOK_KW_INT
+                if (memcmp(s, "i16", 3) == 0) return .TOK_KW_I16
+                if (memcmp(s, "i32", 3) == 0) return .TOK_KW_I32
+                if (memcmp(s, "i64", 3) == 0) return .TOK_KW_I64
+            } else if (c == 'u') {
+                if (memcmp(s, "u16", 3) == 0) return .TOK_KW_U16
+                if (memcmp(s, "u32", 3) == 0) return .TOK_KW_U32
+                if (memcmp(s, "u64", 3) == 0) return .TOK_KW_U64
+            } else if (c == 'f') {
+                if (memcmp(s, "for", 3) == 0) return .TOK_KW_FOR
+                if (memcmp(s, "f32", 3) == 0) return .TOK_KW_F32
+                if (memcmp(s, "f64", 3) == 0) return .TOK_KW_F64
+            } else if (c == 's' && memcmp(s, "str", 3) == 0)
+                return .TOK_KW_STR
+            else if (c == 'm' && memcmp(s, "map", 3) == 0)
+                return .TOK_KW_MAP
+            else if (c == 'a' && memcmp(s, "any", 3) == 0)
+                return .TOK_KW_ANY
+            return .TOK_IDENT
+        case 4:
+            if (c == 't') {
+                if (memcmp(s, "true", 4) == 0) return .TOK_KW_TRUE
+                if (memcmp(s, "test", 4) == 0) return .TOK_KW_TEST
+                if (memcmp(s, "todo", 4) == 0) return .TOK_KW_TODO
+            } else if (c == 'e') {
+                if (memcmp(s, "else", 4) == 0) return .TOK_KW_ELSE
+                if (memcmp(s, "enum", 4) == 0) return .TOK_KW_ENUM
+            } else if (c == 'c') {
+                if (memcmp(s, "case", 4) == 0) return .TOK_KW_CASE
+                if (memcmp(s, "char", 4) == 0) return .TOK_KW_CHAR
+            } else if (c == 'a' && memcmp(s, "auto", 4) == 0)
+                return .TOK_KW_AUTO
+            else if (c == 'b' && memcmp(s, "bool", 4) == 0)
+                return .TOK_KW_BOOL
+            else if (c == 'f' && memcmp(s, "fail", 4) == 0)
+                return .TOK_KW_FAIL
+            else if (c == 'g' && memcmp(s, "goto", 4) == 0)
+                return .TOK_KW_GOTO
+            else if (c == 'l' && memcmp(s, "long", 4) == 0)
+                return .TOK_KW_LONG
+            else if (c == 'v' && memcmp(s, "void", 4) == 0)
+                return .TOK_KW_VOID
+            else if (c == 'w' && memcmp(s, "wstr", 4) == 0)
+                return .TOK_KW_WSTR
+            return .TOK_IDENT
+        case 5:
+            if (c == 'c') {
+                if (memcmp(s, "const", 5) == 0) return .TOK_KW_CONST
+                if (memcmp(s, "catch", 5) == 0) return .TOK_KW_CATCH
+            } else if (c == 'f') {
+                if (memcmp(s, "float", 5) == 0) return .TOK_KW_FLOAT
+                if (memcmp(s, "false", 5) == 0) return .TOK_KW_FALSE
+            } else if (c == 'w') {
+                if (memcmp(s, "while", 5) == 0) return .TOK_KW_WHILE
+                if (memcmp(s, "wchar", 5) == 0) return .TOK_KW_WCHAR
+            } else if (c == 'u') {
+                if (memcmp(s, "union", 5) == 0) return .TOK_KW_UNION
+                if (memcmp(s, "usize", 5) == 0) return .TOK_KW_USIZE
+            } else if (c == 'b' && memcmp(s, "break", 5) == 0)
+                return .TOK_KW_BREAK
+            else if (c == 'd' && memcmp(s, "defer", 5) == 0)
+                return .TOK_KW_DEFER
+            else if (c == 'e' && memcmp(s, "embed", 5) == 0)
+                return .TOK_KW_EMBED
+            else if (c == 'E' && memcmp(s, "Error", 5) == 0)
+                return .TOK_KW_ERROR_TYPE
+            else if (c == 'g' && memcmp(s, "guard", 5) == 0)
+                return .TOK_KW_GUARD
+            else if (c == 'i' && memcmp(s, "isize", 5) == 0)
+                return .TOK_KW_ISIZE
+            else if (c == 's' && memcmp(s, "short", 5) == 0)
+                return .TOK_KW_SHORT
+            else if (c == '_' && memcmp(s, "_Bool", 5) == 0)
+                return .TOK_KW_BOOL_C
+            return .TOK_IDENT
+        case 6:
+            if (c == 's') {
+                if (memcmp(s, "signed", 6) == 0) return .TOK_KW_SIGNED
+                if (memcmp(s, "sizeof", 6) == 0) return .TOK_KW_SIZEOF
+                if (memcmp(s, "static", 6) == 0) return .TOK_KW_STATIC
+                if (memcmp(s, "struct", 6) == 0) return .TOK_KW_STRUCT
+                if (memcmp(s, "switch", 6) == 0) return .TOK_KW_SWITCH
+            } else if (c == 't') {
+                if (memcmp(s, "tagged", 6) == 0) return .TOK_KW_TAGGED
+                if (memcmp(s, "typeof", 6) == 0) return .TOK_KW_TYPEOF
+            } else if (c == 'd' && memcmp(s, "double", 6) == 0)
+                return .TOK_KW_DOUBLE
+            else if (c == 'e' && memcmp(s, "extern", 6) == 0)
+                return .TOK_KW_EXTERN
+            else if (c == 'i' && memcmp(s, "inline", 6) == 0)
+                return .TOK_KW_INLINE
+            else if (c == 'n' && memcmp(s, "nameof", 6) == 0)
+                return .TOK_KW_NAMEOF
+            else if (c == 'p' && memcmp(s, "packed", 6) == 0)
+                return .TOK_KW_PACKED
+            else if (c == 'r' && memcmp(s, "return", 6) == 0)
+                return .TOK_KW_RETURN
+            else if (c == 'u' && memcmp(s, "uninit", 6) == 0)
+                return .TOK_KW_UNINIT
+            return .TOK_IDENT
+        case 7:
+            if (c == 'a') {
+                if (memcmp(s, "alignas", 7) == 0) return .TOK_KW_ALIGNAS
+                if (memcmp(s, "alignof", 7) == 0) return .TOK_KW_ALIGNOF
+            } else if (c == 'b' && memcmp(s, "bitcast", 7) == 0)
+                return .TOK_KW_BITCAST
+            else if (c == 'd' && memcmp(s, "default", 7) == 0)
+                return .TOK_KW_DEFAULT
+            else if (c == 'i' && memcmp(s, "include", 7) == 0)
+                return .TOK_KW_INCLUDE
+            else if (c == 't' && memcmp(s, "typedef", 7) == 0)
+                return .TOK_KW_TYPEDEF
+            else if (c == '_' && memcmp(s, "_Atomic", 7) == 0)
+                return .TOK_KW_ATOMIC
+            return .TOK_IDENT
+        case 8:
+            if (c == '_') {
+                if (memcmp(s, "_Complex", 8) == 0) return .TOK_KW_COMPLEX
+                if (memcmp(s, "_Alignas", 8) == 0) return .TOK_KW_ALIGNAS_C
+                if (memcmp(s, "_Alignof", 8) == 0) return .TOK_KW_ALIGNOF_C
+            } else if (c == 'c') {
+                if (memcmp(s, "continue", 8) == 0) return .TOK_KW_CONTINUE
+                if (memcmp(s, "comptime", 8) == 0) return .TOK_KW_COMPTIME
+            } else if (c == 'r') {
+                if (memcmp(s, "register", 8) == 0) return .TOK_KW_REGISTER
+                if (memcmp(s, "restrict", 8) == 0) return .TOK_KW_RESTRICT
+            } else if (c == 't' && memcmp(s, "typeinfo", 8) == 0)
+                return .TOK_KW_TYPEINFO
+            else if (c == 'u' && memcmp(s, "unsigned", 8) == 0)
+                return .TOK_KW_UNSIGNED
+            else if (c == 'v' && memcmp(s, "volatile", 8) == 0)
+                return .TOK_KW_VOLATILE
+            return .TOK_IDENT
+        case 9:
+            if (memcmp(s, "_Noreturn", 9) == 0) return .TOK_KW_NORETURN
+            return .TOK_IDENT
+        case 12:
+            if (memcmp(s, "thread_local", 12) == 0)
+                return .TOK_KW_THREAD_LOCAL
+            return .TOK_IDENT
+        case 13:
+            if (memcmp(s, "_Thread_local", 13) == 0)
+                return .TOK_KW_THREAD_LOCAL_C
+            if (memcmp(s, "static_assert", 13) == 0)
+                return .TOK_KW_STATIC_ASSERT
+            return .TOK_IDENT
+        case 14:
+            if (memcmp(s, "_Static_assert", 14) == 0)
+                return .TOK_KW_STATIC_ASSERT_C
+            return .TOK_IDENT
+        default:
+            return .TOK_IDENT
     }
-    for (usize i = 0; i < 81; ++i) {
-        if (strlen(tbl[i].name) == len &&
-            memcmp(tbl[i].name, s, len) == 0) {
-            return tbl[i].kind
-        }
-    }
-    if (len == 4 && memcmp(s, "test", 4) == 0) return .TOK_KW_TEST
-    if (len == 4 && memcmp(s, "todo", 4) == 0) return .TOK_KW_TODO
-    if (len == 3 && memcmp(s, "map", 3) == 0) return .TOK_KW_MAP
-    if (len == 5 && memcmp(s, "Error", 5) == 0) return .TOK_KW_ERROR_TYPE
-    if (len == 3 && memcmp(s, "any", 3) == 0) return .TOK_KW_ANY
-    return .TOK_IDENT
 }
 
 char nc_lex_peek(const Lexer *l, usize ahead) {
@@ -98,19 +202,27 @@ char nc_lex_advance(Lexer *l) {
     return c
 }
 
+void nc_lex_free_tokens(TokenList *out) {
+    free(out->items)
+    out->items = nil
+    out->count = 0
+    out->cap = 0
+}
+
 void nc_lex_push_tok(Lexer *l, TokenList *out, TokenKind kind,
                      SourceLoc loc, const char *text, usize len) {
     if (out->count == out->cap) {
         usize ncap = out->cap ? out->cap * 2 : 128
-        Token *nt = (Token *)nc_arena_alloc(l->arena, ncap * sizeof(Token))
-        if (out->count > 0) {
-            memcpy(nt, out->items, out->count * sizeof(Token))
+        Token *nt = (Token *)realloc(out->items, ncap * sizeof(Token))
+        if (nt == nil) {
+            fprintf(stderr, "neoc: fatal: out of memory in lexer\n")
+            exit(1)
         }
         out->items = nt
         out->cap = ncap
     }
-    out->items[out->count] = Token{ .kind = kind, .loc = loc,
-                                    .text = text, .len = len }
+    out->items[out->count] = Token{ .text = text, .loc = loc,
+                                    .len = (u32)len, .kind = kind }
     out->count += 1
     if (kind != .TOK_NEWLINE) l->prev_kind = kind
 }
@@ -132,10 +244,16 @@ static bool nc_is_cont(TokenKind k) {
 }
 
 static void nc_skip_ws_comments(Lexer *l, TokenList *out) {
-    while (l->pos < l->len) {
-        char c = nc_lex_peek(l, 0)
+    const char *src = l->src
+    usize len = l->len
+    while (l->pos < len) {
+        char c = src[l->pos]
         if (c == ' ' || c == '\t') {
-            nc_lex_advance(l)
+            do {
+                l->pos += 1
+                l->col += 1
+            } while (l->pos < len &&
+                     (src[l->pos] == ' ' || src[l->pos] == '\t'))
             continue
         }
         if (c == '\r' || c == '\n') {
@@ -148,20 +266,24 @@ static void nc_skip_ws_comments(Lexer *l, TokenList *out) {
             }
             continue
         }
-        if (c == '/' && nc_lex_peek(l, 1) == '/') {
-            while (l->pos < l->len && nc_lex_peek(l, 0) != '\n' &&
-                   nc_lex_peek(l, 0) != '\r') {
-                nc_lex_advance(l)
+        if (c == '/' && l->pos + 1 < len && src[l->pos + 1] == '/') {
+            l->pos += 2
+            l->col += 2
+            while (l->pos < len && src[l->pos] != '\n' &&
+                   src[l->pos] != '\r') {
+                l->pos += 1
+                l->col += 1
             }
             continue
         }
-        if (c == '/' && nc_lex_peek(l, 1) == '*') {
-            nc_lex_advance(l)
-            nc_lex_advance(l)
-            while (l->pos < l->len) {
-                if (nc_lex_peek(l, 0) == '*' && nc_lex_peek(l, 1) == '/') {
-                    nc_lex_advance(l)
-                    nc_lex_advance(l)
+        if (c == '/' && l->pos + 1 < len && src[l->pos + 1] == '*') {
+            l->pos += 2
+            l->col += 2
+            while (l->pos < len) {
+                if (src[l->pos] == '*' && l->pos + 1 < len &&
+                    src[l->pos + 1] == '/') {
+                    l->pos += 2
+                    l->col += 2
                     break
                 }
                 nc_lex_advance(l)
@@ -188,9 +310,15 @@ bool nc_lex_file(Arena *a, InternTable *it, DiagEngine *d,
     l.intern = it
     l.diag = d
 
-    out->items = nil
+    usize init_cap = len / 4 + 16
+    if (init_cap < 64) init_cap = 64
+    out->items = (Token *)malloc(init_cap * sizeof(Token))
+    if (out->items == nil) {
+        fprintf(stderr, "neoc: fatal: out of memory in lexer\n")
+        exit(1)
+    }
     out->count = 0
-    out->cap = 0
+    out->cap = init_cap
 
     if (len >= 2 && src[0] == '#' && src[1] == '!') {
         while (l.pos < l.len && nc_lex_peek(&l, 0) != '\n' &&
@@ -251,12 +379,20 @@ bool nc_lex_file(Arena *a, InternTable *it, DiagEngine *d,
         }
         if (isalpha((u8)c) || c == '_') {
             usize start = l.pos
-            while (l.pos < l.len &&
-                   (isalnum((u8)nc_lex_peek(&l, 0)) ||
-                    nc_lex_peek(&l, 0) == '_')) {
-                nc_lex_advance(&l)
+            usize pos = start + 1
+            while (pos < l.len) {
+                char ch = src[pos]
+                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                    (ch >= '0' && ch <= '9') || ch == '_') {
+                    pos += 1
+                } else {
+                    break
+                }
             }
-            usize wlen = l.pos - start
+            usize wlen = pos - start
+            l.pos = pos
+            l.col += (u32)wlen
+            l.at_line_start = false
             const char *txt = nc_intern_n(it, src + start, wlen)
             TokenKind kw = nc_lex_lookup_kw(txt, wlen)
             loc.len = (u32)wlen
@@ -269,125 +405,49 @@ bool nc_lex_file(Arena *a, InternTable *it, DiagEngine *d,
         if (c == '}' && l.interp_top >= 0 &&
             l.interp_stack[l.interp_top].brace_depth == 0) {
             bool is_w = l.interp_stack[l.interp_top].is_wide
-            l.interp_top -= 1
-            nc_lex_advance(&l)
+            l.interp_top -= 1; nc_lex_advance(&l)
             nc_lex_scan_string(&l, out, is_w, false, false, true)
             continue
         }
         if (c == '.' && n == '.' && n2 == '.') {
             nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_ELLIPSIS, loc, nil, 3)
-            continue
+            nc_lex_push_tok(&l, out, .TOK_ELLIPSIS, loc, nil, 3); continue
         }
         if (c == '.' && n == '.' && n2 == '<') {
             nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_DOTDOTLT, loc, nil, 3)
-            continue
-        }
-        if (c == '=' && n == '>') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_FATARROW, loc, nil, 2)
-            continue
-        }
-        if (c == '-' && n == '>') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_ARROW, loc, nil, 2)
-            continue
-        }
-        if (c == '?' && n == '?') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_QQUESTION, loc, nil, 2)
-            continue
-        }
-        if (c == '=' && n == '=') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_EQEQ, loc, nil, 2)
-            continue
-        }
-        if (c == '!' && n == '=') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_BANGEQ, loc, nil, 2)
-            continue
-        }
-        if (c == '<' && n == '=') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_LTEQ, loc, nil, 2)
-            continue
-        }
-        if (c == '>' && n == '=') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_GTEQ, loc, nil, 2)
-            continue
-        }
-        if (c == '&' && n == '&') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_AMPAMP, loc, nil, 2)
-            continue
-        }
-        if (c == '|' && n == '|') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_PIPEPIPE, loc, nil, 2)
-            continue
-        }
-        if (c == '+' && n == '%') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_PLUS_PCT, loc, nil, 2)
-            continue
-        }
-        if (c == '+' && n == '|') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_PLUS_PIPE, loc, nil, 2)
-            continue
-        }
-        if (c == '+' && n == '+') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_PLUSPLUS, loc, nil, 2)
-            continue
-        }
-        if (c == '-' && n == '-') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_MINUSMINUS, loc, nil, 2)
-            continue
+            nc_lex_push_tok(&l, out, .TOK_DOTDOTLT, loc, nil, 3); continue
         }
         if (c == '<' && n == '<' && n2 == '=') {
             nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_LSHIFTEQ, loc, nil, 3)
-            continue
+            nc_lex_push_tok(&l, out, .TOK_LSHIFTEQ, loc, nil, 3); continue
         }
         if (c == '>' && n == '>' && n2 == '=') {
             nc_lex_advance(&l); nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_RSHIFTEQ, loc, nil, 3)
-            continue
+            nc_lex_push_tok(&l, out, .TOK_RSHIFTEQ, loc, nil, 3); continue
         }
-        if (c == '<' && n == '<') {
+        TokenKind tk2 = .TOK_EOF
+        if (c == '=' && n == '>') tk2 = .TOK_FATARROW
+        else if (c == '-' && n == '>') tk2 = .TOK_ARROW
+        else if (c == '?' && n == '?') tk2 = .TOK_QQUESTION
+        else if (c == '=' && n == '=') tk2 = .TOK_EQEQ
+        else if (c == '!' && n == '=') tk2 = .TOK_BANGEQ
+        else if (c == '<' && n == '=') tk2 = .TOK_LTEQ
+        else if (c == '>' && n == '=') tk2 = .TOK_GTEQ
+        else if (c == '&' && n == '&') tk2 = .TOK_AMPAMP
+        else if (c == '|' && n == '|') tk2 = .TOK_PIPEPIPE
+        else if (c == '+' && n == '%') tk2 = .TOK_PLUS_PCT
+        else if (c == '+' && n == '|') tk2 = .TOK_PLUS_PIPE
+        else if (c == '+' && n == '+') tk2 = .TOK_PLUSPLUS
+        else if (c == '-' && n == '-') tk2 = .TOK_MINUSMINUS
+        else if (c == '<' && n == '<') tk2 = .TOK_LSHIFT
+        else if (c == '>' && n == '>') tk2 = .TOK_RSHIFT
+        else if (c == '-' && n == '%') tk2 = .TOK_MINUS_PCT
+        else if (c == '*' && n == '%') tk2 = .TOK_STAR_PCT
+        else if (c == '-' && n == '|') tk2 = .TOK_MINUS_PIPE
+        else if (c == '*' && n == '|') tk2 = .TOK_STAR_PIPE
+        if (tk2 != .TOK_EOF) {
             nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_LSHIFT, loc, nil, 2)
-            continue
-        }
-        if (c == '>' && n == '>') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_RSHIFT, loc, nil, 2)
-            continue
-        }
-        if (c == '-' && n == '%') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_MINUS_PCT, loc, nil, 2)
-            continue
-        }
-        if (c == '*' && n == '%') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_STAR_PCT, loc, nil, 2)
-            continue
-        }
-        if (c == '-' && n == '|') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_MINUS_PIPE, loc, nil, 2)
-            continue
-        }
-        if (c == '*' && n == '|') {
-            nc_lex_advance(&l); nc_lex_advance(&l)
-            nc_lex_push_tok(&l, out, .TOK_STAR_PIPE, loc, nil, 2)
-            continue
+            nc_lex_push_tok(&l, out, tk2, loc, nil, 2); continue
         }
         if (n == '=') {
             TokenKind eqk = switch (c) {
@@ -464,10 +524,19 @@ test "nc lexer tokens and interp" {
     nc_intern_init(&it, &a)
     nc_diag_init(&d, stderr)
     defer {
+        nc_lex_free_tokens(&tl)
         nc_diag_free(&d)
         nc_intern_free(&it)
         nc_arena_free(&a)
     }
+    assert(sizeof(Token) == 32)
+    assert(nc_lex_lookup_kw("in", 2) == .TOK_KW_IN)
+    assert(nc_lex_lookup_kw("map", 3) == .TOK_KW_MAP)
+    assert(nc_lex_lookup_kw("test", 4) == .TOK_KW_TEST)
+    assert(nc_lex_lookup_kw("Error", 5) == .TOK_KW_ERROR_TYPE)
+    assert(nc_lex_lookup_kw("static_assert", 13) == .TOK_KW_STATIC_ASSERT)
+    assert(nc_lex_lookup_kw("_Static_assert", 14) == .TOK_KW_STATIC_ASSERT_C)
+    assert(nc_lex_lookup_kw("not_a_kw", 8) == .TOK_IDENT)
     const char *src = "i32 x = 1_000\r\nprintln(\"a=\${x}\")\r\n"
     assert(nc_lex_file(&a, &it, &d, 0, src, strlen(src), &tl))
     assert(tl.items[0].kind == .TOK_KW_I32)

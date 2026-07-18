@@ -50,6 +50,7 @@ test "nc parser core" {
     bool lok = nc_lex_file(&a, &it, &d, fid, src, sb.len, &tl)
     assert(lok)
     bool pok = nc_parse_file(&a, &it, &d, fid, "sample.nc", &tl, &af)
+    nc_lex_free_tokens(&tl)
     assert(pok)
     assert(d.error_count == 0)
     assert(af.decl_count == 8)

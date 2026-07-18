@@ -35,24 +35,30 @@ void nc_arena_init(Arena *a, usize chunk_size) {
     a->default_cap = chunk_size ? chunk_size : NC_ARENA_DEFAULT_CAP
 }
 
-void *nc_arena_alloc(Arena *a, usize size) {
-    const usize align = alignof(max_align_t)
-    usize need = nc_align_up(size ? size : 1, align)
+void *nc_arena_alloc_align(Arena *a, usize size, usize align) {
+    usize al = align ? align : 1
+    usize sz = size ? size : 1
     ArenaChunk *c = a->head
+    usize off = (c != nil) ? nc_align_up(c->used, al) : 0
 
-    if (c == nil || c->cap - c->used < need) {
+    if (c == nil || c->cap < off || c->cap - off < sz) {
         usize cap = a->default_cap ? a->default_cap : NC_ARENA_DEFAULT_CAP
-        if (need > cap) {
-            cap = need
+        if (sz > cap) {
+            cap = sz
         }
         c = nc_new_chunk(cap)
         c->next = a->head
         a->head = c
+        off = 0
     }
 
-    void *ptr = c->data + c->used
-    c->used += need
+    void *ptr = c->data + off
+    c->used = off + sz
     return ptr
+}
+
+void *nc_arena_alloc(Arena *a, usize size) {
+    return nc_arena_alloc_align(a, size, alignof(max_align_t))
 }
 
 void *nc_arena_alloc_zero(Arena *a, usize size) {
@@ -62,7 +68,7 @@ void *nc_arena_alloc_zero(Arena *a, usize size) {
 }
 
 char *nc_arena_strdup(Arena *a, const char *s, usize len) {
-    char *copy = (char *)nc_arena_alloc(a, len + 1)
+    char *copy = (char *)nc_arena_alloc_align(a, len + 1, 1)
     if (len > 0) {
         memcpy(copy, s, len)
     }
@@ -88,4 +94,7 @@ test "nc arena basic" {
     assert(p1 != nil && p1[0] == 0 && p1[12] == 0)
     char *s = nc_arena_strdup(&a, "neoc", 4)
     assert(strcmp(s, "neoc") == 0)
+    char *s1 = nc_arena_strdup(&a, "ab", 2)
+    char *s2 = nc_arena_strdup(&a, "cd", 2)
+    assert((usize)(s2 - s1) == 3)
 }

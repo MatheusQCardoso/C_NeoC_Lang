@@ -132,6 +132,10 @@ void em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name)
     if (ty->is_volatile) sb_append(sb, "volatile ");
     if (ty->is_atomic) sb_append(sb, "_Atomic ");
     if (ty->kind == TY_NAMED) {
+        if (ty->c_tag != 0u && ty->name && !s_lookup_type(e->sema, ty->name)) {
+            sb_append(sb, ty->c_tag == 1u ? "struct "
+                        : (ty->c_tag == 2u ? "union " : "enum "));
+        }
         sb_append(sb, ty->name ? ty->name : "int");
     } else {
         write_prim(sb, ty->kind);
