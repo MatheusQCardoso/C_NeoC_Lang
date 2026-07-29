@@ -79,14 +79,10 @@ char *plat_read_file(const char *path, size_t *out_len)
     }
     fclose(fp);
 
-    if (!buf.data) {
-        sb_reserve(&buf, 0u);
-        buf.data[0] = '\0';
-    }
     if (out_len) {
         *out_len = buf.len;
     }
-    return buf.data;
+    return sb_detach(&buf);
 }
 
 bool plat_write_file(const char *path, const char *data, size_t len)

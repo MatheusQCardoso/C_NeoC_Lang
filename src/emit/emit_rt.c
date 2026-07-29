@@ -408,3 +408,78 @@ void em_runtime_post(Emitter *e)
             "}\n\n");
     }
 }
+
+void em_prepare_usage(Arena *arena, StdUsage *usage)
+{
+    if (usage->rt_str_own) {
+        usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
+                          STD_STRING | STD_STDBOOL;
+        usage->rt_str = true;
+        usage->rt_trap = true;
+    }
+    if (usage->rt_str_fmt) usage->headers |= STD_STDARG;
+    if (usage->rt_trap || usage->rt_bounds)
+        usage->headers |= STD_STDIO | STD_STDLIB;
+    for (size_t i = 0; i < usage->map_count; ++i) {
+        const AstType *kt = usage->maps[i].k_ty;
+        if (kt && kt->kind == TY_STR) usage->rt_str_eq = true;
+        if (kt && kt->kind == TY_WSTR) usage->rt_wstr_eq = true;
+    }
+    if (usage->rt_str_eq || usage->rt_wstr_eq || usage->rt_wstr_sw)
+        usage->headers |= STD_STRING | STD_STDBOOL;
+    if (usage->rt_utf8) {
+        usage->headers |= STD_STDINT | STD_WCHAR | STD_STDDEF;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *stt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *wst = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        wct->kind = TY_WCHAR;
+        stt->kind = TY_STR;
+        wst->kind = TY_WSTR;
+        std_req_slice(usage, arena, u8t);
+        std_req_slice(usage, arena, wct);
+        std_req_result(usage, arena, stt);
+        std_req_result(usage, arena, wst);
+        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
+    }
+    if (usage->rt_to_cstr) {
+        usage->headers |= STD_STDINT | STD_STDDEF | STD_STRING;
+        usage->rt_str = true;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *ct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        AstType *cpt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        ct->kind = TY_CHAR;
+        ct->is_const = true;
+        cpt->kind = TY_PTR;
+        cpt->base = ct;
+        std_req_slice(usage, arena, u8t);
+        std_req_result(usage, arena, cpt);
+        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
+    }
+    if (usage->rt_fmt) {
+        usage->headers |= STD_STDIO | STD_STDINT | STD_STDDEF;
+        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        u8t->kind = TY_U8;
+        std_req_slice(usage, arena, u8t);
+    }
+    if (usage->rt_wfmt) {
+        usage->headers |= STD_WCHAR | STD_STDDEF;
+        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
+        wct->kind = TY_WCHAR;
+        std_req_slice(usage, arena, wct);
+    }
+    if (usage->rt_sat_mask) usage->headers |= STD_STDINT;
+    if (usage->rt_sort) usage->headers |= STD_STDLIB;
+    if (usage->rt_bsearch) usage->headers |= STD_STDDEF;
+    if (usage->rt_typeinfo) {
+        usage->headers |= STD_STDINT | STD_STDDEF;
+        usage->rt_str = true;
+    }
+    if (usage->map_count > 0u) {
+        usage->headers |= STD_STDLIB | STD_STDINT | STD_STDDEF |
+                          STD_STRING | STD_STDBOOL;
+        usage->rt_trap = true;
+    }
+}

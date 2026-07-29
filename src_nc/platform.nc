@@ -58,14 +58,10 @@ char *nc_plat_read_file(const char *path, usize *out_len) {
         }
     }
     fclose(fp)
-    if (buf.data == nil) {
-        nc_sb_reserve(&buf, 0)
-        buf.data[0] = '\0'
-    }
     if (out_len != nil) {
         *out_len = buf.len
     }
-    return buf.data
+    return nc_sb_detach(&buf)
 }
 
 bool nc_plat_write_file(const char *path, const char *data, usize len) {

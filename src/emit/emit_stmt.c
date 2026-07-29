@@ -2,21 +2,33 @@
 
 #include <string.h>
 
-static void push_defer(Emitter *e, AstStmt *st)
+static void push_defer_item(Emitter *e, DeferItem item)
 {
     DeferScope *sc = e->defer_top;
     if (!sc) return;
     if (sc->count == sc->cap) {
         size_t nc = sc->cap ? sc->cap * 2u : 4u;
-        AstStmt **ni = (AstStmt **)arena_alloc(
-            e->arena, nc * sizeof(AstStmt *));
+        DeferItem *ni = (DeferItem *)arena_alloc(
+            e->arena, nc * sizeof(DeferItem));
         if (sc->count > 0u) {
-            memcpy(ni, sc->items, sc->count * sizeof(AstStmt *));
+            memcpy(ni, sc->items, sc->count * sizeof(DeferItem));
         }
         sc->items = ni;
         sc->cap = nc;
     }
-    sc->items[sc->count++] = st;
+    sc->items[sc->count++] = item;
+}
+
+static void push_defer(Emitter *e, const AstStmt *st)
+{
+    DeferItem it = { st, NULL, NULL };
+    push_defer_item(e, it);
+}
+
+static void push_drop(Emitter *e, const char *fn, const char *var)
+{
+    DeferItem it = { NULL, fn, var };
+    push_defer_item(e, it);
 }
 
 void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st)
@@ -54,22 +66,29 @@ void em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st)
     e->post = saved_post;
 }
 
+static void emit_defer_item(Emitter *e, StrBuf *dst, const DeferItem *it)
+{
+    if (it->drop_fn) {
+        if (e->skip_defer_map &&
+            strcmp(it->drop_var, e->skip_defer_map) == 0) {
+            return;
+        }
+        em_indent(e, dst);
+        sb_append(dst, it->drop_fn);
+        sb_append(dst, "(&");
+        sb_append(dst, it->drop_var);
+        sb_append(dst, ");\n");
+    } else {
+        em_stmt_into(e, dst, it->stmt);
+    }
+}
+
 void em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop,
                     const char *label)
 {
     for (DeferScope *sc = e->defer_top; sc; sc = sc->parent) {
         for (size_t i = sc->count; i > 0u; --i) {
-            const AstStmt *ds = sc->items[i - 1u];
-            if (e->skip_defer_map && ds->kind == ST_EXPR && ds->expr &&
-                ds->expr->kind == EX_CALL && ds->expr->arg_count == 1u &&
-                ds->expr->args[0]->kind == EX_UNARY &&
-                ds->expr->args[0]->op == TOK_AMP &&
-                ds->expr->args[0]->a &&
-                ds->expr->args[0]->a->kind == EX_IDENT &&
-                strcmp(ds->expr->args[0]->a->text, e->skip_defer_map) == 0) {
-                continue;
-            }
-            em_stmt_into(e, dst, ds);
+            emit_defer_item(e, dst, &sc->items[i - 1u]);
         }
         if (stop_at_loop && sc->is_loop) {
             if (!label || (sc->label && strcmp(sc->label, label) == 0)) {
@@ -140,7 +159,7 @@ void em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label)
         em_stmt(e, st->stmts[i]);
     }
     for (size_t i = sc.count; i > 0u; --i) {
-        em_stmt(e, sc.items[i - 1u]);
+        emit_defer_item(e, &e->out, &sc.items[i - 1u]);
     }
     if (is_loop && label) {
         em_indent(e, &e->out);
@@ -263,34 +282,7 @@ void em_stmt(Emitter *e, const AstStmt *st)
                                  (st->var_type && st->var_type->is_const));
                     drop_fn = is_c ? "nc_str_drop" : "nc_str_free";
                 }
-                AstExpr *fn = (AstExpr *)arena_alloc_zero(
-                    e->arena, sizeof(AstExpr));
-                fn->kind = EX_IDENT;
-                fn->text = drop_fn;
-                fn->text_len = strlen(drop_fn);
-                AstExpr *id = (AstExpr *)arena_alloc_zero(
-                    e->arena, sizeof(AstExpr));
-                id->kind = EX_IDENT;
-                id->text = vname;
-                id->text_len = strlen(vname);
-                AstExpr *addr = (AstExpr *)arena_alloc_zero(
-                    e->arena, sizeof(AstExpr));
-                addr->kind = EX_UNARY;
-                addr->op = TOK_AMP;
-                addr->a = id;
-                AstExpr *call = (AstExpr *)arena_alloc_zero(
-                    e->arena, sizeof(AstExpr));
-                call->kind = EX_CALL;
-                call->a = fn;
-                call->args = (AstExpr **)arena_alloc(
-                    e->arena, sizeof(AstExpr *));
-                call->args[0] = addr;
-                call->arg_count = 1u;
-                AstStmt *ds = (AstStmt *)arena_alloc_zero(
-                    e->arena, sizeof(AstStmt));
-                ds->kind = ST_EXPR;
-                ds->expr = call;
-                push_defer(e, ds);
+                push_drop(e, drop_fn, vname);
             }
             sb_free(&ex);
             break;
@@ -319,7 +311,8 @@ void em_stmt(Emitter *e, const AstStmt *st)
                 sb_printf(&e->out, "(void)(%s);\n", sb_cstr(&ex));
             } else {
                 em_indent(e, &e->out);
-                sb_printf(&e->out, "%s;\n", sb_cstr(&ex));
+                sb_append_n(&e->out, sb_cstr(&ex), ex.len);
+                sb_append(&e->out, ";\n");
             }
             em_flush_post(e);
             sb_free(&ex);
@@ -411,7 +404,9 @@ void em_stmt(Emitter *e, const AstStmt *st)
                                   "return (%s){ .err = NULL, .val = %s };\n",
                                   rn, sb_cstr(&ex));
                     } else {
-                        sb_printf(&e->out, "return %s;\n", sb_cstr(&ex));
+                        sb_append(&e->out, "return ");
+                        sb_append_n(&e->out, sb_cstr(&ex), ex.len);
+                        sb_append(&e->out, ";\n");
                     }
                     sb_free(&ex);
                     break;

@@ -25,10 +25,13 @@ typedef struct InternTable {
     size_t count;
 } InternTable;
 
+#define SB_INLINE_CAP 128u
+
 typedef struct StrBuf {
-    char *data;
+    char *data;          /* NULL => inline sbo[]; non-NULL => heap */
     size_t len;
-    size_t cap;
+    size_t cap;          /* 0 => inline; >0 => heap capacity */
+    char sbo[SB_INLINE_CAP];
 } StrBuf;
 
 StrView sv_from_cstr(const char *s);
@@ -50,5 +53,6 @@ void sb_append(StrBuf *b, const char *s);
 void sb_append_c(StrBuf *b, char c);
 void sb_printf(StrBuf *b, const char *fmt, ...);
 const char *sb_cstr(StrBuf *b);
+char *sb_detach(StrBuf *b);
 
 #endif

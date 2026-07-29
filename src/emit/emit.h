@@ -12,8 +12,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+typedef struct DeferItem {
+    const AstStmt *stmt;
+    const char *drop_fn;
+    const char *drop_var;
+} DeferItem;
+
 typedef struct DeferScope {
-    AstStmt **items;
+    DeferItem *items;
     size_t count;
     size_t cap;
     bool is_loop;

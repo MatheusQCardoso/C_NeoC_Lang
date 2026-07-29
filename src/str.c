@@ -115,11 +115,22 @@ const char *intern_cstr(InternTable *t, const char *s)
     return intern_n(t, s, strlen(s));
 }
 
+static inline char *sb_buf(StrBuf *b)
+{
+    return b->data ? b->data : b->sbo;
+}
+
+static inline size_t sb_cap(const StrBuf *b)
+{
+    return b->data ? b->cap : SB_INLINE_CAP;
+}
+
 void sb_init(StrBuf *b)
 {
     b->data = NULL;
     b->len = 0;
     b->cap = 0;
+    b->sbo[0] = '\0';
 }
 
 void sb_free(StrBuf *b)
@@ -128,27 +139,38 @@ void sb_free(StrBuf *b)
     b->data = NULL;
     b->len = 0;
     b->cap = 0;
+    b->sbo[0] = '\0';
 }
 
 void sb_clear(StrBuf *b)
 {
     b->len = 0;
-    if (b->data) {
-        b->data[0] = '\0';
-    }
+    sb_buf(b)[0] = '\0';
 }
 
 void sb_reserve(StrBuf *b, size_t extra)
 {
     size_t need = b->len + extra + 1u;
-    if (need <= b->cap) {
+    size_t cur = sb_cap(b);
+    if (need <= cur) {
         return;
     }
-    size_t new_cap = b->cap ? b->cap * 2u : 128u;
+    size_t new_cap = cur * 2u;
     while (new_cap < need) {
         new_cap *= 2u;
     }
-    char *nd = (char *)realloc(b->data, new_cap);
+    char *nd = NULL;
+    if (!b->data) {
+        nd = (char *)malloc(new_cap);
+        if (nd && b->len > 0u) {
+            memcpy(nd, b->sbo, b->len);
+        }
+        if (nd) {
+            nd[b->len] = '\0';
+        }
+    } else {
+        nd = (char *)realloc(b->data, new_cap);
+    }
     if (!nd) {
         fprintf(stderr, "neoc: fatal: out of memory in StrBuf\n");
         exit(EXIT_FAILURE);
@@ -163,9 +185,10 @@ void sb_append_n(StrBuf *b, const char *s, size_t len)
         return;
     }
     sb_reserve(b, len);
-    memcpy(b->data + b->len, s, len);
+    char *dst = sb_buf(b);
+    memcpy(dst + b->len, s, len);
     b->len += len;
-    b->data[b->len] = '\0';
+    dst[b->len] = '\0';
 }
 
 void sb_append(StrBuf *b, const char *s)
@@ -178,8 +201,9 @@ void sb_append(StrBuf *b, const char *s)
 void sb_append_c(StrBuf *b, char c)
 {
     sb_reserve(b, 1u);
-    b->data[b->len++] = c;
-    b->data[b->len] = '\0';
+    char *dst = sb_buf(b);
+    dst[b->len++] = c;
+    dst[b->len] = '\0';
 }
 
 void sb_printf(StrBuf *b, const char *fmt, ...)
@@ -189,9 +213,10 @@ void sb_printf(StrBuf *b, const char *fmt, ...)
     va_start(ap, fmt);
     va_copy(ap2, ap);
 
-    if (b->data && b->cap - b->len >= 64u) {
-        size_t avail = b->cap - b->len;
-        int need = vsnprintf(b->data + b->len, avail, fmt, ap);
+    size_t avail = sb_cap(b) - b->len;
+    if (avail >= 64u) {
+        char *dst = sb_buf(b);
+        int need = vsnprintf(dst + b->len, avail, fmt, ap);
         va_end(ap);
         if (need >= 0 && (size_t)need < avail) {
             b->len += (size_t)need;
@@ -200,7 +225,7 @@ void sb_printf(StrBuf *b, const char *fmt, ...)
         }
         if (need > 0) {
             sb_reserve(b, (size_t)need);
-            vsnprintf(b->data + b->len, (size_t)need + 1u, fmt, ap2);
+            vsnprintf(sb_buf(b) + b->len, (size_t)need + 1u, fmt, ap2);
             b->len += (size_t)need;
         }
         va_end(ap2);
@@ -216,7 +241,7 @@ void sb_printf(StrBuf *b, const char *fmt, ...)
             sb_append_n(b, tmp, (size_t)need);
         } else {
             sb_reserve(b, (size_t)need);
-            vsnprintf(b->data + b->len, (size_t)need + 1u, fmt, ap2);
+            vsnprintf(sb_buf(b) + b->len, (size_t)need + 1u, fmt, ap2);
             b->len += (size_t)need;
         }
     }
@@ -225,8 +250,22 @@ void sb_printf(StrBuf *b, const char *fmt, ...)
 
 const char *sb_cstr(StrBuf *b)
 {
-    if (!b->data) {
-        return "";
+    return b->data ? b->data : b->sbo;
+}
+
+char *sb_detach(StrBuf *b)
+{
+    if (b->data) {
+        char *p = b->data;
+        sb_init(b);
+        return p;
     }
-    return b->data;
+    char *p = (char *)malloc(b->len + 1u);
+    if (!p) {
+        fprintf(stderr, "neoc: fatal: out of memory in StrBuf\n");
+        exit(EXIT_FAILURE);
+    }
+    memcpy(p, b->sbo, b->len + 1u);
+    sb_init(b);
+    return p;
 }

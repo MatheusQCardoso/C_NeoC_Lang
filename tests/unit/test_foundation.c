@@ -72,13 +72,26 @@ static void test_str_and_intern(void)
     assert(strcmp(sb_cstr(&sb), "") == 0);
     /* Short (<64), medium (~200), and long (>512) sb_printf paths */
     sb_printf(&sb, "n=%d", 7);
+    assert(sb.data == NULL);
     assert(strcmp(sb_cstr(&sb), "n=7") == 0);
+    /* Shallow struct copy independence while inline */
+    StrBuf saved = sb;
+    sb_append(&sb, "_extra");
+    assert(strcmp(sb_cstr(&saved), "n=7") == 0);
+    assert(strcmp(sb_cstr(&sb), "n=7_extra") == 0);
+    char *det_inline = sb_detach(&sb);
+    assert(det_inline != NULL && strcmp(det_inline, "n=7_extra") == 0);
+    free(det_inline);
     char med[210];
     memset(med, 'a', 200u);
     med[200] = '\0';
     sb_clear(&sb);
     sb_printf(&sb, "%s", med);
-    assert(sb.len == 200u && strcmp(sb_cstr(&sb), med) == 0);
+    assert(sb.data != NULL && sb.len == 200u);
+    assert(strcmp(sb_cstr(&sb), med) == 0);
+    char *det_heap = sb_detach(&sb);
+    assert(det_heap != NULL && strlen(det_heap) == 200u);
+    free(det_heap);
     char lng[610];
     memset(lng, 'b', 600u);
     lng[600] = '\0';

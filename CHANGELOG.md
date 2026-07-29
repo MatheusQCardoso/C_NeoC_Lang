@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.37.0
+- Added pointer-free 128 B inline SBO buffer + `sb_detach` to `StrBuf` (`src/str.h`, `src/str.c`, `src/platform.c`, `src_nc/str.nc`, `src_nc/platform.nc`), eliminating most heap allocations across emitter/sema/parser/loader temporaries while staying safe under shallow struct copies.
+- Replaced per-local `str`/`map` AST drop node synthesis with lightweight `DeferItem` drop entries and switched hot `ST_EXPR` / direct `ST_RETURN` emissions to `sb_append_n` (`src/emit/emit.h`, `src/emit/emit_stmt.c`).
+- Switched `nc_str_reserve` to in-place `realloc` when `s->cap > 0` (`src/emit/emit_string.c`).
+- Self-host prep: moved `em_prepare_usage` from `src/emit/emit_unit.c` to `src/emit/emit_rt.c`, hoisted top-level feature-test `#define`s (`_POSIX_C_SOURCE`, `_GNU_SOURCE`, `_DEFAULT_SOURCE`) above auto-generated STD `#include`s in `src/emit/emit_unit.c`, and added `pid_t`/`LARGE_INTEGER` to `BUILTIN_C_TYPES` (`src/parser/parse_common.c`, `src_nc/parser/parse_common.nc`).
+
 ## 0.36.0
 - Ported Phase 1-2 compiler speed and memory optimizations to the self-hosted compiler modules under `src_nc/`:
   - `src_nc/arena.nc`: 1-byte-aligned `nc_arena_strdup` via `nc_arena_alloc_align`.

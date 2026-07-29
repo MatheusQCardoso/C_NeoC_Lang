@@ -20,10 +20,13 @@ struct InternTable {
     usize count
 }
 
+const usize NC_SB_INLINE_CAP = 128
+
 struct StrBuf {
     char *data
     usize len
     usize cap
+    char[128] sbo
 }
 
 static u64 nc_hash_bytes(const char *s, usize len) {
@@ -107,10 +110,19 @@ const char *nc_intern_cstr(InternTable *t, const char *s) {
     return nc_intern_n(t, s, strlen(s))
 }
 
+static char *nc_sb_buf(StrBuf *b) {
+    return (b->data != nil) ? b->data : b->sbo
+}
+
+static usize nc_sb_cap(const StrBuf *b) {
+    return (b->data != nil) ? b->cap : NC_SB_INLINE_CAP
+}
+
 void nc_sb_init(StrBuf *b) {
     b->data = nil
     b->len = 0
     b->cap = 0
+    b->sbo[0] = '\0'
 }
 
 void nc_sb_free(StrBuf *b) {
@@ -118,23 +130,31 @@ void nc_sb_free(StrBuf *b) {
     b->data = nil
     b->len = 0
     b->cap = 0
+    b->sbo[0] = '\0'
 }
 
 void nc_sb_clear(StrBuf *b) {
     b->len = 0
-    if (b->data != nil) {
-        b->data[0] = '\0'
-    }
+    char *dst = nc_sb_buf(b)
+    dst[0] = '\0'
 }
 
 void nc_sb_reserve(StrBuf *b, usize extra) {
     usize need = b->len + extra + 1
-    if (need <= b->cap) return
-    usize new_cap = b->cap ? b->cap * 2 : 128
+    usize cur = nc_sb_cap(b)
+    if (need <= cur) return
+    usize new_cap = cur * 2
     while (new_cap < need) {
         new_cap *= 2
     }
-    char *nd = (char *)realloc(b->data, new_cap)
+    char *nd = nil
+    if (b->data == nil) {
+        nd = (char *)malloc(new_cap)
+        if (nd != nil && b->len > 0) memcpy(nd, b->sbo, b->len)
+        if (nd != nil) nd[b->len] = '\0'
+    } else {
+        nd = (char *)realloc(b->data, new_cap)
+    }
     if (nd == nil) {
         fprintf(stderr, "neoc: fatal: out of memory in StrBuf\n")
         exit(1)
@@ -146,9 +166,10 @@ void nc_sb_reserve(StrBuf *b, usize extra) {
 void nc_sb_append_n(StrBuf *b, const char *s, usize len) {
     if (len == 0) return
     nc_sb_reserve(b, len)
-    memcpy(b->data + b->len, s, len)
+    char *dst = nc_sb_buf(b)
+    memcpy(dst + b->len, s, len)
     b->len += len
-    b->data[b->len] = '\0'
+    dst[b->len] = '\0'
 }
 
 void nc_sb_append(StrBuf *b, const char *s) {
@@ -159,9 +180,10 @@ void nc_sb_append(StrBuf *b, const char *s) {
 
 void nc_sb_append_c(StrBuf *b, char c) {
     nc_sb_reserve(b, 1)
-    b->data[b->len] = c
+    char *dst = nc_sb_buf(b)
+    dst[b->len] = c
     b->len += 1
-    b->data[b->len] = '\0'
+    dst[b->len] = '\0'
 }
 
 void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
@@ -170,9 +192,10 @@ void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
     va_start(ap, fmt)
     va_copy(ap2, ap)
 
-    if (b->data != nil && b->cap - b->len >= 64) {
-        usize avail = b->cap - b->len
-        i32 need = vsnprintf(b->data + b->len, avail, fmt, ap)
+    usize avail = nc_sb_cap(b) - b->len
+    if (avail >= 64) {
+        char *dst = nc_sb_buf(b)
+        i32 need = vsnprintf(dst + b->len, avail, fmt, ap)
         va_end(ap)
         if (need >= 0 && (usize)need < avail) {
             b->len += (usize)need
@@ -181,7 +204,7 @@ void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
         }
         if (need > 0) {
             nc_sb_reserve(b, (usize)need)
-            vsnprintf(b->data + b->len, (usize)need + 1, fmt, ap2)
+            vsnprintf(nc_sb_buf(b) + b->len, (usize)need + 1, fmt, ap2)
             b->len += (usize)need
         }
         va_end(ap2)
@@ -196,7 +219,7 @@ void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
             nc_sb_append_n(b, tmp, (usize)need)
         } else {
             nc_sb_reserve(b, (usize)need)
-            vsnprintf(b->data + b->len, (usize)need + 1, fmt, ap2)
+            vsnprintf(nc_sb_buf(b) + b->len, (usize)need + 1, fmt, ap2)
             b->len += (usize)need
         }
     }
@@ -204,8 +227,23 @@ void nc_sb_printf(StrBuf *b, const char *fmt, ...) {
 }
 
 const char *nc_sb_cstr(StrBuf *b) {
-    if (b->data == nil) return ""
-    return b->data
+    return (b->data != nil) ? b->data : b->sbo
+}
+
+char *nc_sb_detach(StrBuf *b) {
+    if (b->data != nil) {
+        char *p = b->data
+        nc_sb_init(b)
+        return p
+    }
+    char *p = (char *)malloc(b->len + 1)
+    if (p == nil) {
+        fprintf(stderr, "neoc: fatal: out of memory in StrBuf\n")
+        exit(1)
+    }
+    memcpy(p, b->sbo, b->len + 1)
+    nc_sb_init(b)
+    return p
 }
 
 test "nc str intern and buf" {
@@ -224,8 +262,11 @@ test "nc str intern and buf" {
     const char *p2 = nc_intern_cstr(&it, "hello")
     assert(p1 == p2)
     nc_sb_printf(&sb, "%s=%d", p1, 42)
+    assert(sb.data == nil)
     assert(strcmp(nc_sb_cstr(&sb), "hello=42") == 0)
-    nc_sb_clear(&sb)
+    char *det = nc_sb_detach(&sb)
+    assert(det != nil && strcmp(det, "hello=42") == 0)
+    free(det)
     nc_sb_printf(&sb, "%0300d", 7)
-    assert(sb.len == 300 && sb.data[299] == '7')
+    assert(sb.data != nil && sb.len == 300 && sb.data[299] == '7')
 }

@@ -273,6 +273,19 @@ void em_errors(Emitter *e)
     if (e->usage->err_count > 0u) sb_append_c(&e->out, '\n');
 }
 
+static bool is_feature_define(const char *t)
+{
+    if (!t) return false;
+    while (*t == ' ' || *t == '\t') ++t;
+    if (strncmp(t, "#define", 7) != 0) return false;
+    t += 7;
+    if (*t != ' ' && *t != '\t') return false;
+    while (*t == ' ' || *t == '\t') ++t;
+    return strncmp(t, "_POSIX_C_SOURCE", 15) == 0 ||
+           strncmp(t, "_GNU_SOURCE", 11) == 0 ||
+           strncmp(t, "_DEFAULT_SOURCE", 15) == 0;
+}
+
 void em_prototypes(Emitter *e)
 {
     StrBuf *o = &e->out;
@@ -287,7 +300,8 @@ void em_prototypes(Emitter *e)
                 bool is_if = (strncmp(d->text, "#if", 3) == 0);
                 bool is_end = (strncmp(d->text, "#endif", 6) == 0);
                 if (is_if) pp_depth++;
-                if (strncmp(d->text, "#include", 8) != 0 || pp_depth > 0) {
+                if ((strncmp(d->text, "#include", 8) != 0 &&
+                     !is_feature_define(d->text)) || pp_depth > 0) {
                     sb_printf(o, "%s\n", d->text);
                 }
                 if (is_end && pp_depth > 0) pp_depth--;
@@ -376,81 +390,6 @@ void em_prototypes(Emitter *e)
     sb_append_c(o, '\n');
 }
 
-void em_prepare_usage(Arena *arena, StdUsage *usage)
-{
-    if (usage->rt_str_own) {
-        usage->headers |= STD_STDIO | STD_STDLIB | STD_STDINT | STD_STDDEF |
-                          STD_STRING | STD_STDBOOL;
-        usage->rt_str = true;
-        usage->rt_trap = true;
-    }
-    if (usage->rt_str_fmt) usage->headers |= STD_STDARG;
-    if (usage->rt_trap || usage->rt_bounds)
-        usage->headers |= STD_STDIO | STD_STDLIB;
-    for (size_t i = 0; i < usage->map_count; ++i) {
-        const AstType *kt = usage->maps[i].k_ty;
-        if (kt && kt->kind == TY_STR) usage->rt_str_eq = true;
-        if (kt && kt->kind == TY_WSTR) usage->rt_wstr_eq = true;
-    }
-    if (usage->rt_str_eq || usage->rt_wstr_eq || usage->rt_wstr_sw)
-        usage->headers |= STD_STRING | STD_STDBOOL;
-    if (usage->rt_utf8) {
-        usage->headers |= STD_STDINT | STD_WCHAR | STD_STDDEF;
-        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        AstType *stt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        AstType *wst = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        u8t->kind = TY_U8;
-        wct->kind = TY_WCHAR;
-        stt->kind = TY_STR;
-        wst->kind = TY_WSTR;
-        std_req_slice(usage, arena, u8t);
-        std_req_slice(usage, arena, wct);
-        std_req_result(usage, arena, stt);
-        std_req_result(usage, arena, wst);
-        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
-    }
-    if (usage->rt_to_cstr) {
-        usage->headers |= STD_STDINT | STD_STDDEF | STD_STRING;
-        usage->rt_str = true;
-        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        AstType *ct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        AstType *cpt = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        u8t->kind = TY_U8;
-        ct->kind = TY_CHAR;
-        ct->is_const = true;
-        cpt->kind = TY_PTR;
-        cpt->base = ct;
-        std_req_slice(usage, arena, u8t);
-        std_req_result(usage, arena, cpt);
-        std_req_error(usage, arena, "NC_ERR_EmptyError", "EmptyError");
-    }
-    if (usage->rt_fmt) {
-        usage->headers |= STD_STDIO | STD_STDINT | STD_STDDEF;
-        AstType *u8t = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        u8t->kind = TY_U8;
-        std_req_slice(usage, arena, u8t);
-    }
-    if (usage->rt_wfmt) {
-        usage->headers |= STD_WCHAR | STD_STDDEF;
-        AstType *wct = (AstType *)arena_alloc_zero(arena, sizeof(AstType));
-        wct->kind = TY_WCHAR;
-        std_req_slice(usage, arena, wct);
-    }
-    if (usage->rt_sat_mask) usage->headers |= STD_STDINT;
-    if (usage->rt_sort) usage->headers |= STD_STDLIB;
-    if (usage->rt_bsearch) usage->headers |= STD_STDDEF;
-    if (usage->rt_typeinfo) {
-        usage->headers |= STD_STDINT | STD_STDDEF;
-        usage->rt_str = true;
-    }
-    if (usage->map_count > 0u) {
-        usage->headers |= STD_STDLIB | STD_STDINT | STD_STDDEF |
-                          STD_STRING | STD_STDBOOL;
-        usage->rt_trap = true;
-    }
-}
-
 bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
                  LoadedUnit *unit, Sema *sema, bool is_test_mode,
                  bool no_bounds_check, StrBuf *out)
@@ -482,6 +421,25 @@ bool emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
             "#else\n"
             "#include <windows.h>\n"
             "#endif\n");
+    }
+    for (size_t fi = 0; fi < unit->file_count; ++fi) {
+        const AstFile *af = &unit->files[fi];
+        int pp_depth = 0;
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->kind == DK_PREPROC && d->text) {
+                if (strncmp(d->text, "#if", 3) == 0) pp_depth++;
+                else if (strncmp(d->text, "#endif", 6) == 0 && pp_depth > 0) {
+                    pp_depth--;
+                } else if (pp_depth == 0 && is_feature_define(d->text)) {
+                    if (is_test_mode &&
+                        strstr(d->text, "_POSIX_C_SOURCE") != NULL) {
+                        continue;
+                    }
+                    sb_printf(&e.out, "%s\n", d->text);
+                }
+            }
+        }
     }
     sb_append(&e.out, "/* Generated by neoc — ISO C11 */\n");
     for (uint32_t b = 1u; b <= (1u << 19); b <<= 1) {
