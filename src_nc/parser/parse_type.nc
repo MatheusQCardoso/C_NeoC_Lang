@@ -295,6 +295,9 @@ static AstType *nc_parse_base_type(Parser *p) {
             const Token *nm = nc_p_expect(p, .TOK_IDENT, "type name")
             base = nc_p_alloc_type(p, .TY_NAMED, loc)
             base->name = nm->text
+            if (k == .TOK_KW_STRUCT) base->c_tag = 1
+            else if (k == .TOK_KW_UNION) base->c_tag = 2
+            else base->c_tag = 3
             break
         } else if (k == .TOK_KW_MAP && base == nil && !has_any_spec) {
             nc_p_advance(p)

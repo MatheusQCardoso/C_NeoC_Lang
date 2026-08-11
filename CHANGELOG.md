@@ -2,6 +2,19 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.38.0
+- Self-hosting Stage A — brought existing `src_nc/` foundation and front-end modules to full parity with `src/`:
+  - `src_nc/cli.nc`: full CLI parsing (`--cc`, `$CC`, `extra_args` forwarding, `build`/`gen`/`test` error checks) and full help text.
+  - `src_nc/platform.nc`: added `nc_plat_is_dir`, `nc_plat_now_sec`, `nc_plat_run_cmd`, `nc_plat_find_nc_tests`, and `nc_plat_file_list_free` (with `#define _POSIX_C_SOURCE 200809L` hoisted cleanly by `0.37.0`).
+  - `src_nc/diag.nc`: added TTY ANSI color support (`use_color`) plus formatted `nc_diag_errorf` / `nc_diag_error_hintf`.
+  - `src_nc/ast/ast.nc` & `src_nc/parser/parse_type.nc`: ported `c_tag` preservation for external C `struct`/`union`/`enum` types.
+  - `src_nc/std_map/std_map.nc`: synced all 137 ASCII-sorted STD symbols, added `rt_str_own`/`rt_str_cat`/`rt_str_fmt`/`rt_sat_mask`, cached `c_name` on `SliceReq`/`ResultReq`/`MapReq` (`nc_std_req_*_cname`), and replaced fixed-256 `KeyBuf` with SBO `StrBuf`.
+  - `src_nc/loader/loader.nc`: ported `AUTO_NEO` lazy auto-loading for `stdlib/neo/` modules.
+- Fixed three compiler bugs uncovered during Stage A:
+  - Fixed decimal float exponent/suffix lexing (e.g., `1e-9`, `3.14f`) by checking `is_hex ? isxdigit : isdigit` in `src/lexer/lex_lit.c` and `src_nc/lexer/lex_lit.nc`.
+  - Registered `getenv` in `C_STR_APIS` (`src/emit/emit_call.c`) and `STD_SYMS` (`src/std_map/std_map.c`, `src_nc/std_map/std_map.nc`).
+  - Added `WIN32_FIND_DATAA` and `HANDLE` to `BUILTIN_C_TYPES` (`src/parser/parse_common.c`, `src_nc/parser/parse_common.nc`) so Win32 directory traversal parses cleanly on POSIX too.
+
 ## 0.37.0
 - Added pointer-free 128 B inline SBO buffer + `sb_detach` to `StrBuf` (`src/str.h`, `src/str.c`, `src/platform.c`, `src_nc/str.nc`, `src_nc/platform.nc`), eliminating most heap allocations across emitter/sema/parser/loader temporaries while staying safe under shallow struct copies.
 - Replaced per-local `str`/`map` AST drop node synthesis with lightweight `DeferItem` drop entries and switched hot `ST_EXPR` / direct `ST_RETURN` emissions to `sb_append_n` (`src/emit/emit.h`, `src/emit/emit_stmt.c`).

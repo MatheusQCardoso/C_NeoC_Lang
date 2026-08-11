@@ -1,13 +1,29 @@
 /* NeoC self-hosted platform abstraction */
 
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #ifdef _WIN32
+#include <process.h>
 #include <windows.h>
 #else
+#include <dirent.h>
+#include <errno.h>
 #include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
 include "str"
+
+struct PlatFileList {
+    char **items
+    usize count
+    usize cap
+}
 
 char *nc_plat_read_file(const char *path, usize *out_len) {
     FILE *fp = fopen(path, "rb")
@@ -73,10 +89,159 @@ bool nc_plat_write_file(const char *path, const char *data, usize len) {
 }
 
 bool nc_plat_file_exists(const char *path) {
-    FILE *fp = fopen(path, "rb")
-    if (fp == nil) return false
-    fclose(fp)
+    struct stat st
+    return stat(path, &st) == 0
+}
+
+bool nc_plat_is_dir(const char *path) {
+    struct stat st
+    if (stat(path, &st) != 0) return false
+#ifdef _WIN32
+    return (st.st_mode & _S_IFDIR) != 0
+#else
+    return S_ISDIR(st.st_mode)
+#endif
+}
+
+f64 nc_plat_now_sec() {
+#ifdef _WIN32
+    static LARGE_INTEGER freq
+    LARGE_INTEGER now
+    if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq)
+    QueryPerformanceCounter(&now)
+    return (f64)now.QuadPart / (f64)freq.QuadPart
+#else
+    struct timespec ts
+    clock_gettime(CLOCK_MONOTONIC, &ts)
+    return (f64)ts.tv_sec + (f64)ts.tv_nsec * 1e-9
+#endif
+}
+
+i32 nc_plat_run_cmd(const char *const *argv) {
+#ifdef _WIN32
+    return (i32)_spawnvp(_P_WAIT, argv[0], argv)
+#else
+    pid_t pid = fork()
+    if (pid < 0) return -1
+    if (pid == 0) {
+        execvp(argv[0], (char *const *)argv)
+        _exit(127)
+    }
+    i32 status = 0
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno == EINTR) continue
+        return -1
+    }
+    if (WIFEXITED(status)) return WEXITSTATUS(status)
+    if (WIFSIGNALED(status)) return 128 + WTERMSIG(status)
+    return -1
+#endif
+}
+
+static bool nc_plat_has_suffix(const char *s, const char *suf) {
+    usize sl = strlen(s)
+    usize tl = strlen(suf)
+    return sl >= tl && strcmp(s + (sl - tl), suf) == 0
+}
+
+static bool nc_plat_looks_like_test(const char *path) {
+    if (nc_plat_has_suffix(path, "_test.nc")) return true
+    usize len = 0
+    char *data = nc_plat_read_file(path, &len)
+    if (data == nil) return false
+    bool found = (strstr(data, "test \"") != nil)
+    free(data)
+    return found
+}
+
+static void nc_plat_push_file(PlatFileList *list, const char *path) {
+    if (list->count == list->cap) {
+        usize nc = list->cap ? list->cap * 2 : 8
+        char **ni = (char **)realloc(list->items, nc * sizeof(char *))
+        if (ni == nil) return
+        list->items = ni
+        list->cap = nc
+    }
+    usize n = strlen(path)
+    char *copy = (char *)malloc(n + 1)
+    if (copy == nil) return
+    memcpy(copy, path, n + 1)
+    list->items[list->count] = copy
+    list->count += 1
+}
+
+static i32 nc_plat_cmp_str(const void *a, const void *b) {
+    const char *sa = *(const char *const *)a
+    const char *sb = *(const char *const *)b
+    return strcmp(sa, sb)
+}
+
+static bool nc_plat_find_rec(const char *dir, PlatFileList *out) {
+#ifdef _WIN32
+    StrBuf pat
+    nc_sb_init(&pat)
+    nc_sb_printf(&pat, "%s\\*", dir)
+    WIN32_FIND_DATAA fd
+    HANDLE h = FindFirstFileA(nc_sb_cstr(&pat), &fd)
+    nc_sb_free(&pat)
+    if (h == INVALID_HANDLE_VALUE) return false
+    do {
+        const char *name = fd.cFileName
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue
+        StrBuf full
+        nc_sb_init(&full)
+        nc_sb_printf(&full, "%s/%s", dir, name)
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            nc_plat_find_rec(nc_sb_cstr(&full), out)
+        } else if (nc_plat_has_suffix(name, ".nc") &&
+                   nc_plat_looks_like_test(nc_sb_cstr(&full))) {
+            nc_plat_push_file(out, nc_sb_cstr(&full))
+        }
+        nc_sb_free(&full)
+    } while (FindNextFileA(h, &fd))
+    FindClose(h)
     return true
+#else
+    DIR *d = opendir(dir)
+    if (d == nil) return false
+    struct dirent *ent
+    while ((ent = readdir(d)) != nil) {
+        const char *name = ent->d_name
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue
+        StrBuf full
+        nc_sb_init(&full)
+        usize dlen = strlen(dir)
+        if (dlen > 0 && dir[dlen - 1] == '/') {
+            nc_sb_printf(&full, "%s%s", dir, name)
+        } else {
+            nc_sb_printf(&full, "%s/%s", dir, name)
+        }
+        if (nc_plat_is_dir(nc_sb_cstr(&full))) {
+            nc_plat_find_rec(nc_sb_cstr(&full), out)
+        } else if (nc_plat_has_suffix(name, ".nc") &&
+                   nc_plat_looks_like_test(nc_sb_cstr(&full))) {
+            nc_plat_push_file(out, nc_sb_cstr(&full))
+        }
+        nc_sb_free(&full)
+    }
+    closedir(d)
+    return true
+#endif
+}
+
+bool nc_plat_find_nc_tests(const char *dir, PlatFileList *out) {
+    memset(out, 0, sizeof(PlatFileList))
+    if (!nc_plat_find_rec(dir, out)) return false
+    if (out->count > 1) {
+        qsort(out->items, out->count, sizeof(char *), nc_plat_cmp_str)
+    }
+    return true
+}
+
+void nc_plat_file_list_free(PlatFileList *list) {
+    for (usize i = 0; i < list->count; ++i) free(list->items[i])
+    free(list->items)
+    memset(list, 0, sizeof(PlatFileList))
 }
 
 void nc_plat_temp_dir(StrBuf *out) {
@@ -144,4 +309,12 @@ test "nc platform hash and io" {
     assert(s != nil && len == 2 && strcmp(s, "ok") == 0)
     free(s)
     remove("/tmp/nc_plat_test.tmp")
+    assert(nc_plat_is_dir("src_nc"))
+    const f64 t0 = nc_plat_now_sec()
+    const f64 t1 = nc_plat_now_sec()
+    assert(t0 > 0.0 && t1 >= t0)
+    PlatFileList fl
+    assert(nc_plat_find_nc_tests("src_nc", &fl))
+    assert(fl.count >= 4)
+    nc_plat_file_list_free(&fl)
 }

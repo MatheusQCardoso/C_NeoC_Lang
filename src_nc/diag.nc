@@ -1,6 +1,16 @@
 /* NeoC self-hosted diagnostic engine */
 
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 include "str"
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 struct SourceLoc {
     u32 file_id
@@ -24,6 +34,7 @@ struct DiagEngine {
     usize error_count
     usize warn_count
     FILE *out
+    bool use_color
 }
 
 static void nc_push_offset(usize **arr, usize *count, usize *cap, usize val) {
@@ -48,6 +59,11 @@ void nc_diag_init(DiagEngine *d, FILE *out) {
     d->error_count = 0
     d->warn_count = 0
     d->out = (out != nil) ? out : stderr
+#ifdef _WIN32
+    d->use_color = _isatty(_fileno(d->out)) != 0
+#else
+    d->use_color = isatty(fileno(d->out)) != 0
+#endif
 }
 
 void nc_diag_free(DiagEngine *d) {
@@ -126,9 +142,11 @@ static void nc_print_snippet(DiagEngine *d, SourceLoc loc) {
         char ch = (i < line_len && f->src[start + i] == '\t') ? '\t' : ' '
         fputc(ch, d->out)
     }
+    if (d->use_color) fputs("\x1b[1;35m", d->out)
     fputc('^', d->out)
     u32 span = (loc.len > 1) ? (loc.len - 1) : 0
     for (u32 i = 0; i < span; ++i) fputc('~', d->out)
+    if (d->use_color) fputs("\x1b[0m", d->out)
     fputc('\n', d->out)
 }
 
@@ -138,18 +156,67 @@ void nc_diag_error_hint(DiagEngine *d, SourceLoc loc,
     if (loc.file_id < d->file_count && loc.line > 0) {
         const char *p = d->files[loc.file_id].path
         u32 col = (loc.col > 0) ? loc.col : 1
-        fprintf(d->out, "%s:%u:%u: error: %s\n", p, loc.line, col, msg)
+        fprintf(d->out, "%s:%u:%u: ", p, loc.line, col)
+    } else if (loc.file_id < d->file_count) {
+        fprintf(d->out, "%s: ", d->files[loc.file_id].path)
     } else {
-        fprintf(d->out, "neoc: error: %s\n", msg)
+        fprintf(d->out, "neoc: ")
     }
+    if (d->use_color) fprintf(d->out, "\x1b[1;31merror:\x1b[0m %s\n", msg)
+    else fprintf(d->out, "error: %s\n", msg)
     nc_print_snippet(d, loc)
     if (hint != nil && hint[0] != '\0') {
-        fprintf(d->out, "  hint: %s\n", hint)
+        if (d->use_color) {
+            fprintf(d->out, "  \x1b[1;36mhint:\x1b[0m %s\n", hint)
+        } else {
+            fprintf(d->out, "  hint: %s\n", hint)
+        }
     }
 }
 
 void nc_diag_error(DiagEngine *d, SourceLoc loc, const char *msg) {
     nc_diag_error_hint(d, loc, nil, msg)
+}
+
+static void nc_diag_vformat(StrBuf *out, const char *fmt, va_list ap) {
+    va_list ap2
+    va_copy(ap2, ap)
+    char tmp[256]
+    i32 need = vsnprintf(tmp, 256, fmt, ap)
+    if (need > 0) {
+        if ((usize)need < 256) {
+            nc_sb_append_n(out, tmp, (usize)need)
+        } else {
+            nc_sb_reserve(out, (usize)need)
+            char *dst = (out->data != nil) ? out->data : out->sbo
+            vsnprintf(dst + out->len, (usize)need + 1, fmt, ap2)
+            out->len += (usize)need
+        }
+    }
+    va_end(ap2)
+}
+
+void nc_diag_errorf(DiagEngine *d, SourceLoc loc, const char *fmt, ...) {
+    StrBuf sb
+    nc_sb_init(&sb)
+    va_list ap
+    va_start(ap, fmt)
+    nc_diag_vformat(&sb, fmt, ap)
+    va_end(ap)
+    nc_diag_error_hint(d, loc, nil, nc_sb_cstr(&sb))
+    nc_sb_free(&sb)
+}
+
+void nc_diag_error_hintf(DiagEngine *d, SourceLoc loc,
+                         const char *hint, const char *fmt, ...) {
+    StrBuf sb
+    nc_sb_init(&sb)
+    va_list ap
+    va_start(ap, fmt)
+    nc_diag_vformat(&sb, fmt, ap)
+    va_end(ap)
+    nc_diag_error_hint(d, loc, hint, nc_sb_cstr(&sb))
+    nc_sb_free(&sb)
 }
 
 test "nc diag crlf indexing" {
@@ -170,4 +237,6 @@ test "nc diag crlf indexing" {
     nc_diag_error_hint(&d, loc, "fix it", "boom")
     assert(d.files[fid].line_count == 3)
     assert(d.error_count == 1)
+    nc_diag_errorf(&d, loc, "bad %s=%d", "x", 9)
+    assert(d.error_count == 2)
 }

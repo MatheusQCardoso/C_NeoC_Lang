@@ -83,7 +83,8 @@ void lex_scan_number(Lexer *l, TokenList *out)
             lex_advance(l);
             continue;
         }
-        if (isxdigit((unsigned char)c)) {
+        if (is_hex ? isxdigit((unsigned char)c)
+                   : isdigit((unsigned char)c)) {
             lb_push(&sb, lex_advance(l));
             continue;
         }

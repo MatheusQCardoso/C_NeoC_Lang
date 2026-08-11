@@ -5,7 +5,7 @@
 static bool is_c_str_api(const char *name)
 {
     static const char *const APIS[] = {
-        "_popen", "fopen", "fprintf", "fputs", "memchr", "memcmp",
+        "_popen", "fopen", "fprintf", "fputs", "getenv", "memchr", "memcmp",
         "memcpy", "memmove", "mkdir", "opendir", "popen", "printf",
         "puts", "remove", "snprintf", "sprintf", "stat", "strcat",
         "strchr", "strcmp", "strcpy", "strlen", "strncat", "strncmp",

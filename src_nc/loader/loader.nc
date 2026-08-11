@@ -203,6 +203,44 @@ static void nc_prescan_tok_includes(LoadedUnit *u, Arena *arena,
             nc_sb_free(&res)
         }
     }
+
+    if (strstr(canon, "stdlib/neo/") == nil) {
+        static const AutoNeoEntry auto_neo[9] = {
+            { "arena_new", "stdlib/neo/arena.nc" },
+            { "list_new", "stdlib/neo/list.nc" },
+            { "time_mono_sec", "stdlib/neo/time.nc" },
+            { "time_mono_ms", "stdlib/neo/time.nc" },
+            { "time_mono_us", "stdlib/neo/time.nc" },
+            { "time_now_unix", "stdlib/neo/time.nc" },
+            { "file_open", "stdlib/neo/fs.nc" },
+            { "mutex_new", "stdlib/neo/sync.nc" },
+            { "thread_spawn", "stdlib/neo/thread.nc" },
+        }
+        const char *[9] auto_syms
+        for (usize j = 0; j < 9; ++j) {
+            auto_syms[j] = nc_intern_cstr(intern, auto_neo[j].sym)
+        }
+        u32 auto_mask = 0
+        SourceLoc none = { .file_id = 0, .line = 0, .col = 0, .len = 0 }
+        for (usize i = 0; i < toks->count; ++i) {
+            if (toks->items[i].kind != .TOK_IDENT ||
+                toks->items[i].text == nil) {
+                continue
+            }
+            const char *id = toks->items[i].text
+            for (usize j = 0; j < 9; ++j) {
+                if ((auto_mask & (1u << j)) == 0 && id == auto_syms[j]) {
+                    auto_mask |= (1u << j)
+                    if (!nc_already_loaded(u, auto_neo[j].mod) &&
+                        nc_plat_file_exists(auto_neo[j].mod)) {
+                        nc_load_recursive(u, arena, intern, diag, usage,
+                                          auto_neo[j].mod, none, false)
+                    }
+                    break
+                }
+            }
+        }
+    }
 }
 
 static bool nc_load_recursive(LoadedUnit *u, Arena *arena,

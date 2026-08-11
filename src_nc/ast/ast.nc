@@ -60,6 +60,7 @@ struct AstType {
     bool is_restrict
     bool is_atomic
     bool is_complex
+    u8 c_tag
 }
 
 enum ExprKind : u8 {

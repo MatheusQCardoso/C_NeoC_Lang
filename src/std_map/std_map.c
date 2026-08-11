@@ -34,6 +34,7 @@ static const StdSym STD_SYMS[] = {
     { "fprintf", STD_STDIO, false }, { "fputc", STD_STDIO, false },
     { "fputs", STD_STDIO, false }, { "fread", STD_STDIO, false },
     { "free", STD_STDLIB, false }, { "fwrite", STD_STDIO, false },
+    { "getenv", STD_STDLIB, false },
     { "int16_t", STD_STDINT, false }, { "int32_t", STD_STDINT, false },
     { "int64_t", STD_STDINT, false }, { "int8_t", STD_STDINT, false },
     { "intptr_t", STD_STDINT, false }, { "isalnum", STD_CTYPE, false },

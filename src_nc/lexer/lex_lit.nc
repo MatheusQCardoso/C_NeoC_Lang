@@ -74,7 +74,7 @@ void nc_lex_scan_number(Lexer *l, TokenList *out) {
             nc_lex_advance(l)
             continue
         }
-        if (isxdigit((u8)c)) {
+        if (is_hex ? isxdigit((u8)c) : isdigit((u8)c)) {
             nc_lb_push(&sb, nc_lex_advance(l))
             continue
         }

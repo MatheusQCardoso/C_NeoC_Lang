@@ -537,14 +537,17 @@ test "nc lexer tokens and interp" {
     assert(nc_lex_lookup_kw("static_assert", 13) == .TOK_KW_STATIC_ASSERT)
     assert(nc_lex_lookup_kw("_Static_assert", 14) == .TOK_KW_STATIC_ASSERT_C)
     assert(nc_lex_lookup_kw("not_a_kw", 8) == .TOK_IDENT)
-    const char *src = "i32 x = 1_000\r\nprintln(\"a=\${x}\")\r\n"
+    const char *src = "i32 x=1_000\r\nprintln(\"a=\${x}\")\r\nf64 e=1e-9\r\n"
     assert(nc_lex_file(&a, &it, &d, 0, src, strlen(src), &tl))
     assert(tl.items[0].kind == .TOK_KW_I32)
     assert(tl.items[1].kind == .TOK_IDENT)
     assert(tl.items[3].kind == .TOK_INT)
     bool saw_interp = false
+    bool saw_exp = false
     for (usize i = 0; i < tl.count; ++i) {
         if (tl.items[i].kind == .TOK_INTERP_START) saw_interp = true
+        if (tl.items[i].kind == .TOK_FLOAT &&
+            strcmp(tl.items[i].text, "1e-9") == 0) saw_exp = true
     }
-    assert(saw_interp)
+    assert(saw_interp && saw_exp)
 }

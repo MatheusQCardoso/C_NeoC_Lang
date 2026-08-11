@@ -131,15 +131,16 @@ AstDecl *nc_p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc) {
 }
 
 void nc_p_prescan_types(Parser *p) {
-    static const char *builtin_types[27] = {
+    static const char *builtin_types[29] = {
         "size_t", "ptrdiff_t", "time_t", "clock_t", "FILE", "wchar_t",
         "sig_atomic_t", "max_align_t", "jmp_buf", "int8_t", "int16_t",
         "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t",
         "uint64_t", "intptr_t", "uintptr_t", "pthread_t",
         "pthread_mutex_t", "pthread_cond_t", "pthread_attr_t",
-        "va_list", "DIR", "pid_t", "LARGE_INTEGER"
+        "va_list", "DIR", "pid_t", "LARGE_INTEGER",
+        "WIN32_FIND_DATAA", "HANDLE"
     }
-    for (usize i = 0; i < 27; ++i) {
+    for (usize i = 0; i < 29; ++i) {
         nc_p_register_type(p, nc_intern_cstr(p->intern, builtin_types[i]))
     }
     for (usize i = 0; i + 1 < p->count; ++i) {
