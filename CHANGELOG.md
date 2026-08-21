@@ -2,6 +2,10 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.39.0
+- Self-hosting Stage B: ported the complete semantic analysis subsystem to `src_nc/sema/` (`sema_types.nc`, `sema_prim.nc`, `sema_clone.nc`, `sema_gen.nc`, `sema_member.nc`, `sema_call.nc`, `sema_stmt.nc`, `sema_expr.nc`, `sema.nc`, `sema_test.nc`).
+- Added `nc sema core and generics` test covering multi-file analysis, STD minimality, implicit `self` const inference, unity static mangling, lazy generic instantiation, default struct fields, primitive methods, and 6 negative diagnostics.
+
 ## 0.38.0
 - Self-hosting Stage A — brought existing `src_nc/` foundation and front-end modules to full parity with `src/`:
   - `src_nc/cli.nc`: full CLI parsing (`--cc`, `$CC`, `extra_args` forwarding, `build`/`gen`/`test` error checks) and full help text.
