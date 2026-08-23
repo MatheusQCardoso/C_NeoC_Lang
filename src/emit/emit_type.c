@@ -158,6 +158,7 @@ void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty)
         case TY_WSTR:
         case TY_NAMED:
         case TY_RESULT:
+        case TY_MAP:
             sb_append(sb, "{0}");
             break;
         case TY_PTR:

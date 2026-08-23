@@ -2,6 +2,11 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.40.0
+- Self-hosting Stage C: ported the complete C11 emitter subsystem to `src_nc/emit/` (17 files: `emit_types.nc`, `emit_type.nc`, `emit_builtin.nc`, `emit_sort.nc`, `emit_string.nc`, `emit_rt.nc`, `emit_map_rt.nc`, `emit_map.nc`, `emit_call.nc`, `emit_expr.nc`, `emit_ctrl.nc`, `emit_loop.nc`, `emit_stmt.nc`, `emit_test.nc`, `emit_each.nc`, `emit_unit.nc`, `emit_verify_test.nc`).
+- Added `nc emit end to end` test compiling a NeoC program (struct, method, generic, `defer`, `map<str, i32>`, owned-`str` interpolation, `ReturnType!` + `catch`) to C11, asserting minimal `#include <stdio.h>` output (no `<math.h>`/`<wchar.h>`), compiling with `cc -std=c11 -fwrapv`, and executing with exit code `0`.
+- Fixed missing `case TY_MAP:` in `em_zero_init` / `nc_em_zero_init` (`src/emit/emit_type.c`, `src_nc/emit/emit_type.nc`), which previously emitted `= 0` instead of `= {0}` for bare `map<K, V>` declarations.
+
 ## 0.39.0
 - Self-hosting Stage B: ported the complete semantic analysis subsystem to `src_nc/sema/` (`sema_types.nc`, `sema_prim.nc`, `sema_clone.nc`, `sema_gen.nc`, `sema_member.nc`, `sema_call.nc`, `sema_stmt.nc`, `sema_expr.nc`, `sema.nc`, `sema_test.nc`).
 - Added `nc sema core and generics` test covering multi-file analysis, STD minimality, implicit `self` const inference, unity static mangling, lazy generic instantiation, default struct fields, primitive methods, and 6 negative diagnostics.
