@@ -230,11 +230,18 @@ void nc_lex_push_tok(Lexer *l, TokenList *out, TokenKind kind,
 static bool nc_is_cont(TokenKind k) {
     switch (k) {
         case .TOK_PLUS: case .TOK_MINUS: case .TOK_STAR: case .TOK_SLASH:
-        case .TOK_PERCENT: case .TOK_EQ: case .TOK_EQEQ: case .TOK_BANGEQ:
-        case .TOK_LT: case .TOK_LTEQ: case .TOK_GT: case .TOK_GTEQ:
-        case .TOK_AMP: case .TOK_PIPE: case .TOK_CARET: case .TOK_AMPAMP:
-        case .TOK_PIPEPIPE: case .TOK_COMMA: case .TOK_DOT: case .TOK_ARROW:
-        case .TOK_FATARROW: case .TOK_QUESTION: case .TOK_QQUESTION:
+        case .TOK_PERCENT: case .TOK_PLUS_PCT: case .TOK_MINUS_PCT:
+        case .TOK_STAR_PCT: case .TOK_PLUS_PIPE: case .TOK_MINUS_PIPE:
+        case .TOK_STAR_PIPE: case .TOK_AMP: case .TOK_PIPE: case .TOK_CARET:
+        case .TOK_LSHIFT: case .TOK_RSHIFT: case .TOK_EQ: case .TOK_PLUSEQ:
+        case .TOK_MINUSEQ: case .TOK_STAREQ: case .TOK_SLASHEQ:
+        case .TOK_PERCENTEQ: case .TOK_AMPEQ: case .TOK_PIPEEQ:
+        case .TOK_CARETEQ: case .TOK_LSHIFTEQ: case .TOK_RSHIFTEQ:
+        case .TOK_EQEQ: case .TOK_BANGEQ: case .TOK_LT: case .TOK_LTEQ:
+        case .TOK_GT: case .TOK_GTEQ: case .TOK_AMPAMP: case .TOK_PIPEPIPE:
+        case .TOK_QQUESTION: case .TOK_COLON: case .TOK_COMMA:
+        case .TOK_FATARROW: case .TOK_DOT: case .TOK_ARROW:
+        case .TOK_KW_CATCH: case .TOK_KW_IN: case .TOK_KW_AS:
         case .TOK_LPAREN: case .TOK_LBRACKET: case .TOK_LBRACE:
         case .TOK_NEWLINE: case .TOK_SEMI: case .TOK_EOF:
             return true

@@ -171,3 +171,199 @@ void em_zero_init(Emitter *e, StrBuf *sb, const AstType *ty)
             break;
     }
 }
+
+static void emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d)
+{
+    if (d->is_opaque) return;
+    const char *kw = (d->kind == DK_UNION) ? "union" : "struct";
+    sb_printf(o, "%s %s%s {\n", kw,
+              d->is_packed ? "NC_PACKED " : "", d->name);
+    for (size_t k = 0; k < d->field_count; ++k) {
+        sb_append(o, "    ");
+        if (d->fields[k].align_type) {
+            sb_append(o, "_Alignas(");
+            em_type_plain(e, o, d->fields[k].align_type);
+            sb_append(o, ") ");
+        } else if (d->fields[k].align_expr) {
+            sb_append(o, "_Alignas(");
+            em_expr(e, o, d->fields[k].align_expr, NULL);
+            sb_append(o, ") ");
+        } else if (k == 0u && d->align_expr) {
+            sb_append(o, "_Alignas(");
+            em_expr(e, o, d->align_expr, NULL);
+            sb_append(o, ") ");
+        }
+        em_type(e, o, d->fields[k].ty, d->fields[k].name);
+        if (d->fields[k].bit_width) {
+            sb_append(o, " : ");
+            em_expr(e, o, d->fields[k].bit_width, NULL);
+        }
+        sb_append(o, ";\n");
+    }
+    sb_append(o, "};\n\n");
+}
+
+static void emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d)
+{
+    sb_printf(o, "typedef enum {\n");
+    for (size_t k = 0; k < d->item_count; ++k) {
+        sb_printf(o, "    %s__Tag_%s,\n", d->name, d->items[k].name);
+    }
+    sb_printf(o, "} %s__Tag;\n", d->name);
+    sb_printf(o, "typedef struct %s {\n    %s__Tag tag;\n", d->name, d->name);
+    bool any_pl = false;
+    for (size_t k = 0; k < d->item_count; ++k) {
+        if (d->items[k].payload_ty) any_pl = true;
+    }
+    if (any_pl) {
+        sb_append(o, "    union {\n");
+        for (size_t k = 0; k < d->item_count; ++k) {
+            const EnumItem *it = &d->items[k];
+            if (it->payload_count > 1u) {
+                sb_append(o, "        struct { ");
+                for (size_t p = 0; p < it->payload_count; ++p) {
+                    char fn[16];
+                    snprintf(fn, sizeof(fn), "_%zu", p);
+                    em_type(e, o, it->payload_tys[p], fn);
+                    sb_append(o, "; ");
+                }
+                sb_printf(o, "} %s;\n", it->name);
+            } else if (it->payload_ty) {
+                sb_append(o, "        ");
+                em_type(e, o, it->payload_ty, it->name);
+                sb_append(o, ";\n");
+            }
+        }
+        sb_append(o, "    } data;\n");
+    }
+    sb_printf(o, "} %s;\n", d->name);
+    for (size_t k = 0; k < d->item_count; ++k) {
+        const EnumItem *it = &d->items[k];
+        if (it->payload_count > 1u) {
+            sb_printf(o, "static inline %s %s__%s(", d->name, d->name,
+                      it->name);
+            for (size_t p = 0; p < it->payload_count; ++p) {
+                if (p > 0u) sb_append(o, ", ");
+                char pn[16];
+                snprintf(pn, sizeof(pn), "_%zu", p);
+                em_type(e, o, it->payload_tys[p], pn);
+            }
+            sb_printf(o, ") {\n    return (%s){ .tag = %s__Tag_%s, "
+                      ".data.%s = { ", d->name, d->name, it->name, it->name);
+            for (size_t p = 0; p < it->payload_count; ++p) {
+                if (p > 0u) sb_append(o, ", ");
+                sb_printf(o, "_%zu", p);
+            }
+            sb_append(o, " } };\n}\n");
+        } else if (it->payload_ty) {
+            sb_printf(o, "static inline %s %s__%s(", d->name, d->name,
+                      it->name);
+            em_type(e, o, it->payload_ty, "v");
+            sb_printf(o,
+                      ") {\n    return (%s){ .tag = %s__Tag_%s, "
+                      ".data.%s = v };\n}\n",
+                      d->name, d->name, it->name, it->name);
+        } else {
+            sb_printf(o,
+                      "static inline %s %s__%s(void) {\n"
+                      "    return (%s){ .tag = %s__Tag_%s };\n}\n",
+                      d->name, d->name, it->name, d->name, d->name, it->name);
+        }
+    }
+    sb_append_c(o, '\n');
+}
+
+static void visit_body_decl(Emitter *e, size_t idx, const AstDecl **all,
+                            uint8_t *vis, size_t n);
+
+static void visit_body_ty(Emitter *e, const AstType *ty, const AstDecl **all,
+                          uint8_t *vis, size_t n)
+{
+    while (ty && ty->kind == TY_ARRAY) ty = ty->base;
+    if (!ty || ty->kind != TY_NAMED || !ty->name) return;
+    for (size_t j = 0; j < n; ++j) {
+        if (all[j]->name && strcmp(all[j]->name, ty->name) == 0) {
+            if (vis[j] == 0u) visit_body_decl(e, j, all, vis, n);
+            break;
+        }
+    }
+}
+
+static void visit_body_decl(Emitter *e, size_t idx, const AstDecl **all,
+                            uint8_t *vis, size_t n)
+{
+    if (vis[idx] != 0u) return;
+    vis[idx] = 1u;
+    const AstDecl *d = all[idx];
+    if (d->kind == DK_STRUCT || d->kind == DK_UNION) {
+        for (size_t k = 0; k < d->field_count; ++k) {
+            visit_body_ty(e, d->fields[k].ty, all, vis, n);
+        }
+        emit_struct_decl(e, &e->out, d);
+    } else if (d->kind == DK_TAGGED_UNION) {
+        for (size_t k = 0; k < d->item_count; ++k) {
+            const EnumItem *it = &d->items[k];
+            if (it->payload_count > 1u) {
+                for (size_t p = 0; p < it->payload_count; ++p) {
+                    visit_body_ty(e, it->payload_tys[p], all, vis, n);
+                }
+            } else if (it->payload_ty) {
+                visit_body_ty(e, it->payload_ty, all, vis, n);
+            }
+        }
+        emit_tagged_union_decl(e, &e->out, d);
+    }
+    vis[idx] = 2u;
+}
+
+void em_decl_bodies(Emitter *e)
+{
+    StrBuf *o = &e->out;
+    size_t n = 0u;
+    for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
+        const AstFile *af = &e->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->type_param_count > 0u) continue;
+            if (d->kind == DK_ENUM) {
+                sb_append(o, "enum {\n");
+                for (size_t k = 0; k < d->item_count; ++k) {
+                    sb_printf(o, "    %s__%s", d->name, d->items[k].name);
+                    if (d->items[k].val) {
+                        sb_append(o, " = ");
+                        em_expr(e, o, d->items[k].val, NULL);
+                    }
+                    sb_append(o, ",\n");
+                }
+                sb_append(o, "};\n\n");
+            } else if (d->kind == DK_STRUCT || d->kind == DK_UNION ||
+                       d->kind == DK_TAGGED_UNION) {
+                n++;
+            }
+        }
+    }
+    n += e->sema->mono_struct_count;
+    if (n == 0u) return;
+    const AstDecl **all = (const AstDecl **)arena_alloc(
+        e->arena, n * sizeof(const AstDecl *));
+    uint8_t *vis = (uint8_t *)arena_alloc(e->arena, n);
+    memset(vis, 0, n);
+    size_t pos = 0u;
+    for (size_t fi = 0; fi < e->unit->file_count; ++fi) {
+        const AstFile *af = &e->unit->files[fi];
+        for (size_t di = 0; di < af->decl_count; ++di) {
+            const AstDecl *d = af->decls[di];
+            if (d->type_param_count > 0u) continue;
+            if (d->kind == DK_STRUCT || d->kind == DK_UNION ||
+                d->kind == DK_TAGGED_UNION) {
+                all[pos++] = d;
+            }
+        }
+    }
+    for (size_t i = 0; i < e->sema->mono_struct_count; ++i) {
+        all[pos++] = e->sema->mono_structs[i];
+    }
+    for (size_t i = 0; i < n; ++i) {
+        visit_body_decl(e, i, all, vis, n);
+    }
+}

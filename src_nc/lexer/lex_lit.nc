@@ -114,6 +114,53 @@ void nc_lex_scan_number(Lexer *l, TokenList *out) {
     nc_lb_free(&sb)
 }
 
+static void nc_trim_multiline(const LitBuf *sb, Arena *arena,
+                              char **out_ptr, usize *out_len) {
+    const char *s = sb->data
+    usize len = sb->len
+    if (len > 0 && s[0] == '\n') {
+        s += 1
+        len -= 1
+    }
+
+    bool has_min = false
+    usize min_indent = 0
+    usize i = 0
+    while (i < len) {
+        usize ls = i
+        while (i < len && (s[i] == ' ' || s[i] == '\t')) i += 1
+        if (i < len && s[i] != '\n') {
+            usize ind = i - ls
+            if (!has_min || ind < min_indent) {
+                min_indent = ind
+                has_min = true
+            }
+        }
+        while (i < len && s[i] != '\n') i += 1
+        if (i < len && s[i] == '\n') i += 1
+    }
+
+    LitBuf out
+    nc_lb_init(&out)
+    i = 0
+    while (i < len) {
+        usize skip = 0
+        while (skip < min_indent && i + skip < len &&
+               (s[i + skip] == ' ' || s[i + skip] == '\t')) {
+            skip += 1
+        }
+        i += skip
+        while (i < len && s[i] != '\n') nc_lb_push(&out, s[i++])
+        if (i < len && s[i] == '\n') nc_lb_push(&out, s[i++])
+    }
+
+    usize olen = out.len
+    if (olen > 0 && out.data[olen - 1] == '\n') olen -= 1
+    *out_ptr = nc_arena_strdup(arena, out.data, olen)
+    *out_len = olen
+    nc_lb_free(&out)
+}
+
 static void nc_scan_esc(Lexer *l, LitBuf *sb) {
     nc_lb_push(sb, nc_lex_advance(l))
     if (l->pos < l->len) {
@@ -143,8 +190,10 @@ void nc_lex_scan_string(Lexer *l, TokenList *out, bool is_wide,
                 nc_lex_advance(l)
                 nc_lex_advance(l)
                 nc_lex_advance(l)
-                char *copy = nc_arena_strdup(l->arena, sb.data, sb.len)
-                nc_lex_push_tok(l, out, .TOK_STRING, loc, copy, sb.len)
+                char *trimmed = nil
+                usize tlen = 0
+                nc_trim_multiline(&sb, l->arena, &trimmed, &tlen)
+                nc_lex_push_tok(l, out, .TOK_STRING, loc, trimmed, tlen)
                 nc_lb_free(&sb)
                 return
             }

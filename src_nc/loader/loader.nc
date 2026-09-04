@@ -1,6 +1,7 @@
 /* NeoC self-hosted unified include loader */
 
 include "c_ingest"
+include "../lexer/lex_core"
 include "../parser/parse_common"
 include "../parser/parse_type"
 include "../parser/parse_expr_ext"

@@ -28,9 +28,10 @@ void nc_em_map_lit(Emitter *e, StrBuf *sb, const AstExpr *ex) {
         else nc_em_arg_maybe_slice(e, &vb, vx, mty->val_ty)
         nc_em_indent(e, &e->pre)
         if (mk || mv) {
+            const char *mks = mk ? "true" : "false"
+            const char *mvs = mv ? "true" : "false"
             nc_sb_printf(&e->pre, "%s_put_mv(&%s, %s, %s, %s, %s);\n",
-                         mname, mt, nc_sb_cstr(&kb), nc_sb_cstr(&vb),
-                         mk ? "true" : "false", mv ? "true" : "false")
+                         mname, mt, nc_sb_cstr(&kb), nc_sb_cstr(&vb), mks, mvs)
         } else {
             nc_sb_printf(&e->pre, "%s_put(&%s, %s, %s);\n",
                          mname, mt, nc_sb_cstr(&kb), nc_sb_cstr(&vb))
@@ -52,14 +53,16 @@ bool nc_em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex) {
     const char *mn = ex->a->text
     const char *mname = nc_em_map_name(e, mt)
     if (strcmp(mn, "free") == 0) {
-        nc_sb_printf(sb, "%s_free(%s", mname, is_ptr ? "" : "&")
+        const char *amp = is_ptr ? "" : "&"
+        nc_sb_printf(sb, "%s_free(%s", mname, amp)
         nc_em_expr(e, sb, recv, nil)
         nc_sb_append_c(sb, ')')
         return true
     }
     if (strcmp(mn, "get") == 0 || strcmp(mn, "has") == 0 ||
         strcmp(mn, "remove") == 0) {
-        nc_sb_printf(sb, "%s_%s(%s", mname, mn, is_ptr ? "" : "&")
+        const char *amp = is_ptr ? "" : "&"
+        nc_sb_printf(sb, "%s_%s(%s", mname, mn, amp)
         nc_em_expr(e, sb, recv, nil)
         nc_sb_append(sb, ", ")
         nc_em_arg_maybe_slice(e, sb, ex->args[0], mt->base)

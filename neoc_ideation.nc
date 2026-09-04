@@ -722,11 +722,11 @@ f64 complex_and_simd_demo()
 
 static void bump_shared(Mutex<i32> *m)
 {
-    MutexGuard<i32> guard = m->lock()
+    MutexGuard<i32> lock = m->lock()
     defer {
-        guard.unlock()
+        lock.unlock()
     }
-    *guard.value += 5
+    *lock.value += 5
 }
 
 i32 concurrency_demo()

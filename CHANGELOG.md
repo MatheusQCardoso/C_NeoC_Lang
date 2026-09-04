@@ -2,6 +2,16 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.41.0
+- Self-hosting Stage D (complete 3-stage bootstrap): ported `src_nc/driver/driver.nc` and `src_nc/main.nc`, achieving a **byte-identical fixpoint** (`build/neoc_stage2.c == build/neoc_stage3.c`) and full self-hosted pass across `neoc_ideation.nc`, `stdlib/neo/` (9/9), `src_nc/` (10/10), `tests/m3/extensive_suite.nc` (10/10), and `tests/m2/lang_complete.nc`.
+- Added `make bootstrap` target in `Makefile` to run the 3-stage fixpoint check and stage2 verification matrix reproducibly.
+- Added DFS topological emission for `struct`/`union`/`tagged union` bodies in `em_decl_bodies` / `nc_em_decl_bodies` (moved to `src/emit/emit_type.c` and `src_nc/emit/emit_type.nc` to stay under the 600-line limit), fixing by-value field ordering under arbitrary single-root and multi-file include orders.
+- Fixed four self-hosting divergences caught during bootstrapping:
+  - Added `include "../lexer/lex_core"` in `src_nc/loader/loader.nc`.
+  - Removed `.TOK_QUESTION` from `nc_is_cont` in `src_nc/lexer/lex_core.nc` and synced operator tokens with `src/lexer/lex_core.c` (fixing postfix `?` newline termination).
+  - Extracted `const char *` locals before variadic `nc_sb_printf` calls in `src_nc/emit/emit_string.nc` and `src_nc/emit/emit_map.nc` (avoiding `nc_str` ternaries in variadic args).
+  - Added `nc_trim_multiline` dedent handling for triple-quoted strings in `src_nc/lexer/lex_lit.nc`.
+
 ## 0.40.0
 - Self-hosting Stage C: ported the complete C11 emitter subsystem to `src_nc/emit/` (17 files: `emit_types.nc`, `emit_type.nc`, `emit_builtin.nc`, `emit_sort.nc`, `emit_string.nc`, `emit_rt.nc`, `emit_map_rt.nc`, `emit_map.nc`, `emit_call.nc`, `emit_expr.nc`, `emit_ctrl.nc`, `emit_loop.nc`, `emit_stmt.nc`, `emit_test.nc`, `emit_each.nc`, `emit_unit.nc`, `emit_verify_test.nc`).
 - Added `nc emit end to end` test compiling a NeoC program (struct, method, generic, `defer`, `map<str, i32>`, owned-`str` interpolation, `ReturnType!` + `catch`) to C11, asserting minimal `#include <stdio.h>` output (no `<math.h>`/`<wchar.h>`), compiling with `cc -std=c11 -fwrapv`, and executing with exit code `0`.

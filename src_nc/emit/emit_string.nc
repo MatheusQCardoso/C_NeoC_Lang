@@ -342,8 +342,8 @@ void nc_em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
         nc_sb_free(&lbuf); nc_sb_free(&hbuf)
         nc_sb_printf(sb, "(%s){ (", sl_n)
         nc_em_expr(e, sb, ex->a, nil)
-        nc_sb_printf(sb, ") + %s, %s - %s%s }", lo, hi, lo,
-                     incl ? " + 1u" : "")
+        const char *inc_s = (incl != 0) ? " + 1u" : ""
+        nc_sb_printf(sb, ") + %s, %s - %s%s }", lo, hi, lo, inc_s)
         return
     }
     const char *lo = nc_em_tmp(e, "slo")
