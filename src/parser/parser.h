@@ -77,6 +77,8 @@ AstExpr *p_parse_compound_lit(Parser *p, AstType *ty, SourceLoc loc);
 AstExpr *p_parse_switch_expr(Parser *p, SourceLoc loc);
 AstExpr *p_parse_interp(Parser *p, bool is_wide);
 AstExpr *p_parse_comptime_switch(Parser *p, SourceLoc loc);
+void p_concat_str_lits(Parser *p, TokenKind kind, const Token *first,
+                       const char **out_text, size_t *out_len);
 
 AstStmt *p_parse_stmt(Parser *p);
 AstStmt *p_parse_block(Parser *p);

@@ -122,8 +122,11 @@ void nc_em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex,
 }
 
 static bool nc_exp_is_cstr(const AstType *exp) {
-    return exp != nil && exp->kind == .TY_PTR && exp->base != nil &&
-           (exp->base->kind == .TY_CHAR || exp->base->kind == .TY_VOID)
+    if (exp == nil || exp->base == nil) return false
+    if (exp->kind == .TY_PTR) {
+        return exp->base->kind == .TY_CHAR || exp->base->kind == .TY_VOID
+    }
+    return exp->kind == .TY_ARRAY && exp->base->kind == .TY_CHAR
 }
 
 static void nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
@@ -160,8 +163,13 @@ static void nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             }
             break
         case .EX_WSTRING:
-            if (expected != nil && expected->kind == .TY_PTR &&
-                expected->base != nil && expected->base->kind == .TY_WCHAR) {
+            if (expected != nil &&
+                (expected->kind == .TY_PTR || expected->kind == .TY_ARRAY) &&
+                expected->base != nil &&
+                (expected->base->kind == .TY_WCHAR ||
+                 (expected->base->kind == .TY_NAMED &&
+                  expected->base->name != nil &&
+                  strcmp(expected->base->name, "wchar_t") == 0))) {
                 nc_em_c_str_lit(sb, ex->text, ex->text_len, true)
             } else {
                 nc_sb_append(sb, "(nc_wstr){ ")
@@ -431,7 +439,8 @@ static void nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             const char *nm = ""
             if (ex->a != nil && ex->a->text != nil) nm = ex->a->text
             usize nlen = strlen(nm)
-            if (expected != nil && expected->kind == .TY_PTR &&
+            if (expected != nil &&
+                (expected->kind == .TY_PTR || expected->kind == .TY_ARRAY) &&
                 expected->base != nil && expected->base->kind == .TY_CHAR) {
                 nc_em_c_str_lit(sb, nm, nlen, false)
             } else {

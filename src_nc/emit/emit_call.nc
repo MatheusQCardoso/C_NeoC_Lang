@@ -191,7 +191,10 @@ void nc_em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex) {
         if (i > 0) nc_sb_append(sb, ", ")
         AstType *ep = nil
         if (fdecl != nil && i < fdecl->param_count) ep = fdecl->params[i].ty
-        if (ep == nil && c_str_api) ep = &cstr_ty
+        if (ep == nil &&
+            (c_str_api || (fdecl != nil && fdecl->is_c_varargs))) {
+            ep = &cstr_ty
+        }
         if (ep == nil && c_wstr_api) ep = &cwstr_ty
         nc_em_arg_maybe_slice(e, sb, ex->args[i], ep)
     }

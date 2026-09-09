@@ -43,17 +43,20 @@ static AstExpr *nc_parse_primary(Parser *p) {
         case .TOK_STRING: {
             nc_p_advance(p)
             AstExpr *e = nc_p_alloc_expr(p, .EX_STRING, loc)
-            e->text = t->text; e->text_len = t->len; return e
+            nc_p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len)
+            return e
         }
         case .TOK_RAW_STRING: {
             nc_p_advance(p)
             AstExpr *e = nc_p_alloc_expr(p, .EX_RAW_STRING, loc)
-            e->text = t->text; e->text_len = t->len; return e
+            nc_p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len)
+            return e
         }
         case .TOK_WSTRING: {
             nc_p_advance(p)
             AstExpr *e = nc_p_alloc_expr(p, .EX_WSTRING, loc)
-            e->text = t->text; e->text_len = t->len; return e
+            nc_p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len)
+            return e
         }
         case .TOK_CHAR: {
             nc_p_advance(p)

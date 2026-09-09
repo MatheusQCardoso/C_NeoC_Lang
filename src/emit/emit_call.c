@@ -194,7 +194,9 @@ void em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
         AstType *ep = (fdecl && i < fdecl->param_count)
                           ? fdecl->params[i].ty
                           : NULL;
-        if (!ep && c_str_api) ep = &cstr_ty;
+        if (!ep && (c_str_api || (fdecl && fdecl->is_c_varargs))) {
+            ep = &cstr_ty;
+        }
         if (!ep && c_wstr_api) ep = &cwstr_ty;
         em_arg_maybe_slice(e, sb, ex->args[i], ep);
     }

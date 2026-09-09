@@ -2,6 +2,26 @@
 
 #include <string.h>
 
+static bool is_c_str_lit_expr(const AstExpr *a)
+{
+    if (!a) return false;
+    if (a->kind == EX_STRING || a->kind == EX_RAW_STRING ||
+        a->kind == EX_NAMEOF) {
+        return true;
+    }
+    if (a->kind == EX_TERNARY) {
+        return is_c_str_lit_expr(a->b) && is_c_str_lit_expr(a->c);
+    }
+    return false;
+}
+
+static bool is_c_printf_api(const char *name)
+{
+    if (!name) return false;
+    return strcmp(name, "printf") == 0 || strcmp(name, "fprintf") == 0 ||
+           strcmp(name, "sprintf") == 0 || strcmp(name, "snprintf") == 0;
+}
+
 static bool is_interp_host(const Sema *s, const AstExpr *callee)
 {
     if (!callee || callee->kind != EX_IDENT || !callee->text) return false;
@@ -242,7 +262,19 @@ AstType *s_check_call(Sema *s, AstExpr *e, AstType *expected)
         AstType *ep = (fdecl && i < fdecl->param_count)
                           ? fdecl->params[i].ty
                           : NULL;
-        s_check_expr(s, e->args[i], ep);
+        AstType *at = s_check_expr(s, e->args[i], ep);
+        bool is_c_va = (fdecl && fdecl->is_c_varargs &&
+                        i >= fdecl->param_count) ||
+                       (!fdecl && e->a && e->a->kind == EX_IDENT &&
+                        is_c_printf_api(e->a->text));
+        if (is_c_va && at && at->kind == TY_STR &&
+            !is_c_str_lit_expr(e->args[i])) {
+            diag_error_hint(
+                s->diag, e->args[i]->loc,
+                "use println(\"${s}\") or pass (i32)s.len, "
+                "(const char *)s.ptr with '%.*s'",
+                "cannot pass 'str' directly to C variadic function");
+        }
     }
     s->in_interp_call = prev_ic;
     return res;

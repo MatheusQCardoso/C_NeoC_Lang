@@ -118,17 +118,17 @@ static AstExpr *parse_primary(Parser *p)
         case TOK_STRING: {
             p_advance(p);
             AstExpr *e = p_alloc_expr(p, EX_STRING, loc);
-            e->text = t->text; e->text_len = t->len; return e;
+            p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len); return e;
         }
         case TOK_RAW_STRING: {
             p_advance(p);
             AstExpr *e = p_alloc_expr(p, EX_RAW_STRING, loc);
-            e->text = t->text; e->text_len = t->len; return e;
+            p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len); return e;
         }
         case TOK_WSTRING: {
             p_advance(p);
             AstExpr *e = p_alloc_expr(p, EX_WSTRING, loc);
-            e->text = t->text; e->text_len = t->len; return e;
+            p_concat_str_lits(p, t->kind, t, &e->text, &e->text_len); return e;
         }
         case TOK_CHAR: {
             p_advance(p);

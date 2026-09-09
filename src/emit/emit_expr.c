@@ -131,28 +131,36 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             sb_printf(sb, "L'%.*s'", (int)ex->text_len, ex->text);
             break;
         case EX_STRING:
-            if (expected && expected->kind == TY_PTR &&
+            if (expected &&
+                (expected->kind == TY_PTR || expected->kind == TY_ARRAY) &&
                 expected->base &&
                 (expected->base->kind == TY_CHAR ||
-                 expected->base->kind == TY_VOID)) {
+                 (expected->kind == TY_PTR &&
+                  expected->base->kind == TY_VOID))) {
                 em_c_str_lit(sb, ex->text, ex->text_len, false);
             } else {
                 em_nc_str_lit(sb, ex->text, ex->text_len, false, false);
             }
             break;
         case EX_RAW_STRING:
-            if (expected && expected->kind == TY_PTR &&
+            if (expected &&
+                (expected->kind == TY_PTR || expected->kind == TY_ARRAY) &&
                 expected->base &&
                 (expected->base->kind == TY_CHAR ||
-                 expected->base->kind == TY_VOID)) {
+                 (expected->kind == TY_PTR &&
+                  expected->base->kind == TY_VOID))) {
                 em_raw_str_lit(sb, ex->text, ex->text_len);
             } else {
                 em_nc_str_lit(sb, ex->text, ex->text_len, true, false);
             }
             break;
         case EX_WSTRING:
-            if (expected && expected->kind == TY_PTR && expected->base &&
-                expected->base->kind == TY_WCHAR) {
+            if (expected &&
+                (expected->kind == TY_PTR || expected->kind == TY_ARRAY) &&
+                expected->base &&
+                (expected->base->kind == TY_WCHAR ||
+                 (expected->base->kind == TY_NAMED && expected->base->name &&
+                  strcmp(expected->base->name, "wchar_t") == 0))) {
                 em_c_str_lit(sb, ex->text, ex->text_len, true);
             } else {
                 sb_append(sb, "(nc_wstr){ ");
@@ -415,8 +423,9 @@ static void emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
         case EX_NAMEOF: {
             const char *nm = (ex->a && ex->a->text) ? ex->a->text : "";
             size_t nlen = strlen(nm);
-            if (expected && expected->kind == TY_PTR && expected->base &&
-                expected->base->kind == TY_CHAR) {
+            if (expected &&
+                (expected->kind == TY_PTR || expected->kind == TY_ARRAY) &&
+                expected->base && expected->base->kind == TY_CHAR) {
                 em_c_str_lit(sb, nm, nlen, false);
             } else {
                 sb_append(sb, "(nc_str){ (const uint8_t *)");

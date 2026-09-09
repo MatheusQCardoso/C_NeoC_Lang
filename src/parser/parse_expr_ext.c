@@ -118,3 +118,23 @@ AstExpr *p_parse_comptime_switch(Parser *p, SourceLoc loc)
     e->arm_count = ac;
     return e;
 }
+
+void p_concat_str_lits(Parser *p, TokenKind kind, const Token *first,
+                       const char **out_text, size_t *out_len)
+{
+    if (!p_check(p, kind)) {
+        *out_text = first->text;
+        *out_len = first->len;
+        return;
+    }
+    StrBuf sb;
+    sb_init(&sb);
+    sb_append_n(&sb, first->text, first->len);
+    while (p_check(p, kind)) {
+        const Token *nt = p_advance(p);
+        sb_append_n(&sb, nt->text, nt->len);
+    }
+    *out_text = arena_strdup(p->arena, sb_cstr(&sb), sb.len);
+    *out_len = sb.len;
+    sb_free(&sb);
+}

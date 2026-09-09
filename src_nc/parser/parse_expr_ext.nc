@@ -196,3 +196,22 @@ AstExpr *nc_p_parse_switch_expr(Parser *p, SourceLoc loc) {
     e->arms = nc_p_parse_switch_arms(p, true, &e->arm_count)
     return e
 }
+
+void nc_p_concat_str_lits(Parser *p, TokenKind kind, const Token *first,
+                          const char **out_text, u32 *out_len) {
+    if (!nc_p_check(p, kind)) {
+        *out_text = first->text
+        *out_len = first->len
+        return
+    }
+    StrBuf sb
+    nc_sb_init(&sb)
+    nc_sb_append_n(&sb, first->text, first->len)
+    while (nc_p_check(p, kind)) {
+        const Token *nt = nc_p_advance(p)
+        nc_sb_append_n(&sb, nt->text, nt->len)
+    }
+    *out_text = nc_arena_strdup(p->arena, nc_sb_cstr(&sb), sb.len)
+    *out_len = (u32)sb.len
+    nc_sb_free(&sb)
+}

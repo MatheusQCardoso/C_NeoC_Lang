@@ -2,9 +2,11 @@
 set -eu
 
 CC="${CC:-cc}"
+NEOC="${NEOC:-./build/neoc}"
 CFLAGS="-std=c11 -Wall -Wextra -Werror -O2 -Isrc"
 mkdir -p build tests/tmp
 
+if [ "${SKIP_C_UNIT:-0}" != "1" ]; then
 # Build compiler binary if missing
 make --no-print-directory
 
@@ -79,42 +81,43 @@ $CC $CFLAGS \
     -o build/test_sema
 
 ./build/test_sema
+fi
 
 # CLI smoke tests
-./build/neoc help | grep -q "NeoC compiler (neoc)"
-./build/neoc --version | grep -q "^neoc 0\.41\.0$"
-if ./build/neoc tests/tmp/does_not_exist.nc 2>/dev/null; then
+"$NEOC" help | grep -q "NeoC compiler (neoc)"
+"$NEOC" --version | grep -q "^neoc 0\.42\.0$"
+if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
 fi
 
 # Milestone 1 end-to-end tests: gen + header audit + run + build
-./build/neoc gen tests/m1/hello_interp.nc -o tests/tmp/hello_interp.c
+"$NEOC" gen tests/m1/hello_interp.nc -o tests/tmp/hello_interp.c
 grep -q "#include <stdio.h>" tests/tmp/hello_interp.c
 if grep -qE "#include <(math|wchar|stdlib)\.h>" tests/tmp/hello_interp.c; then
     echo "FAIL: hello_interp.c included unused STD header" >&2
     exit 1
 fi
-./build/neoc tests/m1/hello_interp.nc foo bar | grep -q "^answer=42, argc=3$"
+"$NEOC" tests/m1/hello_interp.nc foo bar | grep -q "^answer=42, argc=3$"
 
-./build/neoc build tests/m1/core_features.nc -o tests/tmp/core_features
+"$NEOC" build tests/m1/core_features.nc -o tests/tmp/core_features
 ./tests/tmp/core_features | grep -q "^core_features: OK$"
 
 # Phase 1.6: neoc test runner, filters, directory discovery, zero test code in gen
-./build/neoc test tests/m1/suite_test.nc > tests/tmp/suite.out
+"$NEOC" test tests/m1/suite_test.nc > tests/tmp/suite.out
 grep -q "\[PASS\].*embed loads png magic bytes" tests/tmp/suite.out
 grep -q "Summary: 4 passed, 0 failed, 4 total" tests/tmp/suite.out
 
-./build/neoc test tests/m1/suite_test.nc -f "embed" > tests/tmp/filt.out
+"$NEOC" test tests/m1/suite_test.nc -f "embed" > tests/tmp/filt.out
 grep -q "Summary: 1 passed, 0 failed, 1 total" tests/tmp/filt.out
 
-./build/neoc test tests/m1/suite_test.nc -f "embed" --exact > tests/tmp/exact.out
+"$NEOC" test tests/m1/suite_test.nc -f "embed" --exact > tests/tmp/exact.out
 grep -q "Summary: 0 passed, 0 failed, 0 total" tests/tmp/exact.out
 
-./build/neoc test tests/m1/ > tests/tmp/dir.out
+"$NEOC" test tests/m1/ > tests/tmp/dir.out
 grep -q "Summary: 4 passed, 0 failed, 4 total" tests/tmp/dir.out
 
-./build/neoc gen tests/m1/suite_test.nc -o tests/tmp/no_tests.c
+"$NEOC" gen tests/m1/suite_test.nc -o tests/tmp/no_tests.c
 if grep -q "__nc_test_" tests/tmp/no_tests.c; then
     echo "FAIL: neoc gen emitted test code" >&2
     exit 1
@@ -129,7 +132,7 @@ test "passing case" {
     assert(1)
 }
 EOF
-if ./build/neoc test tests/tmp/fail_test.nc > tests/tmp/fail.out 2>&1; then
+if "$NEOC" test tests/tmp/fail_test.nc > tests/tmp/fail.out 2>&1; then
     echo "FAIL: expected non-zero exit for failing test suite" >&2
     exit 1
 fi
@@ -144,7 +147,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc tests/tmp/trap_todo.nc 2> tests/tmp/todo.err; then
+if "$NEOC" tests/tmp/trap_todo.nc 2> tests/tmp/todo.err; then
     echo "FAIL: expected non-zero exit for todo()" >&2
     exit 1
 fi
@@ -161,7 +164,7 @@ i32 main(void) {
     return v
 }
 EOF
-if ./build/neoc tests/tmp/trap_err.nc 2> tests/tmp/err.err; then
+if "$NEOC" tests/tmp/trap_err.nc 2> tests/tmp/err.err; then
     echo "FAIL: expected non-zero exit for unhandled error" >&2
     exit 1
 fi
@@ -178,7 +181,7 @@ i32 main(void) {
     return y
 }
 EOF
-if ./build/neoc tests/tmp/trap_sw.nc 2> tests/tmp/sw.err; then
+if "$NEOC" tests/tmp/trap_sw.nc 2> tests/tmp/sw.err; then
     echo "FAIL: expected non-zero exit for unmatched switch" >&2
     exit 1
 fi
@@ -192,7 +195,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc build tests/tmp/bad_diag.nc -o tests/tmp/bad_diag 2> tests/tmp/diag.err; then
+if "$NEOC" build tests/tmp/bad_diag.nc -o tests/tmp/bad_diag 2> tests/tmp/diag.err; then
     echo "FAIL: expected compile error for standalone wide interpolation" >&2
     exit 1
 fi
@@ -200,15 +203,15 @@ grep -q "error:" tests/tmp/diag.err
 grep -q "hint:" tests/tmp/diag.err
 
 # Phase 2.1: lazy generics, comptime switch, typeof, nameof, typeinfo
-./build/neoc tests/m2/generics_comptime.nc | grep -q "^generics_comptime: OK$"
-./build/neoc gen tests/m2/generics_comptime.nc -o tests/tmp/gc.c
+"$NEOC" tests/m2/generics_comptime.nc | grep -q "^generics_comptime: OK$"
+"$NEOC" gen tests/m2/generics_comptime.nc -o tests/tmp/gc.c
 if grep -q "unused_generic" tests/tmp/gc.c; then
     echo "FAIL: unused generic recipe was emitted" >&2
     exit 1
 fi
 
 # Phase 2.2: tagged union, defaults/named args, variadics, map<K, V>
-./build/neoc tests/m2/m2_features.nc | grep -q "^m2_features: OK$"
+"$NEOC" tests/m2/m2_features.nc | grep -q "^m2_features: OK$"
 
 # Negative test: strict map key type error at compile time
 cat > tests/tmp/bad_map_key.nc <<'EOF'
@@ -218,7 +221,7 @@ i32 main(void) {
     return v
 }
 EOF
-if ./build/neoc build tests/tmp/bad_map_key.nc -o tests/tmp/bad_map_key 2> tests/tmp/mk.err; then
+if "$NEOC" build tests/tmp/bad_map_key.nc -o tests/tmp/bad_map_key 2> tests/tmp/mk.err; then
     echo "FAIL: expected compile error for wrong map key type" >&2
     exit 1
 fi
@@ -232,19 +235,19 @@ i32 main(void) {
     return v
 }
 EOF
-if ./build/neoc tests/tmp/miss_map_key.nc 2> tests/tmp/mm.err; then
+if "$NEOC" tests/tmp/miss_map_key.nc 2> tests/tmp/mm.err; then
     echo "FAIL: expected runtime trap for missing map key" >&2
     exit 1
 fi
 grep -q "miss_map_key.nc:3: fatal: map key not found" tests/tmp/mm.err
 
 # Phase 2.3: external C header ingestion, lang completeness, neoc gen --each
-./build/neoc build tests/m2/ext_c_user.nc -o tests/tmp/ext_c_user tests/m2/ext_c_lib.c
+"$NEOC" build tests/m2/ext_c_user.nc -o tests/tmp/ext_c_user tests/m2/ext_c_lib.c
 ./tests/tmp/ext_c_user | grep -q "^ext_c_user: OK$"
 
-./build/neoc tests/m2/lang_complete.nc | grep -q "^lang_complete: OK$"
+"$NEOC" tests/m2/lang_complete.nc | grep -q "^lang_complete: OK$"
 
-./build/neoc gen --each tests/m1/core_features.nc -o tests/tmp/each_out
+"$NEOC" gen --each tests/m1/core_features.nc -o tests/tmp/each_out
 test -f tests/tmp/each_out/neoc_shared.h
 test -f tests/tmp/each_out/core_features.c
 test -f tests/tmp/each_out/math_helper.c
@@ -252,36 +255,36 @@ $CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
 ./tests/tmp/each_bin | grep -q "^core_features: OK$"
 
 # Phase 3.1: pure-NeoC stdlib/neo and verbatim neoc_ideation.nc
-./build/neoc test stdlib/neo/ > tests/tmp/neo_std.out
+"$NEOC" test stdlib/neo/ > tests/tmp/neo_std.out
 grep -q "Summary: 9 passed, 0 failed, 9 total" tests/tmp/neo_std.out
 
-./build/neoc neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
+"$NEOC" neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
 
-./build/neoc test neoc_ideation.nc > tests/tmp/ideation_test.out
+"$NEOC" test neoc_ideation.nc > tests/tmp/ideation_test.out
 grep -q "\[PASS\] neoc_ideation.nc :: divmod basic" tests/tmp/ideation_test.out
 grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideation_test.out
 
 # Phase 3.2: self-hosted NeoC compiler modules
-./build/neoc test src_nc/ > tests/tmp/src_nc_test.out
+"$NEOC" test src_nc/ > tests/tmp/src_nc_test.out
 grep -q "Summary: 10 passed, 0 failed, 10 total" tests/tmp/src_nc_test.out
 
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
-./build/neoc tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"
-./build/neoc test tests/m3/extensive_suite.nc > tests/tmp/ext_test.out
+"$NEOC" tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"
+"$NEOC" test tests/m3/extensive_suite.nc > tests/tmp/ext_test.out
 grep -q "Summary: 10 passed, 0 failed, 10 total" tests/tmp/ext_test.out
-./build/neoc gen tests/m3/extensive_suite.nc -o tests/tmp/ext.c
+"$NEOC" gen tests/m3/extensive_suite.nc -o tests/tmp/ext.c
 if grep -q "dead_generic" tests/tmp/ext.c; then
     echo "FAIL: unused generic recipe dead_generic was emitted" >&2
     exit 1
 fi
-./build/neoc gen --each tests/m3/extensive_suite.nc -o tests/tmp/ext_each
+"$NEOC" gen --each tests/m3/extensive_suite.nc -o tests/tmp/ext_each
 $CC -std=c11 -fwrapv tests/tmp/ext_each/*.c -o tests/tmp/ext_each_bin
 ./tests/tmp/ext_each_bin | grep -q "^extensive_suite: OK$"
 
 # CRLF + shebang script execution + minimal header audit for main(str[] args)
 printf '#!/usr/bin/env neoc\r\ni32 main(const str[] args) {\r\n    println("crlf=${args.len}")\r\n    return 0\r\n}\r\n' > tests/tmp/shebang_crlf.nc
-./build/neoc tests/tmp/shebang_crlf.nc a b | grep -q "^crlf=3$"
-./build/neoc gen tests/tmp/shebang_crlf.nc -o tests/tmp/shebang_crlf.c
+"$NEOC" tests/tmp/shebang_crlf.nc a b | grep -q "^crlf=3$"
+"$NEOC" gen tests/tmp/shebang_crlf.nc -o tests/tmp/shebang_crlf.c
 if grep -qE "#include <(stdbool|string)\.h>|nc_str_eq" tests/tmp/shebang_crlf.c; then
     echo "FAIL: main(str[] args) emitted unused stdbool/string/nc_str_eq" >&2
     exit 1
@@ -291,21 +294,21 @@ fi
 cat > tests/tmp/m_void.nc <<'EOF'
 i32 main(void) { return 0 }
 EOF
-./build/neoc tests/tmp/m_void.nc
+"$NEOC" tests/tmp/m_void.nc
 cat > tests/tmp/m_empty.nc <<'EOF'
 i32 main() { return 0 }
 EOF
-./build/neoc tests/tmp/m_empty.nc
+"$NEOC" tests/tmp/m_empty.nc
 cat > tests/tmp/m_cargs.nc <<'EOF'
 i32 main(i32 argc, char **_) { return argc == 2 ? 0 : 1 }
 EOF
-./build/neoc tests/tmp/m_cargs.nc one
+"$NEOC" tests/tmp/m_cargs.nc one
 
 # Strict on-demand STD header audit: zero headers for minimal C main, -lm auto
 cat > tests/tmp/m_bare.nc <<'EOF'
 int main(void) { return 0 }
 EOF
-./build/neoc gen tests/tmp/m_bare.nc -o tests/tmp/m_bare.c
+"$NEOC" gen tests/tmp/m_bare.nc -o tests/tmp/m_bare.c
 if grep -q "^#include <" tests/tmp/m_bare.c; then
     echo "FAIL: minimal program included unused STD headers" >&2
     exit 1
@@ -316,9 +319,9 @@ i32 main(void) {
     return v == 0.0 ? 0 : 1
 }
 EOF
-./build/neoc gen tests/tmp/m_math.nc -o tests/tmp/m_math.c
+"$NEOC" gen tests/tmp/m_math.nc -o tests/tmp/m_math.c
 grep -q "^#include <math.h>" tests/tmp/m_math.c
-./build/neoc tests/tmp/m_math.nc
+"$NEOC" tests/tmp/m_math.nc
 
 # Negative compile-time diagnostics: guard, .Variant, . vs ->, fail outside T!
 cat > tests/tmp/bad_guard.nc <<'EOF'
@@ -328,7 +331,7 @@ i32 main(void) {
     return x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_guard.nc -o tests/tmp/bg 2> tests/tmp/bg.err; then
+if "$NEOC" build tests/tmp/bad_guard.nc -o tests/tmp/bg 2> tests/tmp/bg.err; then
     echo "FAIL: expected compile error for non-exiting guard" >&2
     exit 1
 fi
@@ -341,7 +344,7 @@ i32 main(void) {
     return x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_enum.nc -o tests/tmp/be 2> tests/tmp/be.err; then
+if "$NEOC" build tests/tmp/bad_enum.nc -o tests/tmp/be 2> tests/tmp/be.err; then
     echo "FAIL: expected compile error for uninferred .A" >&2
     exit 1
 fi
@@ -355,7 +358,7 @@ i32 main(void) {
     return p.x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_dot.nc -o tests/tmp/bd 2> tests/tmp/bd.err; then
+if "$NEOC" build tests/tmp/bad_dot.nc -o tests/tmp/bd 2> tests/tmp/bd.err; then
     echo "FAIL: expected compile error for '.' on pointer" >&2
     exit 1
 fi
@@ -368,7 +371,7 @@ i32 main(void) {
     return s->x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_arrow.nc -o tests/tmp/ba 2> tests/tmp/ba.err; then
+if "$NEOC" build tests/tmp/bad_arrow.nc -o tests/tmp/ba 2> tests/tmp/ba.err; then
     echo "FAIL: expected compile error for '->' on value" >&2
     exit 1
 fi
@@ -379,7 +382,7 @@ i32 main(void) {
     fail EmptyError
 }
 EOF
-if ./build/neoc build tests/tmp/bad_fail.nc -o tests/tmp/bf 2> tests/tmp/bf.err; then
+if "$NEOC" build tests/tmp/bad_fail.nc -o tests/tmp/bf 2> tests/tmp/bf.err; then
     echo "FAIL: expected compile error for fail outside T!" >&2
     exit 1
 fi
@@ -393,16 +396,16 @@ i32 main(void) {
     return s[5]
 }
 EOF
-if ./build/neoc tests/tmp/oob.nc 2> tests/tmp/oob.err; then
+if "$NEOC" tests/tmp/oob.nc 2> tests/tmp/oob.err; then
     echo "FAIL: expected runtime trap for out-of-bounds slice index" >&2
     exit 1
 fi
 grep -q "fatal: index out of bounds" tests/tmp/oob.err
-./build/neoc gen -fno-bounds-check tests/tmp/oob.nc -o tests/tmp/oob_nobc.c
+"$NEOC" gen -fno-bounds-check tests/tmp/oob.nc -o tests/tmp/oob_nobc.c
 grep -q "#define NEOC_NO_BOUNDS_CHECK" tests/tmp/oob_nobc.c
 
 # Phase 3.2 (0.15.0): '_' discard placeholder & error-less catch { ... }
-./build/neoc build tests/m3/discard_catch.nc -o tests/tmp/discard_catch -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/m3/discard_catch.nc -o tests/tmp/discard_catch -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/discard_catch | grep -q "^discard_catch: OK$"
 
 cat > tests/tmp/bad_discard_read.nc <<'EOF'
@@ -412,7 +415,7 @@ i32 main(void) {
     return x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_discard_read.nc -o tests/tmp/bdr 2> tests/tmp/bdr.err; then
+if "$NEOC" build tests/tmp/bad_discard_read.nc -o tests/tmp/bdr 2> tests/tmp/bdr.err; then
     echo "FAIL: expected compile error when reading '_'" >&2
     exit 1
 fi
@@ -429,7 +432,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc tests/tmp/trap_discard_err.nc 2> tests/tmp/tde.err; then
+if "$NEOC" tests/tmp/trap_discard_err.nc 2> tests/tmp/tde.err; then
     echo "FAIL: expected runtime trap for unhandled '_ = explode()'" >&2
     exit 1
 fi
@@ -451,7 +454,7 @@ i32 main(void) {
     return code
 }
 EOF
-if ./build/neoc build tests/tmp/bad_sw_tu_dup.nc -o tests/tmp/bstd 2> tests/tmp/bstd.err; then
+if "$NEOC" build tests/tmp/bad_sw_tu_dup.nc -o tests/tmp/bstd 2> tests/tmp/bstd.err; then
     echo "FAIL: expected compile error for duplicate tagged union arm" >&2
     exit 1
 fi
@@ -469,7 +472,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc build tests/tmp/bad_sw_lit_def.nc -o tests/tmp/bsld 2> tests/tmp/bsld.err; then
+if "$NEOC" build tests/tmp/bad_sw_lit_def.nc -o tests/tmp/bsld 2> tests/tmp/bsld.err; then
     echo "FAIL: expected compile error for duplicate pattern/default" >&2
     exit 1
 fi
@@ -491,7 +494,7 @@ i32 main(void) {
     return code
 }
 EOF
-if ./build/neoc build tests/tmp/bad_sw_unguarded.nc -o tests/tmp/bsug 2> tests/tmp/bsug.err; then
+if "$NEOC" build tests/tmp/bad_sw_unguarded.nc -o tests/tmp/bsug 2> tests/tmp/bsug.err; then
     echo "FAIL: expected compile error for arm after unguarded pattern" >&2
     exit 1
 fi
@@ -515,13 +518,13 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc tests/tmp/error_ident_ok.nc
+"$NEOC" tests/tmp/error_ident_ok.nc
 
 cat > tests/tmp/bad_err_val.nc <<'EOF'
 enum BadErr : Error { A = 1 }
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_err_val.nc -o tests/tmp/bev 2> tests/tmp/bev.err; then
+if "$NEOC" build tests/tmp/bad_err_val.nc -o tests/tmp/bev 2> tests/tmp/bev.err; then
     echo "FAIL: expected compile error for explicit value on error enum" >&2
     exit 1
 fi
@@ -531,13 +534,13 @@ cat > tests/tmp/bad_old_err_kw.nc <<'EOF'
 error OldErr { A }
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_old_err_kw.nc -o tests/tmp/boec 2> tests/tmp/boec.err; then
+if "$NEOC" build tests/tmp/bad_old_err_kw.nc -o tests/tmp/boec 2> tests/tmp/boec.err; then
     echo "FAIL: expected compile error for removed 'error' keyword" >&2
     exit 1
 fi
 
 # Phase 3.5 (0.19.0): read-only user-defined methods on NeoC primitives
-./build/neoc build tests/m3/prim_methods.nc -o tests/tmp/prim_methods -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/m3/prim_methods.nc -o tests/tmp/prim_methods -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/prim_methods | grep -q "^prim_methods: OK$"
 
 cat > tests/tmp/bad_pm_mut.nc <<'EOF'
@@ -546,7 +549,7 @@ void i32.inc() {
 }
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_pm_mut.nc -o tests/tmp/bpm 2> tests/tmp/bpm.err; then
+if "$NEOC" build tests/tmp/bad_pm_mut.nc -o tests/tmp/bpm 2> tests/tmp/bpm.err; then
     echo "FAIL: expected compile error for mutating primitive self" >&2
     exit 1
 fi
@@ -556,7 +559,7 @@ cat > tests/tmp/bad_pm_override.nc <<'EOF'
 usize str.len() => 0
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_pm_override.nc -o tests/tmp/bpo 2> tests/tmp/bpo.err; then
+if "$NEOC" build tests/tmp/bad_pm_override.nc -o tests/tmp/bpo 2> tests/tmp/bpo.err; then
     echo "FAIL: expected compile error for overriding built-in str.len" >&2
     exit 1
 fi
@@ -568,7 +571,7 @@ i32 main(void) {
     return i32.is_even(4) ? 0 : 1
 }
 EOF
-if ./build/neoc build tests/tmp/bad_pm_static.nc -o tests/tmp/bps 2> tests/tmp/bps.err; then
+if "$NEOC" build tests/tmp/bad_pm_static.nc -o tests/tmp/bps 2> tests/tmp/bps.err; then
     echo "FAIL: expected compile error for static primitive method call" >&2
     exit 1
 fi
@@ -578,7 +581,7 @@ cat > tests/tmp/bad_pm_c_decl.nc <<'EOF'
 bool int.foo() => true
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_pm_c_decl.nc -o tests/tmp/bpc 2> tests/tmp/bpc.err; then
+if "$NEOC" build tests/tmp/bad_pm_c_decl.nc -o tests/tmp/bpc 2> tests/tmp/bpc.err; then
     echo "FAIL: expected compile error for method on classic C type int" >&2
     exit 1
 fi
@@ -590,14 +593,14 @@ i32 main(void) {
     return x.is_even() ? 0 : 1
 }
 EOF
-if ./build/neoc build tests/tmp/bad_pm_c_call.nc -o tests/tmp/bpcc 2> tests/tmp/bpcc.err; then
+if "$NEOC" build tests/tmp/bad_pm_c_call.nc -o tests/tmp/bpcc 2> tests/tmp/bpcc.err; then
     echo "FAIL: expected compile error calling i32 method on C int" >&2
     exit 1
 fi
 grep -q "only supported on NeoC primitive types" tests/tmp/bpcc.err
 
 # Phase 3.6 (0.21.0): unified owned/borrowed str & standalone interpolation
-./build/neoc build tests/m3/owned_string.nc -o tests/tmp/owned_string -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/m3/owned_string.nc -o tests/tmp/owned_string -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/owned_string | grep -q "^owned_string: OK$"
 
 cat > tests/tmp/bad_const_str_mut.nc <<'EOF'
@@ -607,7 +610,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc build tests/tmp/bad_const_str_mut.nc -o tests/tmp/bcsm 2> tests/tmp/bcsm.err; then
+if "$NEOC" build tests/tmp/bad_const_str_mut.nc -o tests/tmp/bcsm 2> tests/tmp/bcsm.err; then
     echo "FAIL: expected compile error mutating const str" >&2
     exit 1
 fi
@@ -621,7 +624,7 @@ i32 main(void) {
     return (i32)w.len
 }
 EOF
-if ./build/neoc build tests/tmp/bad_interp_wide.nc -o tests/tmp/biw 2> tests/tmp/biw.err; then
+if "$NEOC" build tests/tmp/bad_interp_wide.nc -o tests/tmp/biw 2> tests/tmp/biw.err; then
     echo "FAIL: expected compile error for standalone wide interp" >&2
     exit 1
 fi
@@ -694,7 +697,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc build tests/tmp/p37_str_ops.nc -o tests/tmp/p37_str_ops -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p37_str_ops.nc -o tests/tmp/p37_str_ops -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p37_str_ops | grep -q "^p37_str_ops: OK$"
 
 cat > tests/tmp/trap_slice_oob.nc <<'EOF'
@@ -704,7 +707,7 @@ i32 main(void) {
     return (i32)bad.len
 }
 EOF
-if ./build/neoc tests/tmp/trap_slice_oob.nc 2> tests/tmp/tso.err; then
+if "$NEOC" tests/tmp/trap_slice_oob.nc 2> tests/tmp/tso.err; then
     echo "FAIL: expected runtime trap for slice out of bounds" >&2
     exit 1
 fi
@@ -717,7 +720,7 @@ i32 main(void) {
     return (i32)bad.len
 }
 EOF
-if ./build/neoc tests/tmp/trap_slice_rev.nc 2> tests/tmp/tsr.err; then
+if "$NEOC" tests/tmp/trap_slice_rev.nc 2> tests/tmp/tsr.err; then
     echo "FAIL: expected runtime trap for reversed slice bounds" >&2
     exit 1
 fi
@@ -730,7 +733,7 @@ i32 main(void) {
     return 0
 }
 EOF
-if ./build/neoc build tests/tmp/bad_const_pluseq.nc -o tests/tmp/bcpe 2> tests/tmp/bcpe.err; then
+if "$NEOC" build tests/tmp/bad_const_pluseq.nc -o tests/tmp/bcpe 2> tests/tmp/bcpe.err; then
     echo "FAIL: expected compile error for const str +=" >&2
     exit 1
 fi
@@ -781,7 +784,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc build tests/tmp/p38_features.nc -o tests/tmp/p38_features -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p38_features.nc -o tests/tmp/p38_features -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p38_features | grep -q "^p38_features: OK$"
 
 cat > tests/tmp/bad_const_mut.nc <<'EOF'
@@ -791,7 +794,7 @@ i32 main(void) {
     return x
 }
 EOF
-if ./build/neoc build tests/tmp/bad_const_mut.nc -o tests/tmp/bcm 2> tests/tmp/bcm.err; then
+if "$NEOC" build tests/tmp/bad_const_mut.nc -o tests/tmp/bcm 2> tests/tmp/bcm.err; then
     echo "FAIL: expected compile error mutating const var" >&2
     exit 1
 fi
@@ -805,7 +808,7 @@ void f(const P *p) {
 }
 i32 main(void) { return 0 }
 EOF
-if ./build/neoc build tests/tmp/bad_const_ptr.nc -o tests/tmp/bcp 2> tests/tmp/bcp.err; then
+if "$NEOC" build tests/tmp/bad_const_ptr.nc -o tests/tmp/bcp 2> tests/tmp/bcp.err; then
     echo "FAIL: expected compile error mutating through const ptr" >&2
     exit 1
 fi
@@ -865,7 +868,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc build tests/tmp/p39_features.nc -o tests/tmp/p39_features -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p39_features.nc -o tests/tmp/p39_features -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p39_features > tests/tmp/p39.out
 grep -q "^p39_features: OK$" tests/tmp/p39.out
 
@@ -900,11 +903,11 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc gen tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen.c
+"$NEOC" gen tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen.c
 grep -q "switch (" tests/tmp/p310_codegen.c
 grep -q "NC_UNLIKELY" tests/tmp/p310_codegen.c
 grep -q "char tmp\[256\]" tests/tmp/p310_codegen.c
-./build/neoc build tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p310_codegen.nc -o tests/tmp/p310_codegen -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p310_codegen > tests/tmp/p310.out
 grep -q "^val=30$" tests/tmp/p310.out
 
@@ -923,7 +926,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc build tests/tmp/p310_break.nc -o tests/tmp/p310_break -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p310_break.nc -o tests/tmp/p310_break -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p310_break > tests/tmp/p310b.out
 grep -q "^p310_break: OK$" tests/tmp/p310b.out
 
@@ -942,14 +945,14 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc gen tests/tmp/p311_cat.nc -o tests/tmp/p311_cat.c
+"$NEOC" gen tests/tmp/p311_cat.nc -o tests/tmp/p311_cat.c
 grep -q "nc_str_concat" tests/tmp/p311_cat.c
 grep -q "NC_COLD_NORETURN" tests/tmp/p311_cat.c
 if grep -q "#include <stdarg.h>" tests/tmp/p311_cat.c; then
     echo "FAIL: pure-str interp should not include <stdarg.h>" >&2
     exit 1
 fi
-./build/neoc build tests/tmp/p311_cat.nc -o tests/tmp/p311_cat -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p311_cat.nc -o tests/tmp/p311_cat -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p311_cat > tests/tmp/p311c.out
 grep -q "^hello world foo_-bar$" tests/tmp/p311c.out
 
@@ -967,10 +970,10 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc gen tests/tmp/p311_map.nc -o tests/tmp/p311_map.c
+"$NEOC" gen tests/tmp/p311_map.nc -o tests/tmp/p311_map.c
 grep -q "11400714819323198485ULL" tests/tmp/p311_map.c
 grep -q "put_mv" tests/tmp/p311_map.c
-./build/neoc build tests/tmp/p311_map.nc -o tests/tmp/p311_map -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p311_map.nc -o tests/tmp/p311_map -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p311_map > tests/tmp/p311m.out
 grep -q "^p311_map: OK$" tests/tmp/p311m.out
 
@@ -997,7 +1000,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc build tests/tmp/p312_map.nc -o tests/tmp/p312_map -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p312_map.nc -o tests/tmp/p312_map -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p312_map > tests/tmp/p312.out
 grep -q "^p312_map: OK$" tests/tmp/p312.out
 
@@ -1021,7 +1024,7 @@ i32 main(void) {
     return 0
 }
 EOF
-./build/neoc gen tests/tmp/p313_lean.nc -o tests/tmp/p313_lean.c
+"$NEOC" gen tests/tmp/p313_lean.nc -o tests/tmp/p313_lean.c
 grep -q "return (a + b);" tests/tmp/p313_lean.c
 grep -q "__nc_ret_" tests/tmp/p313_lean.c
 grep -q '"hello", 5, 0' tests/tmp/p313_lean.c
@@ -1030,9 +1033,62 @@ if grep -q 'sizeof("hello")' tests/tmp/p313_lean.c; then
     exit 1
 fi
 grep -qE '^#line [0-9]+$' tests/tmp/p313_lean.c
-./build/neoc build tests/tmp/p313_lean.nc -o tests/tmp/p313_lean -Wall -Wextra -Wno-unused-function -Werror
+"$NEOC" build tests/tmp/p313_lean.nc -o tests/tmp/p313_lean -Wall -Wextra -Wno-unused-function -Werror
 ./tests/tmp/p313_lean > tests/tmp/p313.out
 grep -q "^p313_lean: OK$" tests/tmp/p313.out
+
+# Phase 0.42.0: C11 string concat, char[] init, C varargs safety
+cat > tests/tmp/p042_interop.nc <<'EOF'
+#include <stdarg.h>
+
+static void fmt_va(char *dst, usize cap, const char *fmt, ...) {
+    va_list ap
+    va_start(ap, fmt)
+    vsnprintf(dst, cap, fmt, ap)
+    va_end(ap)
+}
+
+i32 main(void) {
+    const str a = "hello " "world"
+    const str b = (
+        "multi-"
+        "line"
+    )
+    const str r = r"a\n" r"b"
+    const wstr w = L"ab" L"cd"
+    assert(a == "hello world")
+    assert(b == "multi-line")
+    assert(r.len == 4)
+    assert(w.len == 4)
+
+    static const char sb[6] = "hello"
+    const char ab[] = "hi"
+    wchar_t wb[3] = L"ok"
+    assert(strcmp(sb, "hello") == 0)
+    assert(strcmp(ab, "hi") == 0)
+    assert(wcscmp(wb, L"ok") == 0)
+
+    char out[32]
+    fmt_va(out, sizeof(out), "%s", (1 == 1) ? "yes" : "no")
+    assert(strcmp(out, "yes") == 0)
+    println("p042_interop: OK")
+    return 0
+}
+EOF
+"$NEOC" tests/tmp/p042_interop.nc | grep -q "^p042_interop: OK$"
+
+cat > tests/tmp/p042_bad_va.nc <<'EOF'
+i32 main(void) {
+    str s = "oops"
+    printf("%s\n", s)
+    return 0
+}
+EOF
+if "$NEOC" gen tests/tmp/p042_bad_va.nc -o tests/tmp/p042_bad_va.c 2>tests/tmp/p042_bad_va.err; then
+    echo "FAIL: expected error passing str to printf" >&2
+    exit 1
+fi
+grep -q "cannot pass 'str' directly to C variadic function" tests/tmp/p042_bad_va.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

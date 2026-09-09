@@ -270,7 +270,7 @@ AstType *nc_s_check_member(Sema *s, AstExpr *e, bool is_callee) {
             nc_diag_error_hint(
                 s->diag, e->loc,
                 "use a NeoC primitive type (i32, f64, char, ...)",
-                "primitive methods require a NeoC primitive type")
+                "primitive methods are only supported on NeoC primitive types")
         }
     }
     if (target != nil && target->kind == .TY_NAMED) {

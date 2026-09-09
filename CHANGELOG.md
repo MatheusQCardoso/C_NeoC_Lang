@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.42.0
+- C11 adjacent string literal concatenation (`"a" "b"`, `r"a" r"b"`, `L"a" L"b"` including multi-line inside `(...)`) via `p_concat_str_lits` / `nc_p_concat_str_lits` (`src/parser/parse_expr_ext.c`, `src/parser/parse_expr.c`, `src_nc/parser/parse_expr_ext.nc`, `src_nc/parser/parse_expr.nc`). Zero-allocation fast path for single literals.
+- C-array string literal initialization (`char buf[N] = "..."`, `const char arr[] = "..."`, `wchar_t w[N] = L"..."`, and `nameof` into `char[]`) in `src/emit/emit_expr.c` and `src_nc/emit/emit_expr.nc`.
+- User C variadic (`...`) string literal/ternary lowering to `const char *` (`src/emit/emit_call.c`, `src_nc/emit/emit_call.nc`) plus semantic safety error when passing a non-literal `str` directly to `printf`/`fprintf`/`sprintf`/`snprintf` or user C variadic functions (`src/sema/sema_call.c`, `src_nc/sema/sema_call.nc`).
+- Parameterized `tests/run_tests.sh` with `NEOC` and `SKIP_C_UNIT` and updated `make bootstrap` to run the **entire** test suite (all Milestone 1/2/3, `--each`, header audit, CLI, and negative diagnostic tests) against self-hosted `build/neoc_stage2`.
+
 ## 0.41.0
 - Self-hosting Stage D (complete 3-stage bootstrap): ported `src_nc/driver/driver.nc` and `src_nc/main.nc`, achieving a **byte-identical fixpoint** (`build/neoc_stage2.c == build/neoc_stage3.c`) and full self-hosted pass across `neoc_ideation.nc`, `stdlib/neo/` (9/9), `src_nc/` (10/10), `tests/m3/extensive_suite.nc` (10/10), and `tests/m2/lang_complete.nc`.
 - Added `make bootstrap` target in `Makefile` to run the 3-stage fixpoint check and stage2 verification matrix reproducibly.

@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#define NEOC_VERSION "0.41.0"
+#define NEOC_VERSION "0.42.0"
 #define NEOC_MAX_EXTRA_ARGS 256
 
 typedef enum CliCmd {

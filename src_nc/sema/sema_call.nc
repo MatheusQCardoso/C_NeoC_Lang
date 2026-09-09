@@ -2,6 +2,24 @@
 
 include "sema_types"
 
+static bool nc_is_c_str_lit_expr(const AstExpr *a) {
+    if (a == nil) return false
+    if (a->kind == .EX_STRING || a->kind == .EX_RAW_STRING ||
+        a->kind == .EX_NAMEOF) {
+        return true
+    }
+    if (a->kind == .EX_TERNARY) {
+        return nc_is_c_str_lit_expr(a->b) && nc_is_c_str_lit_expr(a->c)
+    }
+    return false
+}
+
+static bool nc_is_c_printf_api(const char *name) {
+    if (name == nil) return false
+    return strcmp(name, "printf") == 0 || strcmp(name, "fprintf") == 0 ||
+           strcmp(name, "sprintf") == 0 || strcmp(name, "snprintf") == 0
+}
+
 static bool nc_is_interp_host(const Sema *s, const AstExpr *callee) {
     if (callee == nil || callee->kind != .EX_IDENT || callee->text == nil) {
         return false
@@ -252,7 +270,19 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected) {
     for (usize i = 0; i < e->arg_count; ++i) {
         AstType *ep = nil
         if (fdecl != nil && i < fdecl->param_count) ep = fdecl->params[i].ty
-        nc_s_check_expr(s, e->args[i], ep)
+        AstType *at = nc_s_check_expr(s, e->args[i], ep)
+        bool is_va = (fdecl != nil && fdecl->is_c_varargs &&
+                      i >= fdecl->param_count) ||
+                     (fdecl == nil && e->a != nil &&
+                      e->a->kind == .EX_IDENT &&
+                      nc_is_c_printf_api(e->a->text))
+        if (is_va && at != nil && at->kind == .TY_STR &&
+            !nc_is_c_str_lit_expr(e->args[i])) {
+            nc_diag_error_hint(
+                s->diag, e->args[i]->loc,
+                "use println(\"\${s}\") or pass (i32)s.len + s.ptr as %.*s",
+                "cannot pass 'str' directly to C variadic function")
+        }
     }
     s->in_interp_call = prev_ic
     return res
