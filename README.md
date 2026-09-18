@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **Self-hosted NeoC compiler v0.42.0 complete** — C11 bootstrap compiler (`src/`) and full self-hosted NeoC compiler (`src_nc/`) both pass the entire test suite and reach a **byte-identical 3-stage bootstrap fixpoint** (`make bootstrap`).
+> Status: **Self-hosted NeoC compiler v0.43.0** — `src/` is now the primary self-hosted `.nc` compiler (bootstrapped from checked-in `bootstrap/neoc_seed.c`); the original C11 compiler is archived in `src_c/`.
 
 ## Highlights
 
@@ -39,11 +39,15 @@ neoc help                                         # print usage and flags
 
 ## Development Rules & Tooling
 
-- Every `.c` and `.h` file under `src/` is capped at **600 lines** (split into `src/<module>/` subdirectories when larger) and **80 characters per line**. Verified via `make check-lines`.
+- Every `.nc` file under `src/` (and legacy `.c`/`.h` under `src_c/`) is capped at **600 lines** (split into `src/<module>/` subdirectories when larger) and **80 characters per line**. Verified via `make check-lines`.
 - Commits follow `x.y.z - message/description` (`x = 0` until v1.0.0; `y` per feature/phase; `z` per retroactive patch/bugfix).
 - Build & check:
   ```sh
-  make check-lines   # enforce <= 600 lines/file and <= 80 chars/line under src/
-  make               # build build/neoc (-std=c11 -Wall -Wextra -Werror)
-  make test          # run line-limit checks + test suite
+  make               # build self-hosted build/neoc from bootstrap/neoc_seed.c + src/
+  make check-lines   # enforce <= 600 lines/file and <= 80 chars/line
+  make test          # run line-limit checks + full test suite on build/neoc
+  make bootstrap     # verify stage2.c == stage3.c fixpoint + full stage2 suite
+  make update-seed   # refresh bootstrap/neoc_seed.c from current build/neoc
+  make install       # install neoc + stdlib/neo/ to PREFIX (default /usr/local)
+  make test-c        # build & run unit tests for archived C11 compiler (src_c/)
   ```

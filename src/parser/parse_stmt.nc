@@ -363,8 +363,10 @@ AstStmt *nc_p_parse_block(Parser *p) {
     usize cap = 0
     nc_p_skip_nl(p)
     while (!nc_p_check(p, .TOK_RBRACE) && !nc_p_check(p, .TOK_EOF)) {
+        usize before = p->pos
         AstStmt *st = nc_p_parse_stmt(p)
         nc_push_stmt(p, &b->stmts, &b->stmt_count, &cap, st)
+        if (p->pos == before && !nc_p_check(p, .TOK_EOF)) nc_p_advance(p)
         nc_p_skip_nl(p)
     }
     nc_p_expect(p, .TOK_RBRACE, "'}'")

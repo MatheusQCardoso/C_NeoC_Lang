@@ -71,12 +71,41 @@ static bool nc_resolve_nc(const LoadedUnit *u, const char *from_path,
     const char *ext = nc_ends_with(mp, ".nc") ? "" : ".nc"
 
     if (strncmp(inc_path, "neo::", 5) == 0) {
+        const char *home = getenv("NEOC_HOME")
+        if (home != nil && home[0] != '\0') {
+            nc_sb_clear(out)
+            nc_sb_printf(out, "%s/stdlib/%s%s", home, mp, ext)
+            if (nc_plat_file_exists(nc_sb_cstr(out))) {
+                nc_sb_free(&mapped)
+                return true
+            }
+        }
         nc_sb_clear(out)
         nc_sb_printf(out, "stdlib/%s%s", mp, ext)
         if (nc_plat_file_exists(nc_sb_cstr(out))) {
             nc_sb_free(&mapped)
             return true
         }
+        StrBuf ed
+        nc_sb_init(&ed)
+        if (nc_plat_exe_dir(&ed)) {
+            nc_sb_clear(out)
+            nc_sb_printf(out, "%s/../share/neoc/stdlib/%s%s",
+                         nc_sb_cstr(&ed), mp, ext)
+            if (nc_plat_file_exists(nc_sb_cstr(out))) {
+                nc_sb_free(&ed)
+                nc_sb_free(&mapped)
+                return true
+            }
+            nc_sb_clear(out)
+            nc_sb_printf(out, "%s/../stdlib/%s%s", nc_sb_cstr(&ed), mp, ext)
+            if (nc_plat_file_exists(nc_sb_cstr(out))) {
+                nc_sb_free(&ed)
+                nc_sb_free(&mapped)
+                return true
+            }
+        }
+        nc_sb_free(&ed)
     }
 
     StrBuf dir

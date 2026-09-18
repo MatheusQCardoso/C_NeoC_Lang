@@ -15,6 +15,9 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 #endif
 
 include "str"
@@ -270,6 +273,32 @@ u64 nc_plat_hash64(const void *data, usize len) {
     return h
 }
 
+bool nc_plat_exe_dir(StrBuf *out) {
+    nc_sb_clear(out)
+    char buf[4096]
+    buf[0] = '\0'
+#ifdef _WIN32
+    u32 n = GetModuleFileNameA(nil, buf, 4095)
+    if (n == 0 || n >= 4095) return false
+    buf[n] = '\0'
+#elif defined(__APPLE__)
+    u32 sz = 4095
+    if (_NSGetExecutablePath(buf, &sz) != 0) return false
+#else
+    isize n = readlink("/proc/self/exe", buf, 4095)
+    if (n <= 0) return false
+    buf[n] = '\0'
+#endif
+    const char *s1 = strrchr(buf, '/')
+    const char *s2 = strrchr(buf, '\\')
+    const char *sep = s1
+    if (s2 != nil && (s1 == nil || s2 > s1)) sep = s2
+    if (sep == nil) return false
+    if (sep == buf) nc_sb_append_c(out, '/')
+    else nc_sb_append_n(out, buf, (usize)(sep - buf))
+    return out->len > 0
+}
+
 bool nc_plat_mkdir(const char *path) {
 #ifdef _WIN32
     return CreateDirectoryA(path, nil) != 0
@@ -309,12 +338,16 @@ test "nc platform hash and io" {
     assert(s != nil && len == 2 && strcmp(s, "ok") == 0)
     free(s)
     remove("/tmp/nc_plat_test.tmp")
-    assert(nc_plat_is_dir("src_nc"))
+    assert(nc_plat_is_dir("src"))
     const f64 t0 = nc_plat_now_sec()
     const f64 t1 = nc_plat_now_sec()
     assert(t0 > 0.0 && t1 >= t0)
+    StrBuf ed
+    nc_sb_init(&ed)
+    assert(nc_plat_exe_dir(&ed) && ed.len > 0)
+    nc_sb_free(&ed)
     PlatFileList fl
-    assert(nc_plat_find_nc_tests("src_nc", &fl))
+    assert(nc_plat_find_nc_tests("src", &fl))
     assert(fl.count >= 4)
     nc_plat_file_list_free(&fl)
 }

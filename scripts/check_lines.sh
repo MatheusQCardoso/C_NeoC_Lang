@@ -10,17 +10,17 @@ if [ ! -d "$SRC_DIR" ]; then
     exit 0
 fi
 
-FILES=$(find "$SRC_DIR" -type f \( -name '*.c' -o -name '*.h' \) | sort)
-if [ -d "src_nc" ]; then
-    NC_FILES=$(find "src_nc" -type f -name '*.nc' | sort)
-    if [ -n "$NC_FILES" ]; then
+FILES=$(find "$SRC_DIR" -type f -name '*.nc' | sort)
+if [ -d "src_c" ]; then
+    C_FILES=$(find "src_c" -type f \( -name '*.c' -o -name '*.h' \) | sort)
+    if [ -n "$C_FILES" ]; then
         FILES="$FILES
-$NC_FILES"
+$C_FILES"
     fi
 fi
 
 if [ -z "$FILES" ]; then
-    echo "check_lines: no .c/.h files under '$SRC_DIR/' yet (OK, <= ${MAX_LINES} lines, <= ${MAX_COLS} chars/line)"
+    echo "check_lines: no source files found (OK, <= ${MAX_LINES} lines, <= ${MAX_COLS} chars/line)"
     exit 0
 fi
 

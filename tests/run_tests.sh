@@ -3,21 +3,19 @@ set -eu
 
 CC="${CC:-cc}"
 NEOC="${NEOC:-./build/neoc}"
-CFLAGS="-std=c11 -Wall -Wextra -Werror -O2 -Isrc"
+CFLAGS="-std=c11 -Wall -Wextra -Werror -O2 -Isrc_c"
 mkdir -p build tests/tmp
 
 if [ "${SKIP_C_UNIT:-0}" != "1" ]; then
-# Build compiler binary if missing
-make --no-print-directory
 
 # Compile and run foundation unit tests
 $CC $CFLAGS \
     tests/unit/test_foundation.c \
-    src/arena.c \
-    src/str.c \
-    src/platform.c \
-    src/diag.c \
-    src/cli.c \
+    src_c/arena.c \
+    src_c/str.c \
+    src_c/platform.c \
+    src_c/diag.c \
+    src_c/cli.c \
     -o build/test_foundation
 
 ./build/test_foundation
@@ -25,11 +23,11 @@ $CC $CFLAGS \
 # Compile and run lexer unit tests
 $CC $CFLAGS \
     tests/unit/test_lexer.c \
-    src/arena.c \
-    src/str.c \
-    src/diag.c \
-    src/lexer/lex_core.c \
-    src/lexer/lex_lit.c \
+    src_c/arena.c \
+    src_c/str.c \
+    src_c/diag.c \
+    src_c/lexer/lex_core.c \
+    src_c/lexer/lex_lit.c \
     -o build/test_lexer
 
 ./build/test_lexer
@@ -37,17 +35,17 @@ $CC $CFLAGS \
 # Compile and run parser unit tests
 $CC $CFLAGS \
     tests/unit/test_parser.c \
-    src/arena.c \
-    src/str.c \
-    src/diag.c \
-    src/lexer/lex_core.c \
-    src/lexer/lex_lit.c \
-    src/parser/parse_common.c \
-    src/parser/parse_type.c \
-    src/parser/parse_expr.c \
-    src/parser/parse_expr_ext.c \
-    src/parser/parse_stmt.c \
-    src/parser/parse_decl.c \
+    src_c/arena.c \
+    src_c/str.c \
+    src_c/diag.c \
+    src_c/lexer/lex_core.c \
+    src_c/lexer/lex_lit.c \
+    src_c/parser/parse_common.c \
+    src_c/parser/parse_type.c \
+    src_c/parser/parse_expr.c \
+    src_c/parser/parse_expr_ext.c \
+    src_c/parser/parse_stmt.c \
+    src_c/parser/parse_decl.c \
     -o build/test_parser
 
 ./build/test_parser
@@ -55,37 +53,38 @@ $CC $CFLAGS \
 # Compile and run sema/loader/std_map unit tests
 $CC $CFLAGS \
     tests/unit/test_sema.c \
-    src/arena.c \
-    src/str.c \
-    src/platform.c \
-    src/diag.c \
-    src/lexer/lex_core.c \
-    src/lexer/lex_lit.c \
-    src/parser/parse_common.c \
-    src/parser/parse_type.c \
-    src/parser/parse_expr.c \
-    src/parser/parse_expr_ext.c \
-    src/parser/parse_stmt.c \
-    src/parser/parse_decl.c \
-    src/std_map/std_map.c \
-    src/loader/loader.c \
-    src/loader/c_ingest.c \
-    src/sema/sema.c \
-    src/sema/sema_stmt.c \
-    src/sema/sema_expr.c \
-    src/sema/sema_call.c \
-    src/sema/sema_gen.c \
-    src/sema/sema_clone.c \
-    src/sema/sema_prim.c \
-    src/sema/sema_member.c \
+    src_c/arena.c \
+    src_c/str.c \
+    src_c/platform.c \
+    src_c/diag.c \
+    src_c/lexer/lex_core.c \
+    src_c/lexer/lex_lit.c \
+    src_c/parser/parse_common.c \
+    src_c/parser/parse_type.c \
+    src_c/parser/parse_expr.c \
+    src_c/parser/parse_expr_ext.c \
+    src_c/parser/parse_stmt.c \
+    src_c/parser/parse_decl.c \
+    src_c/std_map/std_map.c \
+    src_c/loader/loader.c \
+    src_c/loader/c_ingest.c \
+    src_c/sema/sema.c \
+    src_c/sema/sema_stmt.c \
+    src_c/sema/sema_expr.c \
+    src_c/sema/sema_call.c \
+    src_c/sema/sema_gen.c \
+    src_c/sema/sema_clone.c \
+    src_c/sema/sema_prim.c \
+    src_c/sema/sema_member.c \
     -o build/test_sema
 
 ./build/test_sema
+    if [ "${ONLY_C_UNIT:-0}" = "1" ]; then exit 0; fi
 fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 0\.42\.0$"
+"$NEOC" --version | grep -q "^neoc 0\.43\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -265,7 +264,7 @@ grep -q "\[PASS\] neoc_ideation.nc :: divmod basic" tests/tmp/ideation_test.out
 grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideation_test.out
 
 # Phase 3.2: self-hosted NeoC compiler modules
-"$NEOC" test src_nc/ > tests/tmp/src_nc_test.out
+"$NEOC" test src/ > tests/tmp/src_nc_test.out
 grep -q "Summary: 10 passed, 0 failed, 10 total" tests/tmp/src_nc_test.out
 
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
@@ -1089,6 +1088,56 @@ if "$NEOC" gen tests/tmp/p042_bad_va.nc -o tests/tmp/p042_bad_va.c 2>tests/tmp/p
     exit 1
 fi
 grep -q "cannot pass 'str' directly to C variadic function" tests/tmp/p042_bad_va.err
+
+# Phase 0.43.0: native va_arg, global neo:: resolution from /tmp, bounded recovery
+cat > tests/tmp/p043_va.nc <<'EOF'
+#include <stdarg.h>
+
+static const char *pick_va(i32 tag, ...) {
+    va_list ap
+    va_start(ap, tag)
+    const char *s = va_arg(ap, const char *)
+    va_end(ap)
+    return s
+}
+
+i32 main(void) {
+    assert(strcmp(pick_va(1, "va_ok"), "va_ok") == 0)
+    println("p043_va: OK")
+    return 0
+}
+EOF
+"$NEOC" tests/tmp/p043_va.nc | grep -q "^p043_va: OK$"
+
+REPO_DIR="$(pwd)"
+NEOC_ABS="$NEOC"
+case "$NEOC_ABS" in
+    /*) ;;
+    *) NEOC_ABS="$REPO_DIR/$NEOC_ABS" ;;
+esac
+cat > /tmp/nc_global_neo_test.nc <<'EOF'
+include <neo::time>
+i32 main(void) {
+    const i64 t = time_now_unix()
+    assert(t > 0)
+    println("global_neo: OK")
+    return 0
+}
+EOF
+(cd /tmp && "$NEOC_ABS" /tmp/nc_global_neo_test.nc) | grep -q "^global_neo: OK$"
+rm -f /tmp/nc_global_neo_test.nc
+
+cat > tests/tmp/p043_bad_call.nc <<'EOF'
+i32 main(void) {
+    foo(const int x)
+    return 0
+}
+EOF
+if "$NEOC" gen tests/tmp/p043_bad_call.nc -o tests/tmp/p043_bad.c 2>tests/tmp/p043_bad.err; then
+    echo "FAIL: expected parse error on malformed call" >&2
+    exit 1
+fi
+test -s tests/tmp/p043_bad.err
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

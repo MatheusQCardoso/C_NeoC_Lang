@@ -171,6 +171,17 @@ static AstExpr *nc_parse_primary(Parser *p) {
             return e
         }
         case .TOK_IDENT: {
+            if (strcmp(t->text, "va_arg") == 0 &&
+                nc_p_peek(p, 1)->kind == .TOK_LPAREN) {
+                nc_p_advance(p)
+                nc_p_advance(p)
+                AstExpr *e = nc_p_alloc_expr(p, .EX_VA_ARG, loc)
+                e->a = nc_p_parse_assign_expr(p)
+                nc_p_expect(p, .TOK_COMMA, "',' in va_arg")
+                e->target_type = nc_p_parse_type(p)
+                nc_p_expect(p, .TOK_RPAREN, "')'")
+                return e
+            }
             if ((strcmp(t->text, "malloc") == 0 ||
                  strcmp(t->text, "calloc") == 0) &&
                 nc_p_peek(p, 1)->kind == .TOK_LT &&
@@ -311,9 +322,14 @@ static void nc_parse_call_args(Parser *p, AstExpr *call) {
                 nc_p_advance(p)
                 any_named = true
             }
+            usize before = p->pos
             AstExpr *arg = nc_p_parse_assign_expr(p)
             usize prev_cap = cap
             nc_push_expr(p, &call->args, &call->arg_count, &cap, arg)
+            if (p->pos == before) {
+                if (!nc_p_check(p, .TOK_EOF)) nc_p_advance(p)
+                break
+            }
             if (any_named && (names == nil || cap != prev_cap)) {
                 const char **nn = (const char **)nc_arena_alloc_zero(
                     p->arena, cap * sizeof(const char *))

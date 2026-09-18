@@ -207,6 +207,13 @@ static void nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex,
             nc_sb_printf(sb, "nc_trap(\"not yet implemented\", \"%s\", %u)",
                          fp, ex->loc.line)
             break
+        case .EX_VA_ARG:
+            nc_sb_append(sb, "va_arg(")
+            nc_em_expr(e, sb, ex->a, nil)
+            nc_sb_append(sb, ", ")
+            nc_em_type_plain(e, sb, ex->target_type)
+            nc_sb_append_c(sb, ')')
+            break
         case .EX_EMBED:
             nc_em_embed_data(e, sb, ex)
             break

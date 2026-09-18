@@ -92,6 +92,7 @@ enum ExprKind : u8 {
     EX_ALLOC,
     EX_EMBED,
     EX_TODO,
+    EX_VA_ARG,
     EX_CATCH,
     EX_SWITCH,
     EX_NAMEOF,

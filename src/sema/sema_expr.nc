@@ -244,6 +244,12 @@ AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected) {
             s->usage->rt_trap = true
             res = nc_s_make_type(s, .TY_VOID, e->loc)
             break
+        case .EX_VA_ARG:
+            s->usage->headers |= NC_STD_STDARG
+            nc_s_check_expr(s, e->a, nil)
+            e->target_type = nc_s_resolve_type(s, e->target_type)
+            res = e->target_type
+            break
         case .EX_NAMEOF:
             s->usage->headers |= NC_STD_STDINT | NC_STD_STDDEF
             s->usage->rt_str = true

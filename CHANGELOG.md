@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.43.0
+- Promoted the self-hosted NeoC compiler (`src_nc/` -> `src/`) to be the **primary compiler**, archived the original C11 implementation as `src_c/`, and added checked-in `bootstrap/neoc_seed.c` so `make` builds self-hosted `build/neoc` directly with any C11 compiler.
+- Updated `Makefile` with `make`, `make test`, `make bootstrap` (byte-identical `stage2.c == stage3.c` + full suite on `stage2`), `make update-seed`, `make install` (`PREFIX ?= /usr/local`), `make build-c`, and `make test-c`.
+- Added `nc_plat_exe_dir` (`src/platform.nc`) and global `include <neo::...>` resolution (`$NEOC_HOME/stdlib/`, `<exe_dir>/../share/neoc/stdlib/`, `<exe_dir>/../stdlib/`, `./stdlib/`) in `src/loader/loader.nc`, so `neoc` resolves `neo::` packages from any working directory.
+- Added native `va_arg(ap, Type)` parsing, sema (`NC_STD_STDARG`), and C11 emission (`EX_VA_ARG` in `src/ast/ast.nc`, `src/parser/parse_expr.nc`, `src/sema/sema_expr.nc`, `src/emit/emit_expr.nc`).
+- Added forward-progress guards in `nc_parse_call_args` (`src/parser/parse_expr.nc`) and `nc_p_parse_block` (`src/parser/parse_stmt.nc`) to eliminate unbounded error-recovery loops on malformed calls/statements.
+- Updated `scripts/check_lines.sh`, `tests/run_tests.sh`, and `README.md` for the `src/` / `src_c/` layout; added tests for `va_arg`, global `neo::` resolution from `/tmp`, and malformed call recovery.
+
 ## 0.42.0
 - C11 adjacent string literal concatenation (`"a" "b"`, `r"a" r"b"`, `L"a" L"b"` including multi-line inside `(...)`) via `p_concat_str_lits` / `nc_p_concat_str_lits` (`src/parser/parse_expr_ext.c`, `src/parser/parse_expr.c`, `src_nc/parser/parse_expr_ext.nc`, `src_nc/parser/parse_expr.nc`). Zero-allocation fast path for single literals.
 - C-array string literal initialization (`char buf[N] = "..."`, `const char arr[] = "..."`, `wchar_t w[N] = L"..."`, and `nameof` into `char[]`) in `src/emit/emit_expr.c` and `src_nc/emit/emit_expr.nc`.

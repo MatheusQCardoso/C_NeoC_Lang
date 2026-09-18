@@ -57,9 +57,9 @@ test "nc std_map and loader" {
     assert(strcmp(mk2, "nc_map_str_i32") == 0 && u.map_count == 1)
 
     /* Load real NeoC file that includes another and verify dedup */
-    assert(nc_loader_load_file(&lu, &a, &it, &d, &u, "src_nc/diag.nc"))
+    assert(nc_loader_load_file(&lu, &a, &it, &d, &u, "src/diag.nc"))
     assert(lu.file_count == 3)
-    assert(nc_loader_load_file(&lu, &a, &it, &d, &u, "src_nc/diag.nc"))
+    assert(nc_loader_load_file(&lu, &a, &it, &d, &u, "src/diag.nc"))
     assert(lu.file_count == 3)
     assert(d.error_count == 0)
 }
