@@ -358,6 +358,8 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe,
     nc_std_mark_type(s->usage, inst->ty)
     if (inst->ty != nil && inst->ty->kind == .TY_RESULT) {
         nc_std_req_result(s->usage, s->arena, inst->ty->base)
+    } else if (inst->ty != nil && inst->ty->kind == .TY_SLICE) {
+        nc_std_req_slice(s->usage, s->arena, inst->ty->base)
     }
     if (recipe->param_count > 0) {
         inst->params = (Param *)nc_arena_alloc(
@@ -369,6 +371,13 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe,
             inst->params[i].def_val = nc_s_clone_expr(
                 s, recipe->params[i].def_val, recipe->type_params, targs, n)
             nc_std_mark_type(s->usage, inst->params[i].ty)
+            if (inst->params[i].ty != nil &&
+                inst->params[i].ty->kind == .TY_SLICE) {
+                nc_std_req_slice(s->usage, s->arena, inst->params[i].ty->base)
+            } else if (inst->params[i].ty != nil &&
+                       inst->params[i].ty->kind == .TY_RESULT) {
+                nc_std_req_result(s->usage, s->arena, inst->params[i].ty->base)
+            }
         }
     }
     inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params,

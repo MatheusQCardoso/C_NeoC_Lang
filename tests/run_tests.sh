@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 0\.43\.0$"
+"$NEOC" --version | grep -q "^neoc 0\.44\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -255,7 +255,7 @@ $CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
 
 # Phase 3.1: pure-NeoC stdlib/neo and verbatim neoc_ideation.nc
 "$NEOC" test stdlib/neo/ > tests/tmp/neo_std.out
-grep -q "Summary: 9 passed, 0 failed, 9 total" tests/tmp/neo_std.out
+grep -q "Summary: 15 passed, 0 failed, 15 total" tests/tmp/neo_std.out
 
 "$NEOC" neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
 

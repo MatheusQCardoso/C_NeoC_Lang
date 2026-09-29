@@ -2,6 +2,19 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.44.0
+- Expanded `stdlib/neo/` with 6 new pure-NeoC modules and a richer `neo::fs` (`15/15` tests passing):
+  - `neo::mem` — typed generic `mem_copy`, `mem_move`, `mem_zero`, `mem_fill`, `mem_eq`, `mem_swap`.
+  - `neo::env` — cross-platform `env_get`, `env_get_or`, `env_has`, `env_set`, `env_unset`.
+  - `neo::path` — `path_is_abs`, `path_basename`, `path_dirname`, `path_ext`, `path_stem`, `path_join`, `path_normalize`.
+  - `neo::os` — `os_cwd`, `os_chdir`, `os_temp_dir`, `os_pid`, `os_sleep_ms`, `os_exec`, `os_platform`.
+  - `neo::io` — stream helpers (`io_write_stdout`/`stderr`, `io_flush_*`, `io_read_line`, `io_read_all`) and buffered `BufWriter`.
+  - `neo::sort` — generic `sort_insertion`, `sort_quick`, `sort_merge` (stable `O(n log n)`), `sort_heap`, `sort_is_sorted`, `sort_reverse`, `sort_lower_bound`, `sort_upper_bound`, `sort_unique`, plus primitive comparators.
+  - `neo::fs` — added `FsError`, `File.read_all`, `File.read_line`, `fs_exists`, `fs_is_dir`, `fs_file_size`, `fs_read_file`, `fs_write_file`, `fs_append_file`, `fs_remove`, `fs_rename`, `fs_mkdir`.
+- Compiler fixes enabling the new modules:
+  - Registered `nc_std_req_slice` / `nc_std_req_result` for substituted generic function params and return types in `src/sema/sema_gen.nc`.
+  - Added `gmtime`, `localtime`, `rename`, `system` to `src/std_map/std_map.nc` (141 sorted symbols) and `socklen_t`, `SOCKET`, `WSADATA`, `DWORD` to `src/parser/parse_common.nc` (33 built-in C types).
+
 ## 0.43.0
 - Promoted the self-hosted NeoC compiler (`src_nc/` -> `src/`) to be the **primary compiler**, archived the original C11 implementation as `src_c/`, and added checked-in `bootstrap/neoc_seed.c` so `make` builds self-hosted `build/neoc` directly with any C11 compiler.
 - Updated `Makefile` with `make`, `make test`, `make bootstrap` (byte-identical `stage2.c == stage3.c` + full suite on `stage2`), `make update-seed`, `make install` (`PREFIX ?= /usr/local`), `make build-c`, and `make test-c`.

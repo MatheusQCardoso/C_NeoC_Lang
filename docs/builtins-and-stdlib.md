@@ -111,13 +111,53 @@ Plain value-returning timestamps and monotonic timing helpers (no wrapper struct
 - `f64 time_since_ms(f64 start)` — elapsed milliseconds since `start`
 
 ### `include <neo::fs>`
-Lightweight file I/O wrapper:
+File I/O and filesystem utilities:
+- `enum FsError : Error { NotFound, OpenFailed, ReadFailed, WriteFailed, Failed }`
 - `enum FileMode : u8 { read, write, append }`
 - `struct File { FILE *fp }`
 - `File! file_open(const str path, FileMode mode)`
-- `void! File.write_all(const str data)`
-- `void File.flush()`
-- `void File.close()`
+- `void! File.write_all(const str data)` / `str! File.read_all()` / `str! File.read_line()`
+- `void File.flush()` / `void File.close()`
+- `bool fs_exists(const str path)` / `bool fs_is_dir(const str path)` / `usize! fs_file_size(const str path)`
+- `str! fs_read_file(const str path)` / `void! fs_write_file(const str path, const str data)` / `void! fs_append_file(const str path, const str data)`
+- `void! fs_remove(const str path)` / `void! fs_rename(const str old_p, const str new_p)` / `void! fs_mkdir(const str path)`
+
+### `include <neo::io>`
+Stream & buffered I/O utilities (distinct from `neo::fs`):
+- `enum IoError : Error { Eof, WriteFailed, InvalidStream }`
+- `usize io_write_stdout(const str s)` / `usize io_write_stderr(const str s)` / `void io_flush_stdout()` / `void io_flush_stderr()`
+- `str! io_read_line(FILE *fp)` / `str! io_read_all(FILE *fp)`
+- `struct BufWriter { FILE *fp; u8 *buf; usize len; usize cap }`
+- `BufWriter! buf_writer_new(FILE *fp, usize cap = 4096)`
+- `void! BufWriter.write(const str s)` / `void! BufWriter.write_byte(u8 b)` / `void! BufWriter.flush()` / `void BufWriter.free()`
+
+### `include <neo::mem>`
+Typed generic memory utilities:
+- `mem_copy<T>(dst, src, count)`, `mem_move<T>(dst, src, count)`, `mem_zero<T>(dst, count)`, `mem_fill<T>(dst, count, val)`, `mem_eq<T>(a, b, count)`, `mem_swap<T>(a, b)`
+
+### `include <neo::env>`
+Cross-platform environment variable access:
+- `enum EnvError : Error { NotFound, InvalidArg, Failed }`
+- `str! env_get(const str key)` / `str env_get_or(const str key, const str fallback)` / `bool env_has(const str key)`
+- `void! env_set(const str key, const str val)` / `void! env_unset(const str key)`
+
+### `include <neo::path>`
+Zero-alloc POSIX/Win32 path slicing and normalization:
+- `bool path_is_abs(const str p)`
+- `str path_basename(const str p)` / `str path_dirname(const str p)` / `str path_ext(const str p)` / `str path_stem(const str p)`
+- `str path_join(const str a, const str b)` / `str path_normalize(const str p)`
+
+### `include <neo::os>`
+Process, directory, sleep, and platform helpers:
+- `enum OsError : Error { Failed, BufferTooSmall }`
+- `str! os_cwd()` / `void! os_chdir(const str dir)` / `str os_temp_dir()`
+- `i32 os_pid()` / `void os_sleep_ms(u64 ms)` / `i32! os_exec(const str cmd)` / `const str os_platform()`
+
+### `include <neo::sort>`
+Generic slice sorting & search algorithms with ready-made primitive comparators:
+- Comparators: `cmp_i32_asc`/`desc`, `cmp_i64_asc`/`desc`, `cmp_f64_asc`/`desc`, `cmp_str_asc`/`desc`
+- Sorts: `sort_insertion<T>`, `sort_quick<T>`, `sort_merge<T>` (stable `O(n log n)`), `sort_heap<T>`
+- Helpers: `sort_is_sorted<T>`, `sort_reverse<T>`, `sort_lower_bound<T>`, `sort_upper_bound<T>`, `sort_unique<T>`
 
 ### `include <neo::thread>`
 OS thread creation and joining:

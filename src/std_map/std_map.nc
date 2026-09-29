@@ -107,7 +107,7 @@ void nc_std_usage_init(StdUsage *u) {
 
 bool nc_std_mark_symbol(StdUsage *u, const char *name) {
     if (name == nil) return false
-    static const StdSymEntry syms[137] = {
+    static const StdSymEntry syms[141] = {
         { "CHAR_BIT", 1u << 12, false }, { "EINVAL", 1u << 9, false },
         { "ERANGE", 1u << 9, false }, { "EXIT_FAILURE", 1u << 1, false },
         { "EXIT_SUCCESS", 1u << 1, false }, { "FILE", 1u << 0, false },
@@ -131,14 +131,15 @@ bool nc_std_mark_symbol(StdUsage *u, const char *name) {
         { "fputc", 1u << 0, false }, { "fputs", 1u << 0, false },
         { "fread", 1u << 0, false }, { "free", 1u << 1, false },
         { "fwrite", 1u << 0, false }, { "getenv", 1u << 1, false },
-        { "int16_t", 1u << 2, false },
+        { "gmtime", 1u << 10, false }, { "int16_t", 1u << 2, false },
         { "int32_t", 1u << 2, false }, { "int64_t", 1u << 2, false },
         { "int8_t", 1u << 2, false }, { "intptr_t", 1u << 2, false },
         { "isalnum", 1u << 18, false }, { "isalpha", 1u << 18, false },
         { "isdigit", 1u << 18, false }, { "isprint", 1u << 18, false },
         { "isspace", 1u << 18, false }, { "iswalpha", 1u << 8, false },
         { "iswdigit", 1u << 8, false }, { "isxdigit", 1u << 18, false },
-        { "jmp_buf", 1u << 15, false }, { "log", 1u << 6, true },
+        { "jmp_buf", 1u << 15, false }, { "localtime", 1u << 10, false },
+        { "log", 1u << 6, true },
         { "longjmp", 1u << 15, false }, { "malloc", 1u << 1, false },
         { "max_align_t", 1u << 4, false }, { "memchr", 1u << 5, false },
         { "memcmp", 1u << 5, false }, { "memcpy", 1u << 5, false },
@@ -157,6 +158,7 @@ bool nc_std_mark_symbol(StdUsage *u, const char *name) {
         { "putchar", 1u << 0, false }, { "puts", 1u << 0, false },
         { "qsort", 1u << 1, false }, { "raise", 1u << 14, false },
         { "realloc", 1u << 1, false }, { "remove", 1u << 0, false },
+        { "rename", 1u << 0, false },
         { "setjmp", 1u << 15, false }, { "sig_atomic_t", 1u << 14, false },
         { "signal", 1u << 14, false }, { "sin", 1u << 6, true },
         { "size_t", 1u << 4, false }, { "snprintf", 1u << 0, false },
@@ -169,7 +171,8 @@ bool nc_std_mark_symbol(StdUsage *u, const char *name) {
         { "strncpy", 1u << 5, false }, { "strrchr", 1u << 5, false },
         { "strstr", 1u << 5, false }, { "strtod", 1u << 1, false },
         { "strtol", 1u << 1, false }, { "strtoul", 1u << 1, false },
-        { "swprintf", 1u << 7, false }, { "tan", 1u << 6, true },
+        { "swprintf", 1u << 7, false }, { "system", 1u << 1, false },
+        { "tan", 1u << 6, true },
         { "time", 1u << 10, false }, { "time_t", 1u << 10, false },
         { "tolower", 1u << 18, false }, { "toupper", 1u << 18, false },
         { "towlower", 1u << 8, false }, { "towupper", 1u << 8, false },
@@ -183,7 +186,7 @@ bool nc_std_mark_symbol(StdUsage *u, const char *name) {
         { "wcslen", 1u << 7, false }, { "wprintf", 1u << 7, false },
     }
     usize lo = 0
-    usize hi = 137
+    usize hi = 141
     while (lo < hi) {
         usize mid = lo + (hi - lo) / 2
         i32 cmp = strcmp(syms[mid].name, name)

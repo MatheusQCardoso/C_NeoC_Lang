@@ -970,7 +970,7 @@ int32_t nc_driver_gen(const CliOptions *opts);
 int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.43.0";
+const char *NC_CLI_VERSION = "0.44.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -6766,70 +6766,70 @@ bool nc_std_mark_symbol(StdUsage *u, const char *name)
         return false;
     }
 #line 110
-    static const StdSymEntry syms[137] = { { "CHAR_BIT", (1u << 12), false }, { "EINVAL", (1u << 9), false }, { "ERANGE", (1u << 9), false }, { "EXIT_FAILURE", (1u << 1), false }, { "EXIT_SUCCESS", (1u << 1), false }, { "FILE", (1u << 0), false }, { "I", (1u << 16), false }, { "INT_MAX", (1u << 12), false }, { "INT_MIN", (1u << 12), false }, { "NULL", (1u << 4), false }, { "_pclose", (1u << 0), false }, { "_popen", (1u << 0), false }, { "abort", (1u << 1), false }, { "abs", (1u << 1), false }, { "assert", (1u << 11), false }, { "atoi", (1u << 1), false }, { "atomic_fetch_add", (1u << 13), false }, { "atomic_load", (1u << 13), false }, { "atomic_store", (1u << 13), false }, { "bsearch", (1u << 1), false }, { "calloc", (1u << 1), false }, { "ceil", (1u << 6), true }, { "cimag", (1u << 16), false }, { "clock", (1u << 10), false }, { "clock_t", (1u << 10), false }, { "cos", (1u << 6), true }, { "creal", (1u << 16), false }, { "errno", (1u << 9), false }, { "exit", (1u << 1), false }, { "exp", (1u << 6), true }, { "fabs", (1u << 6), true }, { "false", (1u << 3), false }, { "fclose", (1u << 0), false }, { "ferror", (1u << 0), false }, { "fflush", (1u << 0), false }, { "fgetc", (1u << 0), false }, { "floor", (1u << 6), true }, { "fopen", (1u << 0), false }, { "fprintf", (1u << 0), false }, { "fputc", (1u << 0), false }, { "fputs", (1u << 0), false }, { "fread", (1u << 0), false }, { "free", (1u << 1), false }, { "fwrite", (1u << 0), false }, { "getenv", (1u << 1), false }, { "int16_t", (1u << 2), false }, { "int32_t", (1u << 2), false }, { "int64_t", (1u << 2), false }, { "int8_t", (1u << 2), false }, { "intptr_t", (1u << 2), false }, { "isalnum", (1u << 18), false }, { "isalpha", (1u << 18), false }, { "isdigit", (1u << 18), false }, { "isprint", (1u << 18), false }, { "isspace", (1u << 18), false }, { "iswalpha", (1u << 8), false }, { "iswdigit", (1u << 8), false }, { "isxdigit", (1u << 18), false }, { "jmp_buf", (1u << 15), false }, { "log", (1u << 6), true }, { "longjmp", (1u << 15), false }, { "malloc", (1u << 1), false }, { "max_align_t", (1u << 4), false }, { "memchr", (1u << 5), false }, { "memcmp", (1u << 5), false }, { "memcpy", (1u << 5), false }, { "memmove", (1u << 5), false }, { "memset", (1u << 5), false }, { "offsetof", (1u << 4), false }, { "pclose", (1u << 0), false }, { "popen", (1u << 0), false }, { "pow", (1u << 6), true }, { "printf", (1u << 0), false }, { "pthread_attr_t", (1u << 17), false }, { "pthread_cond_t", (1u << 17), false }, { "pthread_create", (1u << 17), false }, { "pthread_join", (1u << 17), false }, { "pthread_mutex_init", (1u << 17), false }, { "pthread_mutex_lock", (1u << 17), false }, { "pthread_mutex_t", (1u << 17), false }, { "pthread_mutex_unlock", (1u << 17), false }, { "pthread_t", (1u << 17), false }, { "ptrdiff_t", (1u << 4), false }, { "putchar", (1u << 0), false }, { "puts", (1u << 0), false }, { "qsort", (1u << 1), false }, { "raise", (1u << 14), false }, { "realloc", (1u << 1), false }, { "remove", (1u << 0), false }, { "setjmp", (1u << 15), false }, { "sig_atomic_t", (1u << 14), false }, { "signal", (1u << 14), false }, { "sin", (1u << 6), true }, { "size_t", (1u << 4), false }, { "snprintf", (1u << 0), false }, { "sprintf", (1u << 0), false }, { "sqrt", (1u << 6), true }, { "stderr", (1u << 0), false }, { "stdin", (1u << 0), false }, { "stdout", (1u << 0), false }, { "strcat", (1u << 5), false }, { "strchr", (1u << 5), false }, { "strcmp", (1u << 5), false }, { "strcpy", (1u << 5), false }, { "strlen", (1u << 5), false }, { "strncat", (1u << 5), false }, { "strncmp", (1u << 5), false }, { "strncpy", (1u << 5), false }, { "strrchr", (1u << 5), false }, { "strstr", (1u << 5), false }, { "strtod", (1u << 1), false }, { "strtol", (1u << 1), false }, { "strtoul", (1u << 1), false }, { "swprintf", (1u << 7), false }, { "tan", (1u << 6), true }, { "time", (1u << 10), false }, { "time_t", (1u << 10), false }, { "tolower", (1u << 18), false }, { "toupper", (1u << 18), false }, { "towlower", (1u << 8), false }, { "towupper", (1u << 8), false }, { "true", (1u << 3), false }, { "uint16_t", (1u << 2), false }, { "uint32_t", (1u << 2), false }, { "uint64_t", (1u << 2), false }, { "uint8_t", (1u << 2), false }, { "uintptr_t", (1u << 2), false }, { "va_copy", (1u << 19), false }, { "va_end", (1u << 19), false }, { "va_list", (1u << 19), false }, { "va_start", (1u << 19), false }, { "vfprintf", (1u << 0), false }, { "vsnprintf", (1u << 0), false }, { "wchar_t", (1u << 7), false }, { "wcscmp", (1u << 7), false }, { "wcslen", (1u << 7), false }, { "wprintf", (1u << 7), false } };
-#line 185
+    static const StdSymEntry syms[141] = { { "CHAR_BIT", (1u << 12), false }, { "EINVAL", (1u << 9), false }, { "ERANGE", (1u << 9), false }, { "EXIT_FAILURE", (1u << 1), false }, { "EXIT_SUCCESS", (1u << 1), false }, { "FILE", (1u << 0), false }, { "I", (1u << 16), false }, { "INT_MAX", (1u << 12), false }, { "INT_MIN", (1u << 12), false }, { "NULL", (1u << 4), false }, { "_pclose", (1u << 0), false }, { "_popen", (1u << 0), false }, { "abort", (1u << 1), false }, { "abs", (1u << 1), false }, { "assert", (1u << 11), false }, { "atoi", (1u << 1), false }, { "atomic_fetch_add", (1u << 13), false }, { "atomic_load", (1u << 13), false }, { "atomic_store", (1u << 13), false }, { "bsearch", (1u << 1), false }, { "calloc", (1u << 1), false }, { "ceil", (1u << 6), true }, { "cimag", (1u << 16), false }, { "clock", (1u << 10), false }, { "clock_t", (1u << 10), false }, { "cos", (1u << 6), true }, { "creal", (1u << 16), false }, { "errno", (1u << 9), false }, { "exit", (1u << 1), false }, { "exp", (1u << 6), true }, { "fabs", (1u << 6), true }, { "false", (1u << 3), false }, { "fclose", (1u << 0), false }, { "ferror", (1u << 0), false }, { "fflush", (1u << 0), false }, { "fgetc", (1u << 0), false }, { "floor", (1u << 6), true }, { "fopen", (1u << 0), false }, { "fprintf", (1u << 0), false }, { "fputc", (1u << 0), false }, { "fputs", (1u << 0), false }, { "fread", (1u << 0), false }, { "free", (1u << 1), false }, { "fwrite", (1u << 0), false }, { "getenv", (1u << 1), false }, { "gmtime", (1u << 10), false }, { "int16_t", (1u << 2), false }, { "int32_t", (1u << 2), false }, { "int64_t", (1u << 2), false }, { "int8_t", (1u << 2), false }, { "intptr_t", (1u << 2), false }, { "isalnum", (1u << 18), false }, { "isalpha", (1u << 18), false }, { "isdigit", (1u << 18), false }, { "isprint", (1u << 18), false }, { "isspace", (1u << 18), false }, { "iswalpha", (1u << 8), false }, { "iswdigit", (1u << 8), false }, { "isxdigit", (1u << 18), false }, { "jmp_buf", (1u << 15), false }, { "localtime", (1u << 10), false }, { "log", (1u << 6), true }, { "longjmp", (1u << 15), false }, { "malloc", (1u << 1), false }, { "max_align_t", (1u << 4), false }, { "memchr", (1u << 5), false }, { "memcmp", (1u << 5), false }, { "memcpy", (1u << 5), false }, { "memmove", (1u << 5), false }, { "memset", (1u << 5), false }, { "offsetof", (1u << 4), false }, { "pclose", (1u << 0), false }, { "popen", (1u << 0), false }, { "pow", (1u << 6), true }, { "printf", (1u << 0), false }, { "pthread_attr_t", (1u << 17), false }, { "pthread_cond_t", (1u << 17), false }, { "pthread_create", (1u << 17), false }, { "pthread_join", (1u << 17), false }, { "pthread_mutex_init", (1u << 17), false }, { "pthread_mutex_lock", (1u << 17), false }, { "pthread_mutex_t", (1u << 17), false }, { "pthread_mutex_unlock", (1u << 17), false }, { "pthread_t", (1u << 17), false }, { "ptrdiff_t", (1u << 4), false }, { "putchar", (1u << 0), false }, { "puts", (1u << 0), false }, { "qsort", (1u << 1), false }, { "raise", (1u << 14), false }, { "realloc", (1u << 1), false }, { "remove", (1u << 0), false }, { "rename", (1u << 0), false }, { "setjmp", (1u << 15), false }, { "sig_atomic_t", (1u << 14), false }, { "signal", (1u << 14), false }, { "sin", (1u << 6), true }, { "size_t", (1u << 4), false }, { "snprintf", (1u << 0), false }, { "sprintf", (1u << 0), false }, { "sqrt", (1u << 6), true }, { "stderr", (1u << 0), false }, { "stdin", (1u << 0), false }, { "stdout", (1u << 0), false }, { "strcat", (1u << 5), false }, { "strchr", (1u << 5), false }, { "strcmp", (1u << 5), false }, { "strcpy", (1u << 5), false }, { "strlen", (1u << 5), false }, { "strncat", (1u << 5), false }, { "strncmp", (1u << 5), false }, { "strncpy", (1u << 5), false }, { "strrchr", (1u << 5), false }, { "strstr", (1u << 5), false }, { "strtod", (1u << 1), false }, { "strtol", (1u << 1), false }, { "strtoul", (1u << 1), false }, { "swprintf", (1u << 7), false }, { "system", (1u << 1), false }, { "tan", (1u << 6), true }, { "time", (1u << 10), false }, { "time_t", (1u << 10), false }, { "tolower", (1u << 18), false }, { "toupper", (1u << 18), false }, { "towlower", (1u << 8), false }, { "towupper", (1u << 8), false }, { "true", (1u << 3), false }, { "uint16_t", (1u << 2), false }, { "uint32_t", (1u << 2), false }, { "uint64_t", (1u << 2), false }, { "uint8_t", (1u << 2), false }, { "uintptr_t", (1u << 2), false }, { "va_copy", (1u << 19), false }, { "va_end", (1u << 19), false }, { "va_list", (1u << 19), false }, { "va_start", (1u << 19), false }, { "vfprintf", (1u << 0), false }, { "vsnprintf", (1u << 0), false }, { "wchar_t", (1u << 7), false }, { "wcscmp", (1u << 7), false }, { "wcslen", (1u << 7), false }, { "wprintf", (1u << 7), false } };
+#line 188
     size_t lo = 0;
-#line 186
-    size_t hi = 137;
-#line 187
+#line 189
+    size_t hi = 141;
+#line 190
     while ((lo < hi))
     {
-#line 188
+#line 191
         size_t mid = (lo + ((hi - lo) / 2));
-#line 189
+#line 192
         int32_t cmp = strcmp(syms[mid].name, name);
-#line 190
+#line 193
         if (cmp == 0)
         {
-#line 191
+#line 194
             (u->headers |= syms[mid].hdr);
-#line 192
+#line 195
             if (syms[mid].libm)
             {
                 (u->needs_libm = true);
             }
-#line 193
+#line 196
             return true;
         }
-#line 195
+#line 198
         if ((cmp < 0))
         {
             (lo = (mid + 1));
         }
         else
         {
-#line 196
+#line 199
             (hi = mid);
         }
     }
-#line 198
+#line 201
     return false;
 }
 
-#line 201
+#line 204
 void nc_std_mark_type(StdUsage *u, const AstType *ty)
 {
-#line 202
+#line 205
     if (ty == NULL)
     {
         return;
     }
-#line 203
+#line 206
     if (ty->is_atomic)
     {
         (u->headers |= NC_STD_STDATOMIC);
     }
-#line 204
+#line 207
     if (ty->is_complex)
     {
         (u->headers |= NC_STD_COMPLEX);
     }
-#line 205
+#line 208
     switch (ty->kind) {
         case TypeKind__TY_BOOL:
-#line 207
+#line 210
             (u->headers |= NC_STD_STDBOOL);
-#line 208
+#line 211
             break;
         case TypeKind__TY_I8:
         case TypeKind__TY_I16:
@@ -6839,772 +6839,772 @@ void nc_std_mark_type(StdUsage *u, const AstType *ty)
         case TypeKind__TY_U16:
         case TypeKind__TY_U32:
         case TypeKind__TY_U64:
-#line 211
+#line 214
             (u->headers |= NC_STD_STDINT);
-#line 212
+#line 215
             break;
         case TypeKind__TY_ISIZE:
         case TypeKind__TY_USIZE:
-#line 214
-            (u->headers |= NC_STD_STDDEF);
-#line 215
-            break;
-        case TypeKind__TY_WCHAR:
 #line 217
-            (u->headers |= NC_STD_WCHAR);
+            (u->headers |= NC_STD_STDDEF);
 #line 218
             break;
-        case TypeKind__TY_STR:
+        case TypeKind__TY_WCHAR:
 #line 220
-            (u->headers |= (NC_STD_STDINT | NC_STD_STDDEF));
+            (u->headers |= NC_STD_WCHAR);
 #line 221
+            break;
+        case TypeKind__TY_STR:
+#line 223
+            (u->headers |= (NC_STD_STDINT | NC_STD_STDDEF));
+#line 224
             (u->rt_str = true);
-#line 222
+#line 225
             break;
         case TypeKind__TY_WSTR:
-#line 224
+#line 227
             (u->headers |= (NC_STD_WCHAR | NC_STD_STDDEF));
-#line 225
+#line 228
             (u->rt_wstr = true);
-#line 226
+#line 229
             break;
         case TypeKind__TY_ERROR:
-#line 228
+#line 231
             (u->headers |= NC_STD_STDDEF);
-#line 229
+#line 232
             (u->rt_error = true);
-#line 230
+#line 233
             break;
         case TypeKind__TY_NAMED:
-#line 232
+#line 235
             nc_std_mark_symbol(u, ty->name);
-#line 233
+#line 236
             break;
         case TypeKind__TY_PTR:
         case TypeKind__TY_ARRAY:
-#line 236
+#line 239
             nc_std_mark_type(u, ty->base);
-#line 237
+#line 240
             break;
         case TypeKind__TY_SLICE:
-#line 239
+#line 242
             (u->headers |= NC_STD_STDDEF);
-#line 240
+#line 243
             nc_std_mark_type(u, ty->base);
-#line 241
+#line 244
             break;
         case TypeKind__TY_RESULT:
-#line 243
-            (u->headers |= NC_STD_STDDEF);
-#line 244
-            (u->rt_error = true);
-#line 245
-            nc_std_mark_type(u, ty->base);
 #line 246
+            (u->headers |= NC_STD_STDDEF);
+#line 247
+            (u->rt_error = true);
+#line 248
+            nc_std_mark_type(u, ty->base);
+#line 249
             break;
         case TypeKind__TY_MAP:
-#line 248
-            (u->headers |= ((((NC_STD_STDLIB | NC_STD_STDINT) | NC_STD_STDDEF) | NC_STD_STRING) | NC_STD_STDBOOL));
-#line 250
-            (u->rt_trap = true);
 #line 251
-            nc_std_mark_type(u, ty->base);
-#line 252
-            nc_std_mark_type(u, ty->val_ty);
+            (u->headers |= ((((NC_STD_STDLIB | NC_STD_STDINT) | NC_STD_STDDEF) | NC_STD_STRING) | NC_STD_STDBOOL));
 #line 253
+            (u->rt_trap = true);
+#line 254
+            nc_std_mark_type(u, ty->base);
+#line 255
+            nc_std_mark_type(u, ty->val_ty);
+#line 256
             break;
         case TypeKind__TY_FN:
-#line 255
+#line 258
             nc_std_mark_type(u, ty->base);
-#line 256
+#line 259
             for (size_t i = 0; (i < ty->param_count); (++i))
             {
-#line 257
+#line 260
                 nc_std_mark_type(u, ty->params[i]);
             }
-#line 259
+#line 262
             break;
         default:
-#line 261
+#line 264
             break;
     }
 }
 
-#line 265
+#line 268
 void nc_std_add_ext_include(StdUsage *u, Arena *a, const char *path, bool is_angle)
-#line 266
+#line 269
 {
-#line 267
+#line 270
     for (size_t i = 0; (i < u->ext_count); (++i))
     {
-#line 268
+#line 271
         if (((u->ext_includes[i].is_angle == is_angle) && (strcmp(u->ext_includes[i].path, path) == 0)))
-#line 269
+#line 272
         {
-#line 270
+#line 273
             return;
         }
     }
-#line 273
+#line 276
     if (u->ext_count == u->ext_cap)
     {
-#line 274
-        size_t nc = (u->ext_cap ? (u->ext_cap * 2) : 8);
-#line 275
-        ExtInclude *ne = (ExtInclude *)(nc_arena_alloc(a, (nc * sizeof(ExtInclude))));
 #line 277
+        size_t nc = (u->ext_cap ? (u->ext_cap * 2) : 8);
+#line 278
+        ExtInclude *ne = (ExtInclude *)(nc_arena_alloc(a, (nc * sizeof(ExtInclude))));
+#line 280
         if ((u->ext_count > 0))
         {
-#line 278
+#line 281
             memcpy(ne, u->ext_includes, (u->ext_count * sizeof(ExtInclude)));
         }
-#line 280
+#line 283
         (u->ext_includes = ne);
-#line 281
+#line 284
         (u->ext_cap = nc);
     }
-#line 283
-    (u->ext_includes[u->ext_count].path = nc_arena_strdup(a, path, strlen(path)));
-#line 285
-    (u->ext_includes[u->ext_count].is_angle = is_angle);
 #line 286
+    (u->ext_includes[u->ext_count].path = nc_arena_strdup(a, path, strlen(path)));
+#line 288
+    (u->ext_includes[u->ext_count].is_angle = is_angle);
+#line 289
     (u->ext_count += 1);
 }
 
-#line 289
+#line 292
 static void __nc_f12__nc_write_type_key(StrBuf *sb, const AstType *ty)
 {
-#line 290
+#line 293
     if (ty == NULL)
     {
         nc_sb_append(sb, "void");
         return;
     }
-#line 291
+#line 294
     if (ty->is_const)
     {
         nc_sb_append(sb, "c_");
     }
-#line 292
+#line 295
     switch (ty->kind) {
         case TypeKind__TY_VOID:
-#line 293
+#line 296
             nc_sb_append(sb, "void");
             break;
         case TypeKind__TY_BOOL:
-#line 294
+#line 297
             nc_sb_append(sb, "bool");
             break;
         case TypeKind__TY_CHAR:
-#line 295
+#line 298
             nc_sb_append(sb, "char");
             break;
         case TypeKind__TY_SCHAR:
-#line 296
+#line 299
             nc_sb_append(sb, "schar");
             break;
         case TypeKind__TY_UCHAR:
-#line 297
+#line 300
             nc_sb_append(sb, "uchar");
             break;
         case TypeKind__TY_SHORT:
-#line 298
+#line 301
             nc_sb_append(sb, "short");
             break;
         case TypeKind__TY_USHORT:
-#line 299
+#line 302
             nc_sb_append(sb, "ushort");
             break;
         case TypeKind__TY_INT:
-#line 300
+#line 303
             nc_sb_append(sb, "int");
             break;
         case TypeKind__TY_UINT:
-#line 301
+#line 304
             nc_sb_append(sb, "uint");
             break;
         case TypeKind__TY_LONG:
-#line 302
+#line 305
             nc_sb_append(sb, "long");
             break;
         case TypeKind__TY_ULONG:
-#line 303
+#line 306
             nc_sb_append(sb, "ulong");
             break;
         case TypeKind__TY_LLONG:
-#line 304
+#line 307
             nc_sb_append(sb, "llong");
             break;
         case TypeKind__TY_ULLONG:
-#line 305
+#line 308
             nc_sb_append(sb, "ullong");
             break;
         case TypeKind__TY_I8:
-#line 306
+#line 309
             nc_sb_append(sb, "i8");
             break;
         case TypeKind__TY_I16:
-#line 307
+#line 310
             nc_sb_append(sb, "i16");
             break;
         case TypeKind__TY_I32:
-#line 308
+#line 311
             nc_sb_append(sb, "i32");
             break;
         case TypeKind__TY_I64:
-#line 309
+#line 312
             nc_sb_append(sb, "i64");
             break;
         case TypeKind__TY_U8:
-#line 310
+#line 313
             nc_sb_append(sb, "u8");
             break;
         case TypeKind__TY_U16:
-#line 311
+#line 314
             nc_sb_append(sb, "u16");
             break;
         case TypeKind__TY_U32:
-#line 312
+#line 315
             nc_sb_append(sb, "u32");
             break;
         case TypeKind__TY_U64:
-#line 313
+#line 316
             nc_sb_append(sb, "u64");
             break;
         case TypeKind__TY_ISIZE:
-#line 314
+#line 317
             nc_sb_append(sb, "isize");
             break;
         case TypeKind__TY_USIZE:
-#line 315
+#line 318
             nc_sb_append(sb, "usize");
             break;
         case TypeKind__TY_F32:
-#line 316
+#line 319
             nc_sb_append(sb, "f32");
             break;
         case TypeKind__TY_F64:
-#line 317
+#line 320
             nc_sb_append(sb, "f64");
             break;
         case TypeKind__TY_LDOUBLE:
-#line 318
+#line 321
             nc_sb_append(sb, "ldbl");
             break;
         case TypeKind__TY_WCHAR:
-#line 319
+#line 322
             nc_sb_append(sb, "wchar");
             break;
         case TypeKind__TY_STR:
-#line 320
+#line 323
             nc_sb_append(sb, "str");
             break;
         case TypeKind__TY_WSTR:
-#line 321
+#line 324
             nc_sb_append(sb, "wstr");
             break;
         case TypeKind__TY_ERROR:
-#line 322
+#line 325
             nc_sb_append(sb, "err");
             break;
         case TypeKind__TY_NAMED:
-#line 324
-            nc_sb_append(sb, ((ty->name != NULL) ? ty->name : "named"));
-#line 325
-            break;
-        case TypeKind__TY_PTR:
 #line 327
-            nc_sb_append(sb, "ptr_");
-            __nc_f12__nc_write_type_key(sb, ty->base);
+            nc_sb_append(sb, ((ty->name != NULL) ? ty->name : "named"));
 #line 328
             break;
-        case TypeKind__TY_SLICE:
+        case TypeKind__TY_PTR:
 #line 330
-            nc_sb_append(sb, "sl_");
+            nc_sb_append(sb, "ptr_");
             __nc_f12__nc_write_type_key(sb, ty->base);
 #line 331
             break;
-        case TypeKind__TY_MAP:
+        case TypeKind__TY_SLICE:
 #line 333
-            nc_sb_append(sb, "map_");
+            nc_sb_append(sb, "sl_");
             __nc_f12__nc_write_type_key(sb, ty->base);
 #line 334
+            break;
+        case TypeKind__TY_MAP:
+#line 336
+            nc_sb_append(sb, "map_");
+            __nc_f12__nc_write_type_key(sb, ty->base);
+#line 337
             nc_sb_append_c(sb, '_');
             __nc_f12__nc_write_type_key(sb, ty->val_ty);
-#line 335
+#line 338
             break;
         default:
-#line 337
+#line 340
             nc_sb_append(sb, "t");
             break;
     }
 }
 
-#line 341
+#line 344
 const char *nc_std_type_key(Arena *a, const AstType *ty)
 {
-#line 342
-    StrBuf sb = {0};
-#line 343
-    nc_sb_init((&sb));
-#line 344
-    __nc_f12__nc_write_type_key((&sb), ty);
 #line 345
-    char *copy = nc_arena_strdup(a, nc_sb_cstr((&sb)), sb.len);
+    StrBuf sb = {0};
 #line 346
-    nc_sb_free((&sb));
+    nc_sb_init((&sb));
 #line 347
+    __nc_f12__nc_write_type_key((&sb), ty);
+#line 348
+    char *copy = nc_arena_strdup(a, nc_sb_cstr((&sb)), sb.len);
+#line 349
+    nc_sb_free((&sb));
+#line 350
     return copy;
 }
 
-#line 350
-static SliceReq *__nc_f12__nc_req_slice_entry(StdUsage *u, Arena *a, const AstType *elem)
-#line 351
-{
-#line 352
-    (u->headers |= NC_STD_STDDEF);
 #line 353
-    nc_std_mark_type(u, elem);
+static SliceReq *__nc_f12__nc_req_slice_entry(StdUsage *u, Arena *a, const AstType *elem)
 #line 354
-    StrBuf kb = {0};
+{
 #line 355
-    nc_sb_init((&kb));
+    (u->headers |= NC_STD_STDDEF);
 #line 356
+    nc_std_mark_type(u, elem);
 #line 357
-    __nc_f12__nc_write_type_key((&kb), elem);
+    StrBuf kb = {0};
 #line 358
-    const char *ks = nc_sb_cstr((&kb));
+    nc_sb_init((&kb));
 #line 359
+#line 360
+    __nc_f12__nc_write_type_key((&kb), elem);
+#line 361
+    const char *ks = nc_sb_cstr((&kb));
+#line 362
     for (size_t i = 0; (i < u->slice_count); (++i))
     {
-#line 360
+#line 363
         if (strcmp(u->slices[i].key, ks) == 0)
         {
             {
                 SliceReq *__nc_ret_0 = (&u->slices[i]);
-#line 356
+#line 359
                 nc_sb_free((&kb));
                 return __nc_ret_0;
             }
         }
     }
-#line 362
-    const char *key = nc_arena_strdup(a, ks, kb.len);
-#line 363
-    StrBuf cb = {0};
-#line 364
-    nc_sb_init((&cb));
 #line 365
-    nc_sb_append((&cb), "nc_slice_");
+    const char *key = nc_arena_strdup(a, ks, kb.len);
 #line 366
-    nc_sb_append_n((&cb), ks, kb.len);
+    StrBuf cb = {0};
 #line 367
-    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+    nc_sb_init((&cb));
 #line 368
-    nc_sb_free((&cb));
+    nc_sb_append((&cb), "nc_slice_");
 #line 369
+    nc_sb_append_n((&cb), ks, kb.len);
+#line 370
+    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+#line 371
+    nc_sb_free((&cb));
+#line 372
     if (u->slice_count == u->slice_cap)
     {
-#line 370
+#line 373
         size_t nc = (u->slice_cap ? (u->slice_cap * 2) : 8);
-#line 371
+#line 374
         SliceReq *ns = (SliceReq *)(nc_arena_alloc(a, (nc * sizeof(SliceReq))));
-#line 372
+#line 375
         if ((u->slice_count > 0))
         {
-#line 373
+#line 376
             memcpy(ns, u->slices, (u->slice_count * sizeof(SliceReq)));
         }
-#line 375
+#line 378
         (u->slices = ns);
-#line 376
+#line 379
         (u->slice_cap = nc);
     }
-#line 378
+#line 381
     SliceReq *r = (&u->slices[u->slice_count]);
-#line 379
+#line 382
     (u->slice_count += 1);
-#line 380
+#line 383
     (r->key = key);
     (r->c_name = cn);
     (r->elem = elem);
-#line 381
+#line 384
     {
         SliceReq *__nc_ret_1 = r;
-#line 356
+#line 359
         nc_sb_free((&kb));
         return __nc_ret_1;
     }
     nc_sb_free((&kb));
 }
 
-#line 384
+#line 387
 const char *nc_std_req_slice(StdUsage *u, Arena *a, const AstType *elem)
 {
-#line 385
+#line 388
     return __nc_f12__nc_req_slice_entry(u, a, elem)->key;
 }
 
-#line 388
+#line 391
 const char *nc_std_req_slice_cname(StdUsage *u, Arena *a, const AstType *elem)
-#line 389
+#line 392
 {
-#line 390
+#line 393
     return __nc_f12__nc_req_slice_entry(u, a, elem)->c_name;
 }
 
-#line 393
-static ResultReq *__nc_f12__nc_req_res_entry(StdUsage *u, Arena *a, const AstType *val_ty)
-#line 394
-{
-#line 395
-    (u->headers |= NC_STD_STDDEF);
 #line 396
-    (u->rt_error = true);
+static ResultReq *__nc_f12__nc_req_res_entry(StdUsage *u, Arena *a, const AstType *val_ty)
 #line 397
-    nc_std_mark_type(u, val_ty);
+{
 #line 398
-    StrBuf kb = {0};
+    (u->headers |= NC_STD_STDDEF);
 #line 399
-    nc_sb_init((&kb));
+    (u->rt_error = true);
 #line 400
+    nc_std_mark_type(u, val_ty);
 #line 401
-    __nc_f12__nc_write_type_key((&kb), val_ty);
+    StrBuf kb = {0};
 #line 402
-    const char *ks = nc_sb_cstr((&kb));
+    nc_sb_init((&kb));
 #line 403
+#line 404
+    __nc_f12__nc_write_type_key((&kb), val_ty);
+#line 405
+    const char *ks = nc_sb_cstr((&kb));
+#line 406
     for (size_t i = 0; (i < u->res_count); (++i))
     {
-#line 404
+#line 407
         if (strcmp(u->results[i].key, ks) == 0)
         {
             {
                 ResultReq *__nc_ret_2 = (&u->results[i]);
-#line 400
+#line 403
                 nc_sb_free((&kb));
                 return __nc_ret_2;
             }
         }
     }
-#line 406
-    const char *key = nc_arena_strdup(a, ks, kb.len);
-#line 407
-    StrBuf cb = {0};
-#line 408
-    nc_sb_init((&cb));
 #line 409
-    nc_sb_append((&cb), "nc_res_");
+    const char *key = nc_arena_strdup(a, ks, kb.len);
 #line 410
-    nc_sb_append_n((&cb), ks, kb.len);
+    StrBuf cb = {0};
 #line 411
-    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+    nc_sb_init((&cb));
 #line 412
-    nc_sb_free((&cb));
+    nc_sb_append((&cb), "nc_res_");
 #line 413
+    nc_sb_append_n((&cb), ks, kb.len);
+#line 414
+    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+#line 415
+    nc_sb_free((&cb));
+#line 416
     if (u->res_count == u->res_cap)
     {
-#line 414
+#line 417
         size_t nc = (u->res_cap ? (u->res_cap * 2) : 8);
-#line 415
+#line 418
         ResultReq *nr = (ResultReq *)(nc_arena_alloc(a, (nc * sizeof(ResultReq))));
-#line 416
+#line 419
         if ((u->res_count > 0))
         {
-#line 417
+#line 420
             memcpy(nr, u->results, (u->res_count * sizeof(ResultReq)));
         }
-#line 419
+#line 422
         (u->results = nr);
-#line 420
+#line 423
         (u->res_cap = nc);
     }
-#line 422
+#line 425
     ResultReq *r = (&u->results[u->res_count]);
-#line 423
+#line 426
     (u->res_count += 1);
-#line 424
+#line 427
     (r->key = key);
     (r->c_name = cn);
     (r->val_ty = val_ty);
-#line 425
+#line 428
     {
         ResultReq *__nc_ret_3 = r;
-#line 400
+#line 403
         nc_sb_free((&kb));
         return __nc_ret_3;
     }
     nc_sb_free((&kb));
 }
 
-#line 428
+#line 431
 const char *nc_std_req_result(StdUsage *u, Arena *a, const AstType *val_ty)
 {
-#line 429
+#line 432
     return __nc_f12__nc_req_res_entry(u, a, val_ty)->key;
 }
 
-#line 432
+#line 435
 const char *nc_std_req_result_cname(StdUsage *u, Arena *a, const AstType *val_ty)
-#line 433
+#line 436
 {
-#line 434
+#line 437
     return __nc_f12__nc_req_res_entry(u, a, val_ty)->c_name;
 }
 
-#line 437
-const char *nc_std_req_error(StdUsage *u, Arena *a, const char *c_name, const char *display_name)
-#line 438
-{
-#line 439
-    (u->rt_error = true);
 #line 440
+const char *nc_std_req_error(StdUsage *u, Arena *a, const char *c_name, const char *display_name)
+#line 441
+{
+#line 442
+    (u->rt_error = true);
+#line 443
     for (size_t i = 0; (i < u->err_count); (++i))
     {
-#line 441
+#line 444
         if (strcmp(u->errors[i].c_name, c_name) == 0)
         {
-#line 442
+#line 445
             return u->errors[i].c_name;
         }
     }
-#line 445
+#line 448
     if (u->err_count == u->err_cap)
     {
-#line 446
+#line 449
         size_t nc = (u->err_cap ? (u->err_cap * 2) : 8);
-#line 447
+#line 450
         ErrSymReq *ne = (ErrSymReq *)(nc_arena_alloc(a, (nc * sizeof(ErrSymReq))));
-#line 448
+#line 451
         if ((u->err_count > 0))
         {
-#line 449
+#line 452
             memcpy(ne, u->errors, (u->err_count * sizeof(ErrSymReq)));
         }
-#line 451
+#line 454
         (u->errors = ne);
-#line 452
+#line 455
         (u->err_cap = nc);
     }
-#line 454
+#line 457
     (u->errors[u->err_count].c_name = nc_arena_strdup(a, c_name, strlen(c_name)));
-#line 456
-    (u->errors[u->err_count].display_name = nc_arena_strdup(a, display_name, strlen(display_name)));
-#line 458
-    (u->err_count += 1);
 #line 459
+    (u->errors[u->err_count].display_name = nc_arena_strdup(a, display_name, strlen(display_name)));
+#line 461
+    (u->err_count += 1);
+#line 462
     return u->errors[(u->err_count - 1)].c_name;
 }
 
-#line 462
+#line 465
 static MapReq *__nc_f12__nc_req_map_entry(StdUsage *u, Arena *a, const AstType *k_ty, const AstType *v_ty)
-#line 463
-{
-#line 464
-    (u->headers |= ((((NC_STD_STDLIB | NC_STD_STDINT) | NC_STD_STDDEF) | NC_STD_STRING) | NC_STD_STDBOOL));
 #line 466
-    (u->rt_trap = true);
+{
 #line 467
-    nc_std_mark_type(u, k_ty);
-#line 468
-    nc_std_mark_type(u, v_ty);
+    (u->headers |= ((((NC_STD_STDLIB | NC_STD_STDINT) | NC_STD_STDDEF) | NC_STD_STRING) | NC_STD_STDBOOL));
 #line 469
-    StrBuf kb = {0};
+    (u->rt_trap = true);
 #line 470
-    nc_sb_init((&kb));
+    nc_std_mark_type(u, k_ty);
 #line 471
+    nc_std_mark_type(u, v_ty);
 #line 472
-    __nc_f12__nc_write_type_key((&kb), k_ty);
+    StrBuf kb = {0};
 #line 473
-    nc_sb_append_c((&kb), '_');
+    nc_sb_init((&kb));
 #line 474
-    __nc_f12__nc_write_type_key((&kb), v_ty);
 #line 475
-    const char *ks = nc_sb_cstr((&kb));
+    __nc_f12__nc_write_type_key((&kb), k_ty);
 #line 476
+    nc_sb_append_c((&kb), '_');
+#line 477
+    __nc_f12__nc_write_type_key((&kb), v_ty);
+#line 478
+    const char *ks = nc_sb_cstr((&kb));
+#line 479
     for (size_t i = 0; (i < u->map_count); (++i))
     {
-#line 477
+#line 480
         if (strcmp(u->maps[i].key, ks) == 0)
         {
             {
                 MapReq *__nc_ret_4 = (&u->maps[i]);
-#line 471
+#line 474
                 nc_sb_free((&kb));
                 return __nc_ret_4;
             }
         }
     }
-#line 479
-    const char *key = nc_arena_strdup(a, ks, kb.len);
-#line 480
-    StrBuf cb = {0};
-#line 481
-    nc_sb_init((&cb));
 #line 482
-    nc_sb_append((&cb), "nc_map_");
+    const char *key = nc_arena_strdup(a, ks, kb.len);
 #line 483
-    nc_sb_append_n((&cb), ks, kb.len);
+    StrBuf cb = {0};
 #line 484
-    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+    nc_sb_init((&cb));
 #line 485
-    nc_sb_free((&cb));
+    nc_sb_append((&cb), "nc_map_");
 #line 486
+    nc_sb_append_n((&cb), ks, kb.len);
+#line 487
+    const char *cn = nc_arena_strdup(a, nc_sb_cstr((&cb)), cb.len);
+#line 488
+    nc_sb_free((&cb));
+#line 489
     if (u->map_count == u->map_cap)
     {
-#line 487
+#line 490
         size_t nc = (u->map_cap ? (u->map_cap * 2) : 4);
-#line 488
+#line 491
         MapReq *nm = (MapReq *)(nc_arena_alloc(a, (nc * sizeof(MapReq))));
-#line 489
+#line 492
         if ((u->map_count > 0))
         {
-#line 490
+#line 493
             memcpy(nm, u->maps, (u->map_count * sizeof(MapReq)));
         }
-#line 492
+#line 495
         (u->maps = nm);
-#line 493
+#line 496
         (u->map_cap = nc);
     }
-#line 495
+#line 498
     MapReq *r = (&u->maps[u->map_count]);
-#line 496
+#line 499
     (u->map_count += 1);
-#line 497
+#line 500
     (r->key = key);
     (r->c_name = cn);
     (r->k_ty = k_ty);
     (r->v_ty = v_ty);
-#line 498
+#line 501
     {
         MapReq *__nc_ret_5 = r;
-#line 471
+#line 474
         nc_sb_free((&kb));
         return __nc_ret_5;
     }
     nc_sb_free((&kb));
 }
 
-#line 501
+#line 504
 const char *nc_std_req_map(StdUsage *u, Arena *a, const AstType *k_ty, const AstType *v_ty)
-#line 502
+#line 505
 {
-#line 503
+#line 506
     return __nc_f12__nc_req_map_entry(u, a, k_ty, v_ty)->key;
 }
 
-#line 506
+#line 509
 const char *nc_std_req_map_cname(StdUsage *u, Arena *a, const AstType *k_ty, const AstType *v_ty)
-#line 507
+#line 510
 {
-#line 508
+#line 511
     return __nc_f12__nc_req_map_entry(u, a, k_ty, v_ty)->c_name;
 }
 
-#line 511
+#line 514
 const char *nc_std_header_name(uint32_t bit)
 {
-#line 512
+#line 515
     if (bit == NC_STD_STDIO)
     {
         return "stdio.h";
     }
-#line 513
+#line 516
     if (bit == NC_STD_STDLIB)
     {
         return "stdlib.h";
     }
-#line 514
+#line 517
     if (bit == NC_STD_STDINT)
     {
         return "stdint.h";
     }
-#line 515
+#line 518
     if (bit == NC_STD_STDBOOL)
     {
         return "stdbool.h";
     }
-#line 516
+#line 519
     if (bit == NC_STD_STDDEF)
     {
         return "stddef.h";
     }
-#line 517
+#line 520
     if (bit == NC_STD_STRING)
     {
         return "string.h";
     }
-#line 518
+#line 521
     if (bit == NC_STD_MATH)
     {
         return "math.h";
     }
-#line 519
+#line 522
     if (bit == NC_STD_WCHAR)
     {
         return "wchar.h";
     }
-#line 520
+#line 523
     if (bit == NC_STD_WCTYPE)
     {
         return "wctype.h";
     }
-#line 521
+#line 524
     if (bit == NC_STD_ERRNO)
     {
         return "errno.h";
     }
-#line 522
+#line 525
     if (bit == NC_STD_TIME)
     {
         return "time.h";
     }
-#line 523
+#line 526
     if (bit == NC_STD_ASSERT)
     {
         return "assert.h";
     }
-#line 524
+#line 527
     if (bit == NC_STD_LIMITS)
     {
         return "limits.h";
     }
-#line 525
+#line 528
     if (bit == NC_STD_STDATOMIC)
     {
         return "stdatomic.h";
     }
-#line 526
+#line 529
     if (bit == NC_STD_SIGNAL)
     {
         return "signal.h";
     }
-#line 527
+#line 530
     if (bit == NC_STD_SETJMP)
     {
         return "setjmp.h";
     }
-#line 528
+#line 531
     if (bit == NC_STD_COMPLEX)
     {
         return "complex.h";
     }
-#line 529
+#line 532
     if (bit == NC_STD_PTHREAD)
     {
         return "pthread.h";
     }
-#line 530
+#line 533
     if (bit == NC_STD_CTYPE)
     {
         return "ctype.h";
     }
-#line 531
+#line 534
     if (bit == NC_STD_STDARG)
     {
         return "stdarg.h";
     }
-#line 532
+#line 535
     return NULL;
 }
 
@@ -10339,81 +10339,81 @@ AstDecl *nc_p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc)
 void nc_p_prescan_types(Parser *p)
 {
 #line 134
-    static const char *builtin_types[29] = { "size_t", "ptrdiff_t", "time_t", "clock_t", "FILE", "wchar_t", "sig_atomic_t", "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t", "uintptr_t", "pthread_t", "pthread_mutex_t", "pthread_cond_t", "pthread_attr_t", "va_list", "DIR", "pid_t", "LARGE_INTEGER", "WIN32_FIND_DATAA", "HANDLE" };
-#line 143
-    for (size_t i = 0; (i < 29); (++i))
-    {
+    static const char *builtin_types[33] = { "size_t", "ptrdiff_t", "time_t", "clock_t", "FILE", "wchar_t", "sig_atomic_t", "max_align_t", "jmp_buf", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t", "uintptr_t", "pthread_t", "pthread_mutex_t", "pthread_cond_t", "pthread_attr_t", "va_list", "DIR", "pid_t", "LARGE_INTEGER", "WIN32_FIND_DATAA", "HANDLE", "socklen_t", "SOCKET", "WSADATA", "DWORD" };
 #line 144
+    for (size_t i = 0; (i < 33); (++i))
+    {
+#line 145
         nc_p_register_type(p, nc_intern_cstr(p->intern, builtin_types[i]));
     }
-#line 146
+#line 147
     for (size_t i = 0; ((i + 1) < p->count); (++i))
     {
-#line 147
-        TokenKind k = p->toks[i].kind;
 #line 148
+        TokenKind k = p->toks[i].kind;
+#line 149
         if (((((k == TokenKind__TOK_KW_TAGGED) && ((i + 2) < p->count)) && (p->toks[(i + 1)].kind == TokenKind__TOK_KW_UNION)) && (p->toks[(i + 2)].kind == TokenKind__TOK_IDENT)))
-#line 150
-        {
 #line 151
+        {
+#line 152
             nc_p_register_type(p, p->toks[(i + 2)].text);
         }
         else
-#line 152
+#line 153
         if (((((k == TokenKind__TOK_KW_STRUCT) || (k == TokenKind__TOK_KW_UNION)) || (k == TokenKind__TOK_KW_ENUM)) && (p->toks[(i + 1)].kind == TokenKind__TOK_IDENT)))
-#line 154
-        {
 #line 155
+        {
+#line 156
             nc_p_register_type(p, p->toks[(i + 1)].text);
         }
         else
-#line 156
+#line 157
         if (k == TokenKind__TOK_KW_TYPEDEF)
         {
-#line 157
-            size_t j = (i + 1);
 #line 158
-            const char *last = NULL;
+            size_t j = (i + 1);
 #line 159
+            const char *last = NULL;
+#line 160
             while (((((j < p->count) && (p->toks[j].kind != TokenKind__TOK_SEMI)) && (p->toks[j].kind != TokenKind__TOK_NEWLINE)) && (p->toks[j].kind != TokenKind__TOK_EOF)))
             {
-#line 162
+#line 163
                 if (p->toks[j].kind == TokenKind__TOK_IDENT)
                 {
-#line 163
+#line 164
                     (last = p->toks[j].text);
                 }
-#line 165
+#line 166
                 if (p->toks[j].kind == TokenKind__TOK_LBRACE)
                 {
-#line 166
-                    int32_t dep = 1;
 #line 167
-                    (j += 1);
+                    int32_t dep = 1;
 #line 168
+                    (j += 1);
+#line 169
                     while (((j < p->count) && (dep > 0)))
                     {
-#line 169
+#line 170
                         if (p->toks[j].kind == TokenKind__TOK_LBRACE)
                         {
                             (dep += 1);
                         }
                         else
-#line 170
+#line 171
                         if (p->toks[j].kind == TokenKind__TOK_RBRACE)
                         {
                             (dep -= 1);
                         }
-#line 171
+#line 172
                         (j += 1);
                     }
-#line 173
+#line 174
                     continue;
                 }
-#line 175
+#line 176
                 (j += 1);
             }
-#line 177
+#line 178
             if (last != NULL)
             {
                 nc_p_register_type(p, last);
@@ -16515,71 +16515,93 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, s
 #line 360
         nc_std_req_result(s->usage, s->arena, inst->ty->base);
     }
+    else
+#line 361
+    if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_SLICE)))
+    {
 #line 362
+        nc_std_req_slice(s->usage, s->arena, inst->ty->base);
+    }
+#line 364
     if ((recipe->param_count > 0))
     {
-#line 363
-        (inst->params = (Param *)(nc_arena_alloc(s->arena, (recipe->param_count * sizeof(Param)))));
 #line 365
+        (inst->params = (Param *)(nc_arena_alloc(s->arena, (recipe->param_count * sizeof(Param)))));
+#line 367
         for (size_t i = 0; (i < recipe->param_count); (++i))
         {
-#line 366
+#line 368
             (inst->params[i] = recipe->params[i]);
-#line 367
-            (inst->params[i].ty = nc_s_subst_type(s, recipe->params[i].ty, recipe->type_params, targs, n));
 #line 369
-            (inst->params[i].def_val = nc_s_clone_expr(s, recipe->params[i].def_val, recipe->type_params, targs, n));
+            (inst->params[i].ty = nc_s_subst_type(s, recipe->params[i].ty, recipe->type_params, targs, n));
 #line 371
+            (inst->params[i].def_val = nc_s_clone_expr(s, recipe->params[i].def_val, recipe->type_params, targs, n));
+#line 373
             nc_std_mark_type(s->usage, inst->params[i].ty);
+#line 374
+            if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_SLICE)))
+#line 375
+            {
+#line 376
+                nc_std_req_slice(s->usage, s->arena, inst->params[i].ty->base);
+            }
+            else
+#line 377
+            if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_RESULT)))
+#line 378
+            {
+#line 379
+                nc_std_req_result(s->usage, s->arena, inst->params[i].ty->base);
+            }
         }
     }
-#line 374
-    (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
-#line 376
-    __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
-#line 378
-    __nc_f27__nc_mono_fn_put(s, inst);
-#line 380
-    AstDecl *prev_fn = s->cur_fn;
-#line 381
-    uint32_t prev_fid = s->cur_file_id;
-#line 382
-    bool prev_mut = s->saw_self_mut;
 #line 383
-    Scope *prev_sc = s->scope;
-#line 384
-    size_t prev_base = s->local_base;
+    (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
 #line 385
-    (s->cur_fn = inst);
-#line 386
-    (s->cur_file_id = inst->file_id);
+    __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
 #line 387
-    (s->saw_self_mut = false);
-#line 388
-    (s->local_base = s->local_count);
+    __nc_f27__nc_mono_fn_put(s, inst);
 #line 389
-    nc_s_push_scope(s);
+    AstDecl *prev_fn = s->cur_fn;
 #line 390
+    uint32_t prev_fid = s->cur_file_id;
+#line 391
+    bool prev_mut = s->saw_self_mut;
+#line 392
+    Scope *prev_sc = s->scope;
+#line 393
+    size_t prev_base = s->local_base;
+#line 394
+    (s->cur_fn = inst);
+#line 395
+    (s->cur_file_id = inst->file_id);
+#line 396
+    (s->saw_self_mut = false);
+#line 397
+    (s->local_base = s->local_count);
+#line 398
+    nc_s_push_scope(s);
+#line 399
     for (size_t i = 0; (i < inst->param_count); (++i))
     {
-#line 391
+#line 400
         nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, inst->params[i].name, inst->params[i].ty, NULL);
     }
-#line 394
+#line 403
     nc_s_check_stmt(s, inst->body);
-#line 395
+#line 404
     nc_s_pop_scope(s);
-#line 396
+#line 405
     (s->local_base = prev_base);
-#line 397
+#line 406
     (s->scope = prev_sc);
-#line 398
+#line 407
     (s->saw_self_mut = prev_mut);
-#line 399
+#line 408
     (s->cur_file_id = prev_fid);
-#line 400
+#line 409
     (s->cur_fn = prev_fn);
-#line 401
+#line 410
     return inst;
 }
 
@@ -28911,198 +28933,214 @@ static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi
         }
     }
 #line 114
+    int32_t pp_depth = 0;
+#line 115
     for (size_t di = 0; (di < af->decl_count); (++di))
     {
-#line 115
-        const AstDecl *d = af->decls[di];
 #line 116
+        const AstDecl *d = af->decls[di];
+#line 117
         if ((d->type_param_count > 0))
         {
             continue;
         }
-#line 117
+#line 118
         if ((((d->kind == DeclKind__DK_FUNC) && d->is_static) && (d->owner_type == NULL)))
         {
-#line 118
-            nc_em_fn_sig(e, o, d);
 #line 119
+            nc_em_fn_sig(e, o, d);
+#line 120
             nc_sb_append(o, ";\n");
         }
         else
-#line 120
+#line 121
         if (d->kind == DeclKind__DK_VAR)
         {
-#line 121
+#line 122
             if (d->is_static)
             {
                 nc_sb_append(o, "static ");
             }
-#line 122
+#line 123
             if (d->is_extern)
             {
                 nc_sb_append(o, "extern ");
             }
-#line 123
+#line 124
             if (d->is_thread_local)
             {
                 nc_sb_append(o, "_Thread_local ");
             }
-#line 124
-            const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
 #line 125
-            nc_em_type(e, o, d->ty, dn);
+            const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
 #line 126
+            nc_em_type(e, o, d->ty, dn);
+#line 127
             if (((!d->is_extern) && (!d->is_uninit)))
             {
-#line 127
-                nc_sb_append(o, " = ");
 #line 128
+                nc_sb_append(o, " = ");
+#line 129
                 if (d->init_expr != NULL)
                 {
-#line 129
+#line 130
                     nc_em_expr(e, o, d->init_expr, d->ty);
                 }
                 else
-#line 130
-                {
 #line 131
+                {
+#line 132
                     nc_em_zero_init(e, o, d->ty);
                 }
             }
-#line 134
+#line 135
             nc_sb_append(o, ";\n");
         }
         else
-#line 135
+#line 136
         if (((d->kind == DeclKind__DK_PREPROC) && (d->text != NULL)))
         {
-#line 136
-            if (strncmp(d->text, "#include", 8) != 0)
-            {
 #line 137
+            bool is_if = (strncmp(d->text, "#if", 3) == 0);
+#line 138
+            bool is_end = (strncmp(d->text, "#endif", 6) == 0);
+#line 139
+            if (is_if)
+            {
+                (pp_depth += 1);
+            }
+#line 140
+            if (((strncmp(d->text, "#include", 8) != 0) || (pp_depth > 0)))
+            {
+#line 141
                 nc_sb_printf(o, "%s\n", d->text);
+            }
+#line 143
+            if ((is_end && (pp_depth > 0)))
+            {
+                (pp_depth -= 1);
             }
         }
     }
-#line 141
+#line 146
     nc_sb_append_c(o, '\n');
-#line 143
+#line 148
     for (size_t di = 0; (di < af->decl_count); (++di))
     {
-#line 144
+#line 149
         AstDecl *d = af->decls[di];
-#line 145
+#line 150
         if ((((d->kind != DeclKind__DK_FUNC) || (d->body == NULL)) || (d->type_param_count > 0)))
         {
-#line 146
+#line 151
             continue;
         }
-#line 148
-        (e->cur_fn = d);
-#line 149
-        (e->defer_top = NULL);
-#line 150
-        nc_em_line(e, d->loc);
-#line 151
-        nc_em_fn_sig(e, o, d);
-#line 152
-        nc_sb_append(o, "\n");
 #line 153
-        nc_em_stmt(e, d->body);
+        (e->cur_fn = d);
 #line 154
-        nc_sb_append_c(o, '\n');
+        (e->defer_top = NULL);
 #line 155
+        nc_em_line(e, d->loc);
+#line 156
+        nc_em_fn_sig(e, o, d);
+#line 157
+        nc_sb_append(o, "\n");
+#line 158
+        nc_em_stmt(e, d->body);
+#line 159
+        nc_sb_append_c(o, '\n');
+#line 160
         (e->cur_fn = NULL);
     }
-#line 158
+#line 163
     if (((fi == 0) && e->usage->has_str_args_main))
     {
-#line 159
+#line 164
         static const char *const WRAP[12] = { "int main(int argc, char **argv) {", "    nc_str args_buf[argc > 0 ? argc : 1];", "    for (int i = 0; i < argc; ++i) {", "        size_t n = 0; while (argv[i][n]) ++n;", "        args_buf[i].ptr = (const uint8_t *)argv[i];", "        args_buf[i].len = n;", "        args_buf[i].cap = 0;", "    }", "    return __nc_user_main((nc_slice_c_str){ args_buf, ", "        (size_t)argc });", "}" };
-#line 172
+#line 177
         nc_em_lines(o, WRAP, 11);
     }
-#line 175
-    StrBuf fname = {0};
-#line 176
-    StrBuf full = {0};
-#line 177
-    nc_sb_init((&fname));
-#line 178
-    nc_sb_init((&full));
-#line 179
-    __nc_f45__nc_base_c_name(af->path, (&fname));
 #line 180
-    nc_sb_printf((&full), "%s/%s", out_dir, nc_sb_cstr((&fname)));
+    StrBuf fname = {0};
 #line 181
-    bool ok = nc_plat_write_file(nc_sb_cstr((&full)), nc_sb_cstr(o), o->len);
+    StrBuf full = {0};
 #line 182
-    nc_sb_free((&fname));
+    nc_sb_init((&fname));
 #line 183
-    nc_sb_free((&full));
+    nc_sb_init((&full));
 #line 184
+    __nc_f45__nc_base_c_name(af->path, (&fname));
+#line 185
+    nc_sb_printf((&full), "%s/%s", out_dir, nc_sb_cstr((&fname)));
+#line 186
+    bool ok = nc_plat_write_file(nc_sb_cstr((&full)), nc_sb_cstr(o), o->len);
+#line 187
+    nc_sb_free((&fname));
+#line 188
+    nc_sb_free((&full));
+#line 189
     return ok;
 }
 
-#line 187
+#line 192
 bool nc_emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage, LoadedUnit *unit, Sema *sema, bool no_bounds_check, const char *out_dir)
-#line 189
+#line 194
 {
-#line 190
+#line 195
     if ((!nc_plat_mkdir(out_dir)))
     {
-#line 191
+#line 196
         fprintf(stderr, "neoc: error: cannot create directory '%s'\n", out_dir);
-#line 192
+#line 197
         return false;
     }
-#line 195
-    Emitter e = { 0 };
-#line 196
-    (e.arena = arena);
-#line 197
-    (e.diag = diag);
-#line 198
-    (e.usage = usage);
-#line 199
-    (e.unit = unit);
 #line 200
-    (e.sema = sema);
+    Emitter e = { 0 };
 #line 201
-    (e.no_bounds_check = no_bounds_check);
+    (e.arena = arena);
 #line 202
-    (e.emit_lines = true);
+    (e.diag = diag);
 #line 203
-    (e.cur_file_id = 0xFFFFFFFF);
+    (e.usage = usage);
 #line 204
-    nc_sb_init((&e.out));
+    (e.unit = unit);
 #line 205
-    nc_sb_init((&e.pre));
+    (e.sema = sema);
 #line 206
-    nc_sb_init((&e.post));
+    (e.no_bounds_check = no_bounds_check);
+#line 207
+    (e.emit_lines = true);
 #line 208
-    nc_em_prepare_usage(arena, usage);
+    (e.cur_file_id = 0xFFFFFFFF);
 #line 209
-    __nc_f45__nc_emit_shared_header((&e), out_dir);
+    nc_sb_init((&e.out));
+#line 210
+    nc_sb_init((&e.pre));
 #line 211
+    nc_sb_init((&e.post));
+#line 213
+    nc_em_prepare_usage(arena, usage);
+#line 214
+    __nc_f45__nc_emit_shared_header((&e), out_dir);
+#line 216
     bool ok = true;
-#line 212
+#line 217
     for (size_t fi = 0; (fi < unit->file_count); (++fi))
     {
-#line 213
+#line 218
         if ((!__nc_f45__nc_emit_single_nc((&e), (&unit->files[fi]), fi, out_dir)))
         {
-#line 214
+#line 219
             (ok = false);
         }
     }
-#line 218
+#line 223
     nc_sb_free((&e.out));
-#line 219
+#line 224
     nc_sb_free((&e.post));
-#line 220
+#line 225
     nc_sb_free((&e.pre));
-#line 221
+#line 226
     return (ok && (diag->error_count == 0));
 }
 

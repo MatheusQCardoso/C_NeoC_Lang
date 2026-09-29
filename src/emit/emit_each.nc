@@ -111,6 +111,7 @@ static bool nc_emit_single_nc(Emitter *e, const AstFile *af, usize fi,
         if (e->usage->err_count > 0) nc_sb_append_c(o, '\n')
     }
 
+    i32 pp_depth = 0
     for (usize di = 0; di < af->decl_count; ++di) {
         const AstDecl *d = af->decls[di]
         if (d->type_param_count > 0) continue
@@ -133,9 +134,13 @@ static bool nc_emit_single_nc(Emitter *e, const AstFile *af, usize fi,
             }
             nc_sb_append(o, ";\n")
         } else if (d->kind == .DK_PREPROC && d->text != nil) {
-            if (strncmp(d->text, "#include", 8) != 0) {
+            bool is_if = (strncmp(d->text, "#if", 3) == 0)
+            bool is_end = (strncmp(d->text, "#endif", 6) == 0)
+            if (is_if) pp_depth += 1
+            if (strncmp(d->text, "#include", 8) != 0 || pp_depth > 0) {
                 nc_sb_printf(o, "%s\n", d->text)
             }
+            if (is_end && pp_depth > 0) pp_depth -= 1
         }
     }
     nc_sb_append_c(o, '\n')
