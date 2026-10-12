@@ -45,6 +45,7 @@ static void nc_emit_shared_header(Emitter *e, const char *out_dir) {
     e->extern_errors = true
     nc_em_decl_fwd(e)
     nc_em_runtime_core(e)
+    nc_em_map_typedefs(e)
     nc_em_decl_bodies(e)
     nc_em_runtime_post(e)
     e->extern_errors = false

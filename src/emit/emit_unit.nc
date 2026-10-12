@@ -357,6 +357,7 @@ bool nc_emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage,
     }
     nc_em_decl_fwd(&e)
     nc_em_runtime_core(&e)
+    nc_em_map_typedefs(&e)
     nc_em_decl_bodies(&e)
     nc_em_runtime_post(&e)
     nc_em_maps(&e)

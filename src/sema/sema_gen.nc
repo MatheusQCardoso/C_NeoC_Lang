@@ -275,6 +275,12 @@ AstType *nc_s_resolve_type(Sema *s, AstType *ty) {
         }
         return ty->base
     }
+    if (ty->kind == .TY_MAP) {
+        ty->base = nc_s_resolve_type(s, ty->base)
+        ty->val_ty = nc_s_resolve_type(s, ty->val_ty)
+        nc_std_req_map(s->usage, s->arena, ty->base, ty->val_ty)
+        return ty
+    }
     if (ty->kind == .TY_PTR || ty->kind == .TY_SLICE ||
         ty->kind == .TY_ARRAY || ty->kind == .TY_RESULT) {
         ty->base = nc_s_resolve_type(s, ty->base)

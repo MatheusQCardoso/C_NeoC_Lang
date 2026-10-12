@@ -970,7 +970,7 @@ int32_t nc_driver_gen(const CliOptions *opts);
 int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.44.0";
+const char *NC_CLI_VERSION = "0.45.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1331,6 +1331,9 @@ void nc_em_runtime_post(Emitter *e);
 void nc_em_prepare_usage(Arena *arena, StdUsage *usage);
 static bool __nc_f37__nc_is_scalar_int_key(Emitter *e, const AstType *kt);
 static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname, const AstType *kt);
+static bool __nc_f37__nc_map_is_builtin_kv(const MapReq *req);
+static void __nc_f37__nc_emit_map_struct(Emitter *e, const MapReq *req);
+void nc_em_map_typedefs(Emitter *e);
 static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req);
 void nc_em_maps(Emitter *e);
 const char *nc_em_map_name(Emitter *e, const AstType *mty);
@@ -3155,105 +3158,107 @@ bool nc_emit_unit_c(Arena *arena, DiagEngine *diag, StdUsage *usage, LoadedUnit 
 #line 359
     nc_em_runtime_core((&e));
 #line 360
-    nc_em_decl_bodies((&e));
+    nc_em_map_typedefs((&e));
 #line 361
-    nc_em_runtime_post((&e));
+    nc_em_decl_bodies((&e));
 #line 362
-    nc_em_maps((&e));
+    nc_em_runtime_post((&e));
 #line 363
+    nc_em_maps((&e));
+#line 364
     nc_em_prototypes((&e));
-#line 365
+#line 366
     for (size_t i = 0; (i < e.sema->mono_func_count); (++i))
     {
-#line 366
-        AstDecl *d = e.sema->mono_funcs[i];
 #line 367
-        (e.sema->cur_file_id = d->file_id);
+        AstDecl *d = e.sema->mono_funcs[i];
 #line 368
-        (e.cur_fn = d);
+        (e.sema->cur_file_id = d->file_id);
 #line 369
-        (e.defer_top = NULL);
+        (e.cur_fn = d);
 #line 370
-        nc_em_line((&e), d->loc);
+        (e.defer_top = NULL);
 #line 371
-        nc_em_fn_sig((&e), (&e.out), d);
+        nc_em_line((&e), d->loc);
 #line 372
-        nc_sb_append((&e.out), "\n");
+        nc_em_fn_sig((&e), (&e.out), d);
 #line 373
-        nc_em_stmt((&e), d->body);
+        nc_sb_append((&e.out), "\n");
 #line 374
-        nc_sb_append_c((&e.out), '\n');
+        nc_em_stmt((&e), d->body);
 #line 375
+        nc_sb_append_c((&e.out), '\n');
+#line 376
         (e.cur_fn = NULL);
     }
-#line 378
+#line 379
     for (size_t fi = 0; (fi < unit->file_count); (++fi))
     {
-#line 379
-        const AstFile *af = (&unit->files[fi]);
 #line 380
-        (e.cur_file_path = af->path);
+        const AstFile *af = (&unit->files[fi]);
 #line 381
-        (e.sema->cur_file_id = af->file_id);
+        (e.cur_file_path = af->path);
 #line 382
+        (e.sema->cur_file_id = af->file_id);
+#line 383
         for (size_t di = 0; (di < af->decl_count); (++di))
         {
-#line 383
-            AstDecl *d = af->decls[di];
 #line 384
-            if ((((d->kind != DeclKind__DK_FUNC) || (d->body == NULL)) || (d->type_param_count > 0)))
+            AstDecl *d = af->decls[di];
 #line 385
-            {
+            if ((((d->kind != DeclKind__DK_FUNC) || (d->body == NULL)) || (d->type_param_count > 0)))
 #line 386
-                continue;
-            }
-#line 388
-            if (((is_test_mode && (strcmp(d->name, "main") == 0)) && (d->owner_type == NULL)))
-#line 389
             {
-#line 390
+#line 387
                 continue;
             }
-#line 392
-            (e.cur_fn = d);
+#line 389
+            if (((is_test_mode && (strcmp(d->name, "main") == 0)) && (d->owner_type == NULL)))
+#line 390
+            {
+#line 391
+                continue;
+            }
 #line 393
-            (e.defer_top = NULL);
+            (e.cur_fn = d);
 #line 394
-            nc_em_line((&e), d->loc);
+            (e.defer_top = NULL);
 #line 395
-            nc_em_fn_sig((&e), (&e.out), d);
+            nc_em_line((&e), d->loc);
 #line 396
-            nc_sb_append((&e.out), "\n");
+            nc_em_fn_sig((&e), (&e.out), d);
 #line 397
-            nc_em_stmt((&e), d->body);
+            nc_sb_append((&e.out), "\n");
 #line 398
-            nc_sb_append_c((&e.out), '\n');
+            nc_em_stmt((&e), d->body);
 #line 399
+            nc_sb_append_c((&e.out), '\n');
+#line 400
             (e.cur_fn = NULL);
         }
     }
-#line 403
+#line 404
     if (is_test_mode)
     {
-#line 404
+#line 405
         nc_em_emit_test_runner((&e));
     }
     else
-#line 405
+#line 406
     if (usage->has_str_args_main)
     {
-#line 406
+#line 407
         static const char *const WRAP[12] = { "int main(int argc, char **argv) {", "    nc_str args_buf[argc > 0 ? argc : 1];", "    for (int i = 0; i < argc; ++i) {", "        size_t n = 0; while (argv[i][n]) ++n;", "        args_buf[i].ptr = (const uint8_t *)argv[i];", "        args_buf[i].len = n;", "        args_buf[i].cap = 0;", "    }", "    return __nc_user_main((nc_slice_c_str){ args_buf, ", "        (size_t)argc });", "}" };
-#line 419
+#line 420
         nc_em_lines((&e.out), WRAP, 11);
     }
-#line 422
-    ((*out) = e.out);
 #line 423
-    nc_sb_free((&e.post));
+    ((*out) = e.out);
 #line 424
-    nc_sb_free((&e.pre));
+    nc_sb_free((&e.post));
 #line 425
+    nc_sb_free((&e.pre));
+#line 426
     return (diag->error_count == 0);
 }
 
@@ -16361,247 +16366,259 @@ AstType *nc_s_resolve_type(Sema *s, AstType *ty)
         return ty->base;
     }
 #line 278
-    if (((((ty->kind == TypeKind__TY_PTR) || (ty->kind == TypeKind__TY_SLICE)) || (ty->kind == TypeKind__TY_ARRAY)) || (ty->kind == TypeKind__TY_RESULT)))
-#line 279
+    if (ty->kind == TypeKind__TY_MAP)
     {
-#line 280
+#line 279
         (ty->base = nc_s_resolve_type(s, ty->base));
+#line 280
+        (ty->val_ty = nc_s_resolve_type(s, ty->val_ty));
 #line 281
+        nc_std_req_map(s->usage, s->arena, ty->base, ty->val_ty);
+#line 282
         return ty;
     }
-#line 283
+#line 284
+    if (((((ty->kind == TypeKind__TY_PTR) || (ty->kind == TypeKind__TY_SLICE)) || (ty->kind == TypeKind__TY_ARRAY)) || (ty->kind == TypeKind__TY_RESULT)))
+#line 285
+    {
+#line 286
+        (ty->base = nc_s_resolve_type(s, ty->base));
+#line 287
+        return ty;
+    }
+#line 289
     if ((((ty->kind == TypeKind__TY_NAMED) && (ty->type_arg_count > 0)) && (ty->name != NULL)))
     {
-#line 284
+#line 290
         for (size_t i = 0; (i < ty->type_arg_count); (++i))
         {
-#line 285
+#line 291
             (ty->type_args[i] = nc_s_resolve_type(s, ty->type_args[i]));
         }
-#line 287
-        Symbol *sym = nc_s_lookup_type(s, ty->name);
-#line 288
-        if ((((sym != NULL) && (sym->decl != NULL)) && (sym->decl->type_param_count == ty->type_arg_count)))
-#line 289
-        {
-#line 290
-            AstDecl *inst = nc_s_instantiate_struct(s, sym->decl, ty->type_args, ty->type_arg_count);
-#line 292
-            (ty->name = inst->name);
 #line 293
-            (ty->type_args = NULL);
+        Symbol *sym = nc_s_lookup_type(s, ty->name);
 #line 294
+        if ((((sym != NULL) && (sym->decl != NULL)) && (sym->decl->type_param_count == ty->type_arg_count)))
+#line 295
+        {
+#line 296
+            AstDecl *inst = nc_s_instantiate_struct(s, sym->decl, ty->type_args, ty->type_arg_count);
+#line 298
+            (ty->name = inst->name);
+#line 299
+            (ty->type_args = NULL);
+#line 300
             (ty->type_arg_count = 0);
         }
     }
-#line 297
+#line 303
     return ty;
 }
 
-#line 300
+#line 306
 static void __nc_f27__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings)
-#line 302
+#line 308
 {
-#line 303
+#line 309
     if (((pty == NULL) || (aty == NULL)))
     {
         return;
     }
-#line 304
+#line 310
     if ((((pty->kind == TypeKind__TY_NAMED) && (pty->name != NULL)) && (pty->type_arg_count == 0)))
-#line 305
+#line 311
     {
-#line 306
+#line 312
         for (size_t i = 0; (i < recipe->type_param_count); (++i))
         {
-#line 307
+#line 313
             if (((strcmp(pty->name, recipe->type_params[i]) == 0) && (bindings[i] == NULL)))
-#line 308
+#line 314
             {
-#line 309
+#line 315
                 (bindings[i] = aty);
-#line 310
+#line 316
                 return;
             }
         }
     }
-#line 314
+#line 320
     if (((((pty->kind == TypeKind__TY_PTR) || (pty->kind == TypeKind__TY_SLICE)) || (pty->kind == TypeKind__TY_ARRAY)) && (pty->kind == aty->kind)))
-#line 315
+#line 321
     {
-#line 316
+#line 322
         __nc_f27__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
     }
 }
 
-#line 320
-bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs)
-#line 322
-{
-#line 323
-    size_t n = recipe->type_param_count;
-#line 324
-    AstType * *binds = (AstType * *)(nc_arena_alloc_zero(s->arena, (n * sizeof(AstType *))));
 #line 326
+bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs)
+#line 328
+{
+#line 329
+    size_t n = recipe->type_param_count;
+#line 330
+    AstType * *binds = (AstType * *)(nc_arena_alloc_zero(s->arena, (n * sizeof(AstType *))));
+#line 332
     for (size_t i = 0; ((i < arg_count) && (i < recipe->param_count)); (++i))
     {
-#line 327
+#line 333
         AstType *at = args[i]->ty;
-#line 328
+#line 334
         if (at == NULL)
         {
             (at = nc_s_check_expr(s, args[i], NULL));
         }
-#line 329
+#line 335
         __nc_f27__nc_infer_from_pair(s, recipe, recipe->params[i].ty, at, binds);
     }
-#line 331
+#line 337
     for (size_t i = 0; (i < n); (++i))
     {
-#line 332
+#line 338
         if (binds[i] == NULL)
         {
             return false;
         }
     }
-#line 334
+#line 340
     ((*out_targs) = binds);
-#line 335
+#line 341
     return true;
 }
 
-#line 338
+#line 344
 AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n, SourceLoc call_loc)
-#line 340
+#line 346
 {
-#line 341
+#line 347
     const char *mname = __nc_f27__nc_mangle_generic(s->arena, recipe->name, targs, n);
-#line 342
+#line 348
     AstDecl *found = __nc_f27__nc_mono_fn_find(s, mname);
-#line 343
+#line 349
     if (found != NULL)
     {
         return found;
     }
-#line 344
+#line 350
     if (n != recipe->type_param_count)
     {
-#line 345
+#line 351
         nc_diag_errorf(s->diag, call_loc, "wrong number of type arguments for '%s'", recipe->name);
-#line 348
+#line 354
         return NULL;
     }
-#line 350
-    AstDecl *inst = (AstDecl *)(nc_arena_alloc(s->arena, sizeof(AstDecl)));
-#line 351
-    ((*inst) = (*recipe));
-#line 352
-    (inst->c_name = mname);
-#line 353
-    (inst->is_static = true);
-#line 354
-    (inst->is_inline = true);
-#line 355
-    (inst->type_params = NULL);
 #line 356
-    (inst->type_param_count = 0);
+    AstDecl *inst = (AstDecl *)(nc_arena_alloc(s->arena, sizeof(AstDecl)));
 #line 357
-    (inst->ty = nc_s_subst_type(s, recipe->ty, recipe->type_params, targs, n));
+    ((*inst) = (*recipe));
 #line 358
-    nc_std_mark_type(s->usage, inst->ty);
+    (inst->c_name = mname);
 #line 359
+    (inst->is_static = true);
+#line 360
+    (inst->is_inline = true);
+#line 361
+    (inst->type_params = NULL);
+#line 362
+    (inst->type_param_count = 0);
+#line 363
+    (inst->ty = nc_s_subst_type(s, recipe->ty, recipe->type_params, targs, n));
+#line 364
+    nc_std_mark_type(s->usage, inst->ty);
+#line 365
     if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_RESULT)))
     {
-#line 360
+#line 366
         nc_std_req_result(s->usage, s->arena, inst->ty->base);
     }
     else
-#line 361
+#line 367
     if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_SLICE)))
     {
-#line 362
+#line 368
         nc_std_req_slice(s->usage, s->arena, inst->ty->base);
     }
-#line 364
+#line 370
     if ((recipe->param_count > 0))
     {
-#line 365
+#line 371
         (inst->params = (Param *)(nc_arena_alloc(s->arena, (recipe->param_count * sizeof(Param)))));
-#line 367
+#line 373
         for (size_t i = 0; (i < recipe->param_count); (++i))
         {
-#line 368
-            (inst->params[i] = recipe->params[i]);
-#line 369
-            (inst->params[i].ty = nc_s_subst_type(s, recipe->params[i].ty, recipe->type_params, targs, n));
-#line 371
-            (inst->params[i].def_val = nc_s_clone_expr(s, recipe->params[i].def_val, recipe->type_params, targs, n));
-#line 373
-            nc_std_mark_type(s->usage, inst->params[i].ty);
 #line 374
-            if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_SLICE)))
+            (inst->params[i] = recipe->params[i]);
 #line 375
+            (inst->params[i].ty = nc_s_subst_type(s, recipe->params[i].ty, recipe->type_params, targs, n));
+#line 377
+            (inst->params[i].def_val = nc_s_clone_expr(s, recipe->params[i].def_val, recipe->type_params, targs, n));
+#line 379
+            nc_std_mark_type(s->usage, inst->params[i].ty);
+#line 380
+            if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_SLICE)))
+#line 381
             {
-#line 376
+#line 382
                 nc_std_req_slice(s->usage, s->arena, inst->params[i].ty->base);
             }
             else
-#line 377
+#line 383
             if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_RESULT)))
-#line 378
+#line 384
             {
-#line 379
+#line 385
                 nc_std_req_result(s->usage, s->arena, inst->params[i].ty->base);
             }
         }
     }
-#line 383
-    (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
-#line 385
-    __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
-#line 387
-    __nc_f27__nc_mono_fn_put(s, inst);
 #line 389
-    AstDecl *prev_fn = s->cur_fn;
-#line 390
-    uint32_t prev_fid = s->cur_file_id;
+    (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
 #line 391
-    bool prev_mut = s->saw_self_mut;
-#line 392
-    Scope *prev_sc = s->scope;
+    __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
 #line 393
-    size_t prev_base = s->local_base;
-#line 394
-    (s->cur_fn = inst);
+    __nc_f27__nc_mono_fn_put(s, inst);
 #line 395
-    (s->cur_file_id = inst->file_id);
+    AstDecl *prev_fn = s->cur_fn;
 #line 396
-    (s->saw_self_mut = false);
+    uint32_t prev_fid = s->cur_file_id;
 #line 397
-    (s->local_base = s->local_count);
+    bool prev_mut = s->saw_self_mut;
 #line 398
-    nc_s_push_scope(s);
+    Scope *prev_sc = s->scope;
 #line 399
+    size_t prev_base = s->local_base;
+#line 400
+    (s->cur_fn = inst);
+#line 401
+    (s->cur_file_id = inst->file_id);
+#line 402
+    (s->saw_self_mut = false);
+#line 403
+    (s->local_base = s->local_count);
+#line 404
+    nc_s_push_scope(s);
+#line 405
     for (size_t i = 0; (i < inst->param_count); (++i))
     {
-#line 400
+#line 406
         nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, inst->params[i].name, inst->params[i].ty, NULL);
     }
-#line 403
-    nc_s_check_stmt(s, inst->body);
-#line 404
-    nc_s_pop_scope(s);
-#line 405
-    (s->local_base = prev_base);
-#line 406
-    (s->scope = prev_sc);
-#line 407
-    (s->saw_self_mut = prev_mut);
-#line 408
-    (s->cur_file_id = prev_fid);
 #line 409
-    (s->cur_fn = prev_fn);
+    nc_s_check_stmt(s, inst->body);
 #line 410
+    nc_s_pop_scope(s);
+#line 411
+    (s->local_base = prev_base);
+#line 412
+    (s->scope = prev_sc);
+#line 413
+    (s->saw_self_mut = prev_mut);
+#line 414
+    (s->cur_file_id = prev_fid);
+#line 415
+    (s->cur_fn = prev_fn);
+#line 416
     return inst;
 }
 
@@ -23803,443 +23820,482 @@ static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mna
 }
 
 #line 65
-static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req)
+static bool __nc_f37__nc_map_is_builtin_kv(const MapReq *req)
 {
 #line 66
-    StrBuf *o = (&e->out);
-#line 67
-    StrBuf mb = {0};
-#line 68
-    nc_sb_init((&mb));
+    return ((req->k_ty->kind != TypeKind__TY_NAMED) && (req->v_ty->kind != TypeKind__TY_NAMED));
+}
+
 #line 69
-    nc_sb_printf((&mb), "nc_map_%s", req->key);
+static void __nc_f37__nc_emit_map_struct(Emitter *e, const MapReq *req)
+{
 #line 70
-    const char *m = nc_sb_cstr((&mb));
+    StrBuf *o = (&e->out);
 #line 71
     bool fat = ((((((req->k_ty->kind == TypeKind__TY_STR) || (req->k_ty->kind == TypeKind__TY_WSTR)) || (req->k_ty->kind == TypeKind__TY_NAMED)) || (req->v_ty->kind == TypeKind__TY_STR)) || (req->v_ty->kind == TypeKind__TY_WSTR)) || (req->v_ty->kind == TypeKind__TY_NAMED));
 #line 74
     size_t sbo_n = (fat ? 4 : 8);
+#line 75
+    nc_sb_printf(o, "typedef struct nc_map_%s {\n", req->key);
 #line 76
-    nc_sb_printf(o, "typedef struct %s {\n", m);
-#line 77
     nc_sb_printf(o, "    uint8_t states_sbo[%zu];\n    ", sbo_n);
-#line 78
+#line 77
     nc_em_type_plain(e, o, req->k_ty);
-#line 79
+#line 78
     nc_sb_printf(o, " keys_sbo[%zu];\n    ", sbo_n);
-#line 80
+#line 79
     nc_em_type_plain(e, o, req->v_ty);
-#line 81
+#line 80
     nc_sb_printf(o, " vals_sbo[%zu];\n", sbo_n);
-#line 82
+#line 81
     nc_sb_append(o, "    uint8_t *states;\n    ");
-#line 83
+#line 82
     nc_em_type_plain(e, o, req->k_ty);
     nc_sb_append(o, " *keys;\n    ");
-#line 84
+#line 83
     nc_em_type_plain(e, o, req->v_ty);
     nc_sb_append(o, " *vals;\n");
-#line 85
-    nc_sb_printf(o, "    size_t len, used, cap;\n} %s;\n\n", m);
-#line 86
-    __nc_f37__nc_emit_key_hash_eq(e, o, m, req->k_ty);
+#line 84
+    nc_sb_printf(o, "    size_t len, used, cap;\n} nc_map_%s;\n\n", req->key);
+}
+
+#line 87
+void nc_em_map_typedefs(Emitter *e)
+{
 #line 88
-    nc_sb_printf(o, "static inline size_t %s_cap(const %s *m) {\n", m, m);
+    for (size_t i = 0; (i < e->usage->map_count); (++i))
+    {
 #line 89
-    nc_sb_printf(o, "    return m->cap ? m->cap : %zuu;\n}\n", sbo_n);
+        if (__nc_f37__nc_map_is_builtin_kv((&e->usage->maps[i])))
+        {
 #line 90
-    nc_sb_printf(o, "static inline uint8_t *%s_st(%s *m) {\n", m, m);
-#line 91
-    nc_sb_append(o, "    return m->states ? m->states : m->states_sbo;\n}\n");
-#line 92
-    nc_sb_append(o, "static inline ");
-#line 93
-    nc_em_type_plain(e, o, req->k_ty);
-#line 94
-    nc_sb_printf(o, " *%s_ks(%s *m) {\n", m, m);
+            __nc_f37__nc_emit_map_struct(e, (&e->usage->maps[i]));
+        }
+    }
+}
+
 #line 95
-    nc_sb_append(o, "    return m->keys ? m->keys : m->keys_sbo;\n}\n");
+static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req)
+{
 #line 96
-    nc_sb_append(o, "static inline ");
+    StrBuf *o = (&e->out);
 #line 97
-    nc_em_type_plain(e, o, req->v_ty);
+    StrBuf mb = {0};
 #line 98
-    nc_sb_printf(o, " *%s_vs(%s *m) {\n", m, m);
+    nc_sb_init((&mb));
 #line 99
-    nc_sb_append(o, "    return m->vals ? m->vals : m->vals_sbo;\n}\n");
+    nc_sb_printf((&mb), "nc_map_%s", req->key);
+#line 100
+    const char *m = nc_sb_cstr((&mb));
 #line 101
-    bool k_str = (e->usage->rt_str_own && (req->k_ty->kind == TypeKind__TY_STR));
-#line 102
-    bool v_str = (e->usage->rt_str_own && (req->v_ty->kind == TypeKind__TY_STR));
-#line 103
-    nc_sb_printf(o, "static inline void %s_free(%s *m) {\n", m, m);
+    bool fat = ((((((req->k_ty->kind == TypeKind__TY_STR) || (req->k_ty->kind == TypeKind__TY_WSTR)) || (req->k_ty->kind == TypeKind__TY_NAMED)) || (req->v_ty->kind == TypeKind__TY_STR)) || (req->v_ty->kind == TypeKind__TY_WSTR)) || (req->v_ty->kind == TypeKind__TY_NAMED));
 #line 104
+    size_t sbo_n = (fat ? 4 : 8);
+#line 106
+    if ((!__nc_f37__nc_map_is_builtin_kv(req)))
+    {
+#line 107
+        __nc_f37__nc_emit_map_struct(e, req);
+    }
+#line 109
+    __nc_f37__nc_emit_key_hash_eq(e, o, m, req->k_ty);
+#line 111
+    nc_sb_printf(o, "static inline size_t %s_cap(const %s *m) {\n", m, m);
+#line 112
+    nc_sb_printf(o, "    return m->cap ? m->cap : %zuu;\n}\n", sbo_n);
+#line 113
+    nc_sb_printf(o, "static inline uint8_t *%s_st(%s *m) {\n", m, m);
+#line 114
+    nc_sb_append(o, "    return m->states ? m->states : m->states_sbo;\n}\n");
+#line 115
+    nc_sb_append(o, "static inline ");
+#line 116
+    nc_em_type_plain(e, o, req->k_ty);
+#line 117
+    nc_sb_printf(o, " *%s_ks(%s *m) {\n", m, m);
+#line 118
+    nc_sb_append(o, "    return m->keys ? m->keys : m->keys_sbo;\n}\n");
+#line 119
+    nc_sb_append(o, "static inline ");
+#line 120
+    nc_em_type_plain(e, o, req->v_ty);
+#line 121
+    nc_sb_printf(o, " *%s_vs(%s *m) {\n", m, m);
+#line 122
+    nc_sb_append(o, "    return m->vals ? m->vals : m->vals_sbo;\n}\n");
+#line 124
+    bool k_str = (e->usage->rt_str_own && (req->k_ty->kind == TypeKind__TY_STR));
+#line 125
+    bool v_str = (e->usage->rt_str_own && (req->v_ty->kind == TypeKind__TY_STR));
+#line 126
+    nc_sb_printf(o, "static inline void %s_free(%s *m) {\n", m, m);
+#line 127
     if ((k_str || v_str))
     {
-#line 105
+#line 128
         nc_sb_printf(o, "    size_t c = %s_cap(m);\n", m);
-#line 106
+#line 129
         nc_sb_printf(o, "    uint8_t *st = %s_st(m);\n", m);
-#line 107
+#line 130
         if (k_str)
         {
             nc_sb_printf(o, "    nc_str *ks = %s_ks(m);\n", m);
         }
-#line 108
+#line 131
         if (v_str)
         {
             nc_sb_printf(o, "    nc_str *vs = %s_vs(m);\n", m);
         }
-#line 109
+#line 132
         nc_sb_append(o, "    for (size_t i = 0; i < c; ++i) {\n");
-#line 110
+#line 133
         nc_sb_append(o, "        if (st[i] == 1) {\n");
-#line 111
+#line 134
         if (k_str)
         {
             nc_sb_append(o, "            nc_str_free(&ks[i]);\n");
         }
-#line 112
+#line 135
         if (v_str)
         {
             nc_sb_append(o, "            nc_str_free(&vs[i]);\n");
         }
-#line 113
+#line 136
         nc_sb_append(o, "        }\n    }\n");
     }
-#line 115
-    nc_sb_append(o, "    if (m->states) { free(m->states); ");
-#line 116
-    nc_sb_append(o, "m->states = NULL; m->keys = NULL; m->vals = NULL; }\n");
-#line 117
-    nc_sb_append(o, "    memset(m->states_sbo, 0, sizeof(m->states_sbo));\n");
-#line 118
-    nc_sb_append(o, "    m->len = 0; m->used = 0; m->cap = 0;\n}\n");
-#line 120
-    nc_sb_printf(o, "static inline void %s_grow(%s *m) {\n", m, m);
-#line 121
-    nc_sb_printf(o, "    size_t oc = %s_cap(m);\n", m);
-#line 122
-    nc_sb_append(o, "    size_t nc = (m->len * 2u < oc) ? oc : (oc * 2u);\n");
-#line 123
-    nc_sb_printf(o, "    uint8_t *os = %s_st(m);\n    ", m);
-#line 124
-    nc_em_type_plain(e, o, req->k_ty);
-#line 125
-    nc_sb_printf(o, " *ok = %s_ks(m);\n    ", m);
-#line 126
-    nc_em_type_plain(e, o, req->v_ty);
-#line 127
-    nc_sb_printf(o, " *ov = %s_vs(m);\n", m);
-#line 128
-    nc_sb_append(o, "    bool was_heap = (m->states != NULL);\n");
-#line 129
-    nc_sb_append(o, "    size_t ka = _Alignof(");
-#line 130
-    nc_em_type_plain(e, o, req->k_ty);
-#line 131
-    nc_sb_append(o, "), va = _Alignof(");
-#line 132
-    nc_em_type_plain(e, o, req->v_ty);
-#line 133
-    nc_sb_append(o, ");\n    size_t ko = (nc + ka - 1u) & ~(ka - 1u);\n");
-#line 134
-    nc_sb_append(o, "    size_t vo = (ko + nc * sizeof(");
-#line 135
-    nc_em_type_plain(e, o, req->k_ty);
-#line 136
-    nc_sb_append(o, ") + va - 1u) & ~(va - 1u);\n");
-#line 137
-    nc_sb_append(o, "    uint8_t *blk = (uint8_t *)malloc(vo + nc*sizeof(");
 #line 138
-    nc_em_type_plain(e, o, req->v_ty);
+    nc_sb_append(o, "    if (m->states) { free(m->states); ");
 #line 139
-    nc_sb_append(o, "));\n    if (NC_UNLIKELY(!blk)) ");
+    nc_sb_append(o, "m->states = NULL; m->keys = NULL; m->vals = NULL; }\n");
 #line 140
-    nc_sb_append(o, "nc_trap(\"map oom\", \"map\", 0);\n");
+    nc_sb_append(o, "    memset(m->states_sbo, 0, sizeof(m->states_sbo));\n");
 #line 141
+    nc_sb_append(o, "    m->len = 0; m->used = 0; m->cap = 0;\n}\n");
+#line 143
+    nc_sb_printf(o, "static inline void %s_grow(%s *m) {\n", m, m);
+#line 144
+    nc_sb_printf(o, "    size_t oc = %s_cap(m);\n", m);
+#line 145
+    nc_sb_append(o, "    size_t nc = (m->len * 2u < oc) ? oc : (oc * 2u);\n");
+#line 146
+    nc_sb_printf(o, "    uint8_t *os = %s_st(m);\n    ", m);
+#line 147
+    nc_em_type_plain(e, o, req->k_ty);
+#line 148
+    nc_sb_printf(o, " *ok = %s_ks(m);\n    ", m);
+#line 149
+    nc_em_type_plain(e, o, req->v_ty);
+#line 150
+    nc_sb_printf(o, " *ov = %s_vs(m);\n", m);
+#line 151
+    nc_sb_append(o, "    bool was_heap = (m->states != NULL);\n");
+#line 152
+    nc_sb_append(o, "    size_t ka = _Alignof(");
+#line 153
+    nc_em_type_plain(e, o, req->k_ty);
+#line 154
+    nc_sb_append(o, "), va = _Alignof(");
+#line 155
+    nc_em_type_plain(e, o, req->v_ty);
+#line 156
+    nc_sb_append(o, ");\n    size_t ko = (nc + ka - 1u) & ~(ka - 1u);\n");
+#line 157
+    nc_sb_append(o, "    size_t vo = (ko + nc * sizeof(");
+#line 158
+    nc_em_type_plain(e, o, req->k_ty);
+#line 159
+    nc_sb_append(o, ") + va - 1u) & ~(va - 1u);\n");
+#line 160
+    nc_sb_append(o, "    uint8_t *blk = (uint8_t *)malloc(vo + nc*sizeof(");
+#line 161
+    nc_em_type_plain(e, o, req->v_ty);
+#line 162
+    nc_sb_append(o, "));\n    if (NC_UNLIKELY(!blk)) ");
+#line 163
+    nc_sb_append(o, "nc_trap(\"map oom\", \"map\", 0);\n");
+#line 164
     nc_sb_append(o, "    uint8_t *ns = blk; memset(ns, 0, nc);\n    ");
-#line 142
+#line 165
     nc_em_type_plain(e, o, req->k_ty);
     nc_sb_append(o, " *nk = (");
-#line 143
+#line 166
     nc_em_type_plain(e, o, req->k_ty);
     nc_sb_append(o, " *)(blk + ko);\n    ");
-#line 144
+#line 167
     nc_em_type_plain(e, o, req->v_ty);
     nc_sb_append(o, " *nv = (");
-#line 145
+#line 168
     nc_em_type_plain(e, o, req->v_ty);
     nc_sb_append(o, " *)(blk + vo);\n");
-#line 146
+#line 169
     nc_sb_append(o, "    m->states = ns; m->keys = nk; m->vals = nv;\n");
-#line 147
+#line 170
     nc_sb_append(o, "    m->cap = nc; m->len = 0; m->used = 0;\n");
-#line 148
+#line 171
     nc_sb_append(o, "    for (size_t i = 0; i < oc; ++i) {\n");
-#line 149
+#line 172
     nc_sb_append(o, "        if (os[i] != 1) continue;\n");
-#line 150
+#line 173
     nc_sb_printf(o, "        size_t j = (size_t)(%s_hash(ok[i]) & ", m);
-#line 151
+#line 174
     nc_sb_append(o, "(uint64_t)(nc - 1u));\n");
-#line 152
+#line 175
     nc_sb_append(o, "        while (ns[j] == 1) j = (j + 1u) & (nc - 1u);\n");
-#line 153
+#line 176
     nc_sb_append(o, "        ns[j] = 1; nk[j] = ok[i]; nv[j] = ov[i];\n");
-#line 154
+#line 177
     nc_sb_append(o, "        m->len++; m->used++;\n    }\n");
-#line 155
+#line 178
     nc_sb_append(o, "    if (was_heap) free(os);\n}\n");
-#line 157
+#line 180
     if ((k_str || v_str))
     {
-#line 158
+#line 181
         nc_sb_printf(o, "static inline void %s_put_mv(%s *m, ", m, m);
-#line 159
+#line 182
         nc_em_type_plain(e, o, req->k_ty);
         nc_sb_append(o, " k, ");
-#line 160
+#line 183
         nc_em_type_plain(e, o, req->v_ty);
-#line 161
+#line 184
         nc_sb_append(o, " v, bool mk, bool mv) {\n");
     }
     else
-#line 162
+#line 185
     {
-#line 163
+#line 186
         nc_sb_printf(o, "static inline void %s_put(%s *m, ", m, m);
-#line 164
+#line 187
         nc_em_type_plain(e, o, req->k_ty);
         nc_sb_append(o, " k, ");
-#line 165
+#line 188
         nc_em_type_plain(e, o, req->v_ty);
         nc_sb_append(o, " v) {\n");
     }
-#line 167
+#line 190
     nc_sb_printf(o, "    size_t c = %s_cap(m);\n", m);
-#line 168
+#line 191
     nc_sb_printf(o, "    if ((m->used+1u)*4u >= c*3u) ");
-#line 169
+#line 192
     nc_sb_printf(o, "{ %s_grow(m); c=m->cap; }", m);
-#line 170
+#line 193
     nc_sb_printf(o, "\n    uint8_t *st = %s_st(m);\n    ", m);
-#line 171
+#line 194
     nc_em_type_plain(e, o, req->k_ty);
-#line 172
+#line 195
     nc_sb_printf(o, " *ks = %s_ks(m);\n    ", m);
-#line 173
+#line 196
     nc_em_type_plain(e, o, req->v_ty);
-#line 174
+#line 197
     nc_sb_printf(o, " *vs = %s_vs(m);\n", m);
-#line 175
+#line 198
     nc_sb_printf(o, "    size_t idx = (size_t)(%s_hash(k) & ", m);
-#line 176
+#line 199
     nc_sb_append(o, "(uint64_t)(c - 1u)), first_tomb = c;\n");
-#line 177
+#line 200
     nc_sb_append(o, "    for (size_t p = 0; p < c; ++p) {\n");
-#line 178
+#line 201
     nc_sb_append(o, "        size_t i = (idx + p) & (c - 1u);\n");
-#line 179
+#line 202
     nc_sb_printf(o, "        if (st[i] == 1 && %s_eq(ks[i], k)) {\n", m);
-#line 180
+#line 203
     if (k_str)
     {
         nc_sb_append(o, "            if (mk) nc_str_free(&k);\n");
     }
-#line 181
+#line 204
     if (v_str)
     {
-#line 182
+#line 205
         nc_sb_append(o, "            nc_str_free(&vs[i]);\n");
-#line 183
+#line 206
         nc_sb_append(o, "            vs[i] = mv ? v : nc_str_clone(v);\n");
     }
     else
-#line 184
+#line 207
     {
-#line 185
+#line 208
         nc_sb_append(o, "            vs[i] = v;\n");
     }
-#line 187
+#line 210
     nc_sb_append(o, "            return;\n        }\n");
-#line 188
+#line 211
     nc_sb_append(o, "        if (st[i] == 2 && first_tomb == c) ");
-#line 189
+#line 212
     nc_sb_append(o, "first_tomb = i;\n        if (st[i] == 0) {\n");
-#line 190
+#line 213
     nc_sb_append(o, "            size_t t = (first_tomb < c) ? ");
-#line 191
+#line 214
     nc_sb_append(o, "first_tomb : i;\n");
-#line 192
+#line 215
     nc_sb_append(o, "            if (st[t] == 0) m->used++;\n");
-#line 193
+#line 216
     const char *ke = (k_str ? "(mk ? k : nc_str_clone(k))" : "k");
-#line 194
+#line 217
     const char *ve = (v_str ? "(mv ? v : nc_str_clone(v))" : "v");
-#line 195
+#line 218
     nc_sb_printf(o, "            st[t]=1; ks[t]=%s; vs[t]=%s;\n", ke, ve);
-#line 196
+#line 219
     nc_sb_append(o, "            m->len++; return;\n        }\n    }\n");
-#line 197
+#line 220
     nc_sb_append(o, "    if (first_tomb < c) {\n");
-#line 198
+#line 221
     nc_sb_printf(o, "        st[first_tomb]=1; ks[first_tomb]=%s;\n", ke);
-#line 199
+#line 222
     nc_sb_printf(o, "        vs[first_tomb]=%s; m->len++;\n    }\n}\n", ve);
-#line 200
+#line 223
     if ((k_str || v_str))
     {
-#line 201
+#line 224
         nc_sb_printf(o, "static inline void %s_put(%s *m, ", m, m);
-#line 202
+#line 225
         nc_em_type_plain(e, o, req->k_ty);
         nc_sb_append(o, " k, ");
-#line 203
+#line 226
         nc_em_type_plain(e, o, req->v_ty);
-#line 204
+#line 227
         nc_sb_printf(o, " v) { %s_put_mv(m, k, v, false, false); }\n", m);
     }
-#line 207
-    nc_sb_append(o, "static inline ");
-#line 208
-    nc_em_type_plain(e, o, req->v_ty);
-#line 209
-    nc_sb_printf(o, " *%s_get(%s *m, ", m, m);
-#line 210
-    nc_em_type_plain(e, o, req->k_ty);
-    nc_sb_append(o, " k) {\n");
-#line 211
-    nc_sb_append(o, "    if (m->len == 0u) return NULL;\n");
-#line 212
-    nc_sb_printf(o, "    size_t c = %s_cap(m);\n", m);
-#line 213
-    nc_sb_printf(o, "    uint8_t *st = %s_st(m);\n    ", m);
-#line 214
-    nc_em_type_plain(e, o, req->k_ty);
-#line 215
-    nc_sb_printf(o, " *ks = %s_ks(m);\n    ", m);
-#line 216
-    nc_em_type_plain(e, o, req->v_ty);
-#line 217
-    nc_sb_printf(o, " *vs = %s_vs(m);\n", m);
-#line 218
-    nc_sb_printf(o, "    size_t idx = (size_t)(%s_hash(k) & ", m);
-#line 219
-    nc_sb_append(o, "(uint64_t)(c - 1u));\n");
-#line 220
-    nc_sb_append(o, "    for (size_t p = 0; p < c; ++p) {\n");
-#line 221
-    nc_sb_append(o, "        size_t i = (idx + p) & (c - 1u);\n");
-#line 222
-    nc_sb_append(o, "        if (st[i] == 0) return NULL;\n");
-#line 223
-    nc_sb_printf(o, "        if (st[i]==1 && %s_eq(ks[i],k)) ", m);
-#line 224
-    nc_sb_append(o, "return &vs[i];\n    }\n    return NULL;\n}\n");
-#line 226
-    nc_sb_append(o, "static inline ");
-#line 227
-    nc_em_type_plain(e, o, req->v_ty);
-#line 228
-    nc_sb_printf(o, " %s_at(%s *m, ", m, m);
-#line 229
-    nc_em_type_plain(e, o, req->k_ty);
 #line 230
-    nc_sb_append(o, " k, const char *f, int l) {\n    ");
+    nc_sb_append(o, "static inline ");
 #line 231
     nc_em_type_plain(e, o, req->v_ty);
 #line 232
-    nc_sb_printf(o, " *p = %s_get(m, k);\n", m);
+    nc_sb_printf(o, " *%s_get(%s *m, ", m, m);
 #line 233
-    nc_sb_append(o, "    if (!p) nc_trap(\"map key not found\", f, l);\n");
-#line 234
-    nc_sb_append(o, "    return *p;\n}\n");
-#line 235
-    nc_sb_printf(o, "static inline bool %s_has(%s *m, ", m, m);
-#line 236
-    nc_em_type_plain(e, o, req->k_ty);
-#line 237
-    nc_sb_printf(o, " k) { return %s_get(m, k) != NULL; }\n", m);
-#line 239
-    nc_sb_printf(o, "static inline bool %s_remove(%s *m, ", m, m);
-#line 240
     nc_em_type_plain(e, o, req->k_ty);
     nc_sb_append(o, " k) {\n");
-#line 241
-    nc_sb_append(o, "    if (m->len == 0u) return false;\n");
-#line 242
+#line 234
+    nc_sb_append(o, "    if (m->len == 0u) return NULL;\n");
+#line 235
     nc_sb_printf(o, "    size_t c = %s_cap(m);\n", m);
-#line 243
+#line 236
     nc_sb_printf(o, "    uint8_t *st = %s_st(m);\n    ", m);
-#line 244
+#line 237
     nc_em_type_plain(e, o, req->k_ty);
+#line 238
+    nc_sb_printf(o, " *ks = %s_ks(m);\n    ", m);
+#line 239
+    nc_em_type_plain(e, o, req->v_ty);
+#line 240
+    nc_sb_printf(o, " *vs = %s_vs(m);\n", m);
+#line 241
+    nc_sb_printf(o, "    size_t idx = (size_t)(%s_hash(k) & ", m);
+#line 242
+    nc_sb_append(o, "(uint64_t)(c - 1u));\n");
+#line 243
+    nc_sb_append(o, "    for (size_t p = 0; p < c; ++p) {\n");
+#line 244
+    nc_sb_append(o, "        size_t i = (idx + p) & (c - 1u);\n");
 #line 245
-    nc_sb_printf(o, " *ks = %s_ks(m);\n", m);
+    nc_sb_append(o, "        if (st[i] == 0) return NULL;\n");
 #line 246
+    nc_sb_printf(o, "        if (st[i]==1 && %s_eq(ks[i],k)) ", m);
+#line 247
+    nc_sb_append(o, "return &vs[i];\n    }\n    return NULL;\n}\n");
+#line 249
+    nc_sb_append(o, "static inline ");
+#line 250
+    nc_em_type_plain(e, o, req->v_ty);
+#line 251
+    nc_sb_printf(o, " %s_at(%s *m, ", m, m);
+#line 252
+    nc_em_type_plain(e, o, req->k_ty);
+#line 253
+    nc_sb_append(o, " k, const char *f, int l) {\n    ");
+#line 254
+    nc_em_type_plain(e, o, req->v_ty);
+#line 255
+    nc_sb_printf(o, " *p = %s_get(m, k);\n", m);
+#line 256
+    nc_sb_append(o, "    if (!p) nc_trap(\"map key not found\", f, l);\n");
+#line 257
+    nc_sb_append(o, "    return *p;\n}\n");
+#line 258
+    nc_sb_printf(o, "static inline bool %s_has(%s *m, ", m, m);
+#line 259
+    nc_em_type_plain(e, o, req->k_ty);
+#line 260
+    nc_sb_printf(o, " k) { return %s_get(m, k) != NULL; }\n", m);
+#line 262
+    nc_sb_printf(o, "static inline bool %s_remove(%s *m, ", m, m);
+#line 263
+    nc_em_type_plain(e, o, req->k_ty);
+    nc_sb_append(o, " k) {\n");
+#line 264
+    nc_sb_append(o, "    if (m->len == 0u) return false;\n");
+#line 265
+    nc_sb_printf(o, "    size_t c = %s_cap(m);\n", m);
+#line 266
+    nc_sb_printf(o, "    uint8_t *st = %s_st(m);\n    ", m);
+#line 267
+    nc_em_type_plain(e, o, req->k_ty);
+#line 268
+    nc_sb_printf(o, " *ks = %s_ks(m);\n", m);
+#line 269
     if (v_str)
     {
         nc_sb_printf(o, "    nc_str *vs = %s_vs(m);\n", m);
     }
-#line 247
+#line 270
     nc_sb_printf(o, "    size_t idx = (size_t)(%s_hash(k) & ", m);
-#line 248
+#line 271
     nc_sb_append(o, "(uint64_t)(c - 1u));\n");
-#line 249
+#line 272
     nc_sb_append(o, "    for (size_t p = 0; p < c; ++p) {\n");
-#line 250
+#line 273
     nc_sb_append(o, "        size_t i = (idx + p) & (c - 1u);\n");
-#line 251
+#line 274
     nc_sb_append(o, "        if (st[i] == 0) return false;\n");
-#line 252
+#line 275
     nc_sb_printf(o, "        if (st[i] == 1 && %s_eq(ks[i], k)) {\n", m);
-#line 253
+#line 276
     if (k_str)
     {
         nc_sb_append(o, "            nc_str_free(&ks[i]);\n");
     }
-#line 254
+#line 277
     if (v_str)
     {
         nc_sb_append(o, "            nc_str_free(&vs[i]);\n");
     }
-#line 255
+#line 278
     nc_sb_append(o, "            st[i] = 2; m->len--; return true;\n");
-#line 256
+#line 279
     nc_sb_append(o, "        }\n    }\n    return false;\n}\n");
-#line 258
+#line 281
     nc_sb_printf(o, "static inline %s %s_clone(const %s *src) {\n", m, m, m);
-#line 259
+#line 282
     nc_sb_printf(o, "    %s dst = {0};\n    size_t c = %s_cap(src);\n", m, m);
-#line 260
+#line 283
     nc_sb_append(o, "    const uint8_t *st = src->states ? src->states");
-#line 261
+#line 284
     nc_sb_append(o, " : src->states_sbo;\n    const ");
-#line 262
+#line 285
     nc_em_type_plain(e, o, req->k_ty);
-#line 263
+#line 286
     nc_sb_append(o, " *ks = src->keys ? src->keys : src->keys_sbo;\n    const ");
-#line 264
+#line 287
     nc_em_type_plain(e, o, req->v_ty);
-#line 265
+#line 288
     nc_sb_append(o, " *vs = src->vals ? src->vals : src->vals_sbo;\n");
-#line 266
+#line 289
     nc_sb_append(o, "    for (size_t i = 0; i < c; ++i)\n");
-#line 267
+#line 290
     nc_sb_printf(o, "        if (st[i] == 1) %s_put(&dst, ks[i], vs[i]);\n", m);
-#line 268
+#line 291
     nc_sb_append(o, "    return dst;\n}\n\n");
-#line 269
+#line 292
     nc_sb_free((&mb));
 }
 
-#line 272
+#line 295
 void nc_em_maps(Emitter *e)
 {
-#line 273
+#line 296
     for (size_t i = 0; (i < e->usage->map_count); (++i))
     {
-#line 274
+#line 297
         __nc_f37__nc_emit_one_map(e, (&e->usage->maps[i]));
     }
 }
@@ -28809,338 +28865,340 @@ static void __nc_f45__nc_emit_shared_header(Emitter *e, const char *out_dir)
 #line 47
     nc_em_runtime_core(e);
 #line 48
-    nc_em_decl_bodies(e);
+    nc_em_map_typedefs(e);
 #line 49
-    nc_em_runtime_post(e);
+    nc_em_decl_bodies(e);
 #line 50
-    (e->extern_errors = false);
+    nc_em_runtime_post(e);
 #line 51
+    (e->extern_errors = false);
+#line 52
     nc_em_maps(e);
-#line 53
+#line 54
     for (size_t fi = 0; (fi < e->unit->file_count); (++fi))
     {
-#line 54
-        const AstFile *af = (&e->unit->files[fi]);
 #line 55
+        const AstFile *af = (&e->unit->files[fi]);
+#line 56
         for (size_t di = 0; (di < af->decl_count); (++di))
         {
-#line 56
-            const AstDecl *d = af->decls[di];
 #line 57
+            const AstDecl *d = af->decls[di];
+#line 58
             if ((d->type_param_count > 0))
             {
                 continue;
             }
-#line 58
+#line 59
             if (((d->kind == DeclKind__DK_FUNC) && (!d->is_static)))
             {
-#line 59
-                nc_em_fn_sig(e, o, d);
 #line 60
+                nc_em_fn_sig(e, o, d);
+#line 61
                 nc_sb_append(o, ";\n");
             }
             else
-#line 61
+#line 62
             if (((d->kind == DeclKind__DK_VAR) && (!d->is_static)))
             {
-#line 62
+#line 63
                 if (d->is_thread_local)
                 {
                     nc_sb_append(o, "_Thread_local ");
                 }
-#line 63
-                nc_sb_append(o, "extern ");
 #line 64
-                const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
+                nc_sb_append(o, "extern ");
 #line 65
-                nc_em_type(e, o, d->ty, dn);
+                const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
 #line 66
+                nc_em_type(e, o, d->ty, dn);
+#line 67
                 nc_sb_append(o, ";\n");
             }
         }
     }
-#line 70
+#line 71
     nc_sb_append_c(o, '\n');
-#line 72
+#line 73
     for (size_t i = 0; (i < e->sema->mono_func_count); (++i))
     {
-#line 73
-        AstDecl *d = e->sema->mono_funcs[i];
 #line 74
-        (e->sema->cur_file_id = d->file_id);
+        AstDecl *d = e->sema->mono_funcs[i];
 #line 75
-        (e->cur_fn = d);
+        (e->sema->cur_file_id = d->file_id);
 #line 76
-        (e->defer_top = NULL);
+        (e->cur_fn = d);
 #line 77
-        nc_em_fn_sig(e, o, d);
+        (e->defer_top = NULL);
 #line 78
-        nc_sb_append(o, "\n");
+        nc_em_fn_sig(e, o, d);
 #line 79
-        nc_em_stmt(e, d->body);
+        nc_sb_append(o, "\n");
 #line 80
-        nc_sb_append_c(o, '\n');
+        nc_em_stmt(e, d->body);
 #line 81
+        nc_sb_append_c(o, '\n');
+#line 82
         (e->cur_fn = NULL);
     }
-#line 84
+#line 85
     nc_sb_append(o, "#endif\n");
-#line 86
-    StrBuf path = {0};
 #line 87
-    nc_sb_init((&path));
+    StrBuf path = {0};
 #line 88
-    nc_sb_printf((&path), "%s/neoc_shared.h", out_dir);
+    nc_sb_init((&path));
 #line 89
-    nc_plat_write_file(nc_sb_cstr((&path)), nc_sb_cstr(o), o->len);
+    nc_sb_printf((&path), "%s/neoc_shared.h", out_dir);
 #line 90
+    nc_plat_write_file(nc_sb_cstr((&path)), nc_sb_cstr(o), o->len);
+#line 91
     nc_sb_free((&path));
 }
 
-#line 93
-static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir)
 #line 94
-{
+static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir)
 #line 95
-    StrBuf *o = (&e->out);
+{
 #line 96
-    nc_sb_clear(o);
+    StrBuf *o = (&e->out);
 #line 97
-    (e->cur_file_path = af->path);
+    nc_sb_clear(o);
 #line 98
-    (e->sema->cur_file_id = af->file_id);
+    (e->cur_file_path = af->path);
 #line 99
-    (e->cur_file_id = 0xFFFFFFFF);
+    (e->sema->cur_file_id = af->file_id);
 #line 100
+    (e->cur_file_id = 0xFFFFFFFF);
+#line 101
     (e->cur_line = 0);
-#line 102
-    nc_sb_append(o, "/* Generated by neoc --each — ISO C11 */\n");
 #line 103
+    nc_sb_append(o, "/* Generated by neoc --each — ISO C11 */\n");
+#line 104
     nc_sb_append(o, "#include \"neoc_shared.h\"\n\n");
-#line 105
+#line 106
     if (fi == 0)
     {
-#line 106
+#line 107
         for (size_t i = 0; (i < e->usage->err_count); (++i))
         {
-#line 107
+#line 108
             nc_sb_printf(o, "const nc_error_info %s = { \"%s\" };\n", e->usage->errors[i].c_name, e->usage->errors[i].display_name);
         }
-#line 111
+#line 112
         if ((e->usage->err_count > 0))
         {
             nc_sb_append_c(o, '\n');
         }
     }
-#line 114
-    int32_t pp_depth = 0;
 #line 115
+    int32_t pp_depth = 0;
+#line 116
     for (size_t di = 0; (di < af->decl_count); (++di))
     {
-#line 116
-        const AstDecl *d = af->decls[di];
 #line 117
+        const AstDecl *d = af->decls[di];
+#line 118
         if ((d->type_param_count > 0))
         {
             continue;
         }
-#line 118
+#line 119
         if ((((d->kind == DeclKind__DK_FUNC) && d->is_static) && (d->owner_type == NULL)))
         {
-#line 119
-            nc_em_fn_sig(e, o, d);
 #line 120
+            nc_em_fn_sig(e, o, d);
+#line 121
             nc_sb_append(o, ";\n");
         }
         else
-#line 121
+#line 122
         if (d->kind == DeclKind__DK_VAR)
         {
-#line 122
+#line 123
             if (d->is_static)
             {
                 nc_sb_append(o, "static ");
             }
-#line 123
+#line 124
             if (d->is_extern)
             {
                 nc_sb_append(o, "extern ");
             }
-#line 124
+#line 125
             if (d->is_thread_local)
             {
                 nc_sb_append(o, "_Thread_local ");
             }
-#line 125
-            const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
 #line 126
-            nc_em_type(e, o, d->ty, dn);
+            const char *dn = ((d->c_name != NULL) ? d->c_name : d->name);
 #line 127
+            nc_em_type(e, o, d->ty, dn);
+#line 128
             if (((!d->is_extern) && (!d->is_uninit)))
             {
-#line 128
-                nc_sb_append(o, " = ");
 #line 129
+                nc_sb_append(o, " = ");
+#line 130
                 if (d->init_expr != NULL)
                 {
-#line 130
+#line 131
                     nc_em_expr(e, o, d->init_expr, d->ty);
                 }
                 else
-#line 131
-                {
 #line 132
+                {
+#line 133
                     nc_em_zero_init(e, o, d->ty);
                 }
             }
-#line 135
+#line 136
             nc_sb_append(o, ";\n");
         }
         else
-#line 136
+#line 137
         if (((d->kind == DeclKind__DK_PREPROC) && (d->text != NULL)))
         {
-#line 137
-            bool is_if = (strncmp(d->text, "#if", 3) == 0);
 #line 138
-            bool is_end = (strncmp(d->text, "#endif", 6) == 0);
+            bool is_if = (strncmp(d->text, "#if", 3) == 0);
 #line 139
+            bool is_end = (strncmp(d->text, "#endif", 6) == 0);
+#line 140
             if (is_if)
             {
                 (pp_depth += 1);
             }
-#line 140
+#line 141
             if (((strncmp(d->text, "#include", 8) != 0) || (pp_depth > 0)))
             {
-#line 141
+#line 142
                 nc_sb_printf(o, "%s\n", d->text);
             }
-#line 143
+#line 144
             if ((is_end && (pp_depth > 0)))
             {
                 (pp_depth -= 1);
             }
         }
     }
-#line 146
+#line 147
     nc_sb_append_c(o, '\n');
-#line 148
+#line 149
     for (size_t di = 0; (di < af->decl_count); (++di))
     {
-#line 149
-        AstDecl *d = af->decls[di];
 #line 150
+        AstDecl *d = af->decls[di];
+#line 151
         if ((((d->kind != DeclKind__DK_FUNC) || (d->body == NULL)) || (d->type_param_count > 0)))
         {
-#line 151
+#line 152
             continue;
         }
-#line 153
-        (e->cur_fn = d);
 #line 154
-        (e->defer_top = NULL);
+        (e->cur_fn = d);
 #line 155
-        nc_em_line(e, d->loc);
+        (e->defer_top = NULL);
 #line 156
-        nc_em_fn_sig(e, o, d);
+        nc_em_line(e, d->loc);
 #line 157
-        nc_sb_append(o, "\n");
+        nc_em_fn_sig(e, o, d);
 #line 158
-        nc_em_stmt(e, d->body);
+        nc_sb_append(o, "\n");
 #line 159
-        nc_sb_append_c(o, '\n');
+        nc_em_stmt(e, d->body);
 #line 160
+        nc_sb_append_c(o, '\n');
+#line 161
         (e->cur_fn = NULL);
     }
-#line 163
+#line 164
     if (((fi == 0) && e->usage->has_str_args_main))
     {
-#line 164
+#line 165
         static const char *const WRAP[12] = { "int main(int argc, char **argv) {", "    nc_str args_buf[argc > 0 ? argc : 1];", "    for (int i = 0; i < argc; ++i) {", "        size_t n = 0; while (argv[i][n]) ++n;", "        args_buf[i].ptr = (const uint8_t *)argv[i];", "        args_buf[i].len = n;", "        args_buf[i].cap = 0;", "    }", "    return __nc_user_main((nc_slice_c_str){ args_buf, ", "        (size_t)argc });", "}" };
-#line 177
+#line 178
         nc_em_lines(o, WRAP, 11);
     }
-#line 180
-    StrBuf fname = {0};
 #line 181
-    StrBuf full = {0};
+    StrBuf fname = {0};
 #line 182
-    nc_sb_init((&fname));
+    StrBuf full = {0};
 #line 183
-    nc_sb_init((&full));
+    nc_sb_init((&fname));
 #line 184
-    __nc_f45__nc_base_c_name(af->path, (&fname));
+    nc_sb_init((&full));
 #line 185
-    nc_sb_printf((&full), "%s/%s", out_dir, nc_sb_cstr((&fname)));
+    __nc_f45__nc_base_c_name(af->path, (&fname));
 #line 186
-    bool ok = nc_plat_write_file(nc_sb_cstr((&full)), nc_sb_cstr(o), o->len);
+    nc_sb_printf((&full), "%s/%s", out_dir, nc_sb_cstr((&fname)));
 #line 187
-    nc_sb_free((&fname));
+    bool ok = nc_plat_write_file(nc_sb_cstr((&full)), nc_sb_cstr(o), o->len);
 #line 188
-    nc_sb_free((&full));
+    nc_sb_free((&fname));
 #line 189
+    nc_sb_free((&full));
+#line 190
     return ok;
 }
 
-#line 192
+#line 193
 bool nc_emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage, LoadedUnit *unit, Sema *sema, bool no_bounds_check, const char *out_dir)
-#line 194
-{
 #line 195
+{
+#line 196
     if ((!nc_plat_mkdir(out_dir)))
     {
-#line 196
-        fprintf(stderr, "neoc: error: cannot create directory '%s'\n", out_dir);
 #line 197
+        fprintf(stderr, "neoc: error: cannot create directory '%s'\n", out_dir);
+#line 198
         return false;
     }
-#line 200
-    Emitter e = { 0 };
 #line 201
-    (e.arena = arena);
+    Emitter e = { 0 };
 #line 202
-    (e.diag = diag);
+    (e.arena = arena);
 #line 203
-    (e.usage = usage);
+    (e.diag = diag);
 #line 204
-    (e.unit = unit);
+    (e.usage = usage);
 #line 205
-    (e.sema = sema);
+    (e.unit = unit);
 #line 206
-    (e.no_bounds_check = no_bounds_check);
+    (e.sema = sema);
 #line 207
-    (e.emit_lines = true);
+    (e.no_bounds_check = no_bounds_check);
 #line 208
-    (e.cur_file_id = 0xFFFFFFFF);
+    (e.emit_lines = true);
 #line 209
-    nc_sb_init((&e.out));
+    (e.cur_file_id = 0xFFFFFFFF);
 #line 210
-    nc_sb_init((&e.pre));
+    nc_sb_init((&e.out));
 #line 211
+    nc_sb_init((&e.pre));
+#line 212
     nc_sb_init((&e.post));
-#line 213
-    nc_em_prepare_usage(arena, usage);
 #line 214
+    nc_em_prepare_usage(arena, usage);
+#line 215
     __nc_f45__nc_emit_shared_header((&e), out_dir);
-#line 216
-    bool ok = true;
 #line 217
+    bool ok = true;
+#line 218
     for (size_t fi = 0; (fi < unit->file_count); (++fi))
     {
-#line 218
+#line 219
         if ((!__nc_f45__nc_emit_single_nc((&e), (&unit->files[fi]), fi, out_dir)))
         {
-#line 219
+#line 220
             (ok = false);
         }
     }
-#line 223
-    nc_sb_free((&e.out));
 #line 224
-    nc_sb_free((&e.post));
+    nc_sb_free((&e.out));
 #line 225
-    nc_sb_free((&e.pre));
+    nc_sb_free((&e.post));
 #line 226
+    nc_sb_free((&e.pre));
+#line 227
     return (ok && (diag->error_count == 0));
 }
 

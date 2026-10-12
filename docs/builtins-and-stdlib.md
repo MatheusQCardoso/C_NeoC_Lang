@@ -159,6 +159,32 @@ Generic slice sorting & search algorithms with ready-made primitive comparators:
 - Sorts: `sort_insertion<T>`, `sort_quick<T>`, `sort_merge<T>` (stable `O(n log n)`), `sort_heap<T>`
 - Helpers: `sort_is_sorted<T>`, `sort_reverse<T>`, `sort_lower_bound<T>`, `sort_upper_bound<T>`, `sort_unique<T>`
 
+### `include <neo::datetime>`
+Civil calendar dates, Unix epoch conversion, and ISO-8601 formatting/parsing:
+- `enum DateTimeError : Error { InvalidFormat, OutOfRange }`
+- `struct DateTime { i32 year; i32 month; i32 day; i32 hour; i32 minute; i32 second; i32 utc_offset_sec }`
+- `bool datetime_is_leap_year(i32 year)` / `i32 datetime_days_in_month(i32 year, i32 month)`
+- `DateTime datetime_from_unix(i64 ts)` / `i64 DateTime.to_unix()`
+- `DateTime datetime_now_utc()` / `DateTime datetime_now_local()`
+- `i32 DateTime.weekday()` / `DateTime DateTime.add_seconds(i64 secs)` / `DateTime DateTime.add_days(i64 days)` / `i64 DateTime.diff_seconds(DateTime other)`
+- `str DateTime.format_iso8601()` / `DateTime! datetime_parse_iso8601(const str s)`
+
+### `include <neo::net>`
+Portable POSIX / Win32 TCP and UDP networking:
+- `enum NetError : Error { SocketFailed, ResolveFailed, ConnectFailed, BindFailed, ListenFailed, AcceptFailed, IoFailed, Closed }`
+- `struct TcpStream { i32 fd }` — `tcp_connect(host, port)`, `write_all(data)`, `read(buf)`, `read_all()`, `set_timeout_ms(ms)`, `close()`
+- `struct TcpListener { i32 fd; u16 port }` — `tcp_listen(host, port)`, `accept()`, `close()`
+- `struct UdpSocket { i32 fd; u16 port }` — `udp_bind(host, port)`, `send_to(host, port, data)`, `recv(buf)`, `close()`
+
+### `include <neo::http>`
+Pure-NeoC HTTP/1.1 parser, builder, client, and server helpers built on `neo::net`:
+- `enum HttpError : Error { InvalidUrl, InvalidResponse, InvalidRequest, NetFailed }`
+- `HttpUrl! http_parse_url(const str raw)`
+- `struct HttpResponse { i32 status; str reason; map<str, str> headers; str body }` + `HttpResponse.free()`
+- `struct HttpRequest { str method; str path; str version; map<str, str> headers; str body }` + `HttpRequest.free()`
+- `http_parse_response(raw)` (supports chunked decoding), `http_parse_request(raw)`, `http_build_request(...)`, `http_build_response(...)`
+- `http_request(...)`, `http_get(url)`, `http_post(url, body, content_type)`, `http_read_request(conn)`, `http_write_response(conn, ...)`
+
 ### `include <neo::thread>`
 OS thread creation and joining:
 - `struct Thread { pthread_t handle; bool active }`

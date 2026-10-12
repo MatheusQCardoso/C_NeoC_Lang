@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.45.0
+- Added `stdlib/neo/datetime.nc` (`neo::datetime`): exact civil/Unix conversion (Howard Hinnant), leap-year/month helpers, `datetime_now_utc`/`local`, weekday, date arithmetic, and ISO-8601 format/parse with timezone offsets.
+- Added `stdlib/neo/net.nc` (`neo::net`): portable POSIX/Win32 `TcpStream`, `TcpListener`, and `UdpSocket` (with ephemeral port readout and loopback test).
+- Added `stdlib/neo/http.nc` (`neo::http`): HTTP/1.1 URL/request/response parsers (including chunked transfer decoding), builders, `http_get`/`http_post`/`http_request` client, and `http_read_request`/`http_write_response` server helpers (`18/18` `stdlib/neo/` tests passing).
+- Split `nc_em_map_typedefs` out of `src/emit/emit_map_rt.nc` and emitted built-in-KV map structs before `nc_em_decl_bodies` in `src/emit/emit_unit.nc` and `src/emit/emit_each.nc`, allowing structs like `HttpResponse`/`HttpRequest` to embed `map<str, str>` by value.
+
 ## 0.44.0
 - Expanded `stdlib/neo/` with 6 new pure-NeoC modules and a richer `neo::fs` (`15/15` tests passing):
   - `neo::mem` — typed generic `mem_copy`, `mem_move`, `mem_zero`, `mem_fill`, `mem_eq`, `mem_swap`.

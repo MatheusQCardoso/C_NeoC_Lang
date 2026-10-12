@@ -62,6 +62,36 @@ static void nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname,
     }
 }
 
+static bool nc_map_is_builtin_kv(const MapReq *req) {
+    return req->k_ty->kind != .TY_NAMED && req->v_ty->kind != .TY_NAMED
+}
+
+static void nc_emit_map_struct(Emitter *e, const MapReq *req) {
+    StrBuf *o = &e->out
+    bool fat = (req->k_ty->kind == .TY_STR || req->k_ty->kind == .TY_WSTR ||
+                req->k_ty->kind == .TY_NAMED || req->v_ty->kind == .TY_STR ||
+                req->v_ty->kind == .TY_WSTR || req->v_ty->kind == .TY_NAMED)
+    usize sbo_n = fat ? 4 : 8
+    nc_sb_printf(o, "typedef struct nc_map_%s {\n", req->key)
+    nc_sb_printf(o, "    uint8_t states_sbo[%zu];\n    ", sbo_n)
+    nc_em_type_plain(e, o, req->k_ty)
+    nc_sb_printf(o, " keys_sbo[%zu];\n    ", sbo_n)
+    nc_em_type_plain(e, o, req->v_ty)
+    nc_sb_printf(o, " vals_sbo[%zu];\n", sbo_n)
+    nc_sb_append(o, "    uint8_t *states;\n    ")
+    nc_em_type_plain(e, o, req->k_ty); nc_sb_append(o, " *keys;\n    ")
+    nc_em_type_plain(e, o, req->v_ty); nc_sb_append(o, " *vals;\n")
+    nc_sb_printf(o, "    size_t len, used, cap;\n} nc_map_%s;\n\n", req->key)
+}
+
+void nc_em_map_typedefs(Emitter *e) {
+    for (usize i = 0; i < e->usage->map_count; ++i) {
+        if (nc_map_is_builtin_kv(&e->usage->maps[i])) {
+            nc_emit_map_struct(e, &e->usage->maps[i])
+        }
+    }
+}
+
 static void nc_emit_one_map(Emitter *e, const MapReq *req) {
     StrBuf *o = &e->out
     StrBuf mb
@@ -73,16 +103,9 @@ static void nc_emit_one_map(Emitter *e, const MapReq *req) {
                 req->v_ty->kind == .TY_WSTR || req->v_ty->kind == .TY_NAMED)
     usize sbo_n = fat ? 4 : 8
 
-    nc_sb_printf(o, "typedef struct %s {\n", m)
-    nc_sb_printf(o, "    uint8_t states_sbo[%zu];\n    ", sbo_n)
-    nc_em_type_plain(e, o, req->k_ty)
-    nc_sb_printf(o, " keys_sbo[%zu];\n    ", sbo_n)
-    nc_em_type_plain(e, o, req->v_ty)
-    nc_sb_printf(o, " vals_sbo[%zu];\n", sbo_n)
-    nc_sb_append(o, "    uint8_t *states;\n    ")
-    nc_em_type_plain(e, o, req->k_ty); nc_sb_append(o, " *keys;\n    ")
-    nc_em_type_plain(e, o, req->v_ty); nc_sb_append(o, " *vals;\n")
-    nc_sb_printf(o, "    size_t len, used, cap;\n} %s;\n\n", m)
+    if (!nc_map_is_builtin_kv(req)) {
+        nc_emit_map_struct(e, req)
+    }
     nc_emit_key_hash_eq(e, o, m, req->k_ty)
 
     nc_sb_printf(o, "static inline size_t %s_cap(const %s *m) {\n", m, m)
