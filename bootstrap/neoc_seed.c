@@ -73,6 +73,7 @@ enum {
     CliCmd__CMD_NONE,
     CliCmd__CMD_RUN,
     CliCmd__CMD_BUILD,
+    CliCmd__CMD_OBJ,
     CliCmd__CMD_GEN,
     CliCmd__CMD_TEST,
     CliCmd__CMD_HELP,
@@ -965,12 +966,13 @@ int main(int32_t argc, char * *argv);
 #endif
 static bool __nc_f1__nc_compile_to_c(const CliOptions *opts, const char *const  *entries, size_t entry_count, bool is_test_mode, StrBuf *c_out, StdUsage *u_out);
 static void __nc_f1__nc_derive_default_out(const char *in_path, const char *new_ext, StrBuf *out);
-static int32_t __nc_f1__nc_invoke_cc(const CliOptions *opts, const char *c_path, const char *bin_path, bool needs_libm, bool forward_extra, const char *src_path);
+static int32_t __nc_f1__nc_invoke_cc(const CliOptions *opts, const char *c_path, const char *out_path, bool needs_libm, bool forward_extra, bool compile_only, const char *src_path);
 int32_t nc_driver_gen(const CliOptions *opts);
 int32_t nc_driver_build(const CliOptions *opts);
+int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.45.0";
+const char *NC_CLI_VERSION = "0.46.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1427,7 +1429,7 @@ int main(int32_t argc, char * *argv)
             }
 #line 31
             return nc_driver_build((&opts));
-        case CliCmd__CMD_GEN:
+        case CliCmd__CMD_OBJ:
 #line 33
             if ((!nc_plat_file_exists(opts.input_path)))
             {
@@ -1437,24 +1439,35 @@ int main(int32_t argc, char * *argv)
                 return 1;
             }
 #line 38
-            return nc_driver_gen((&opts));
-        case CliCmd__CMD_TEST:
+            return nc_driver_obj((&opts));
+        case CliCmd__CMD_GEN:
 #line 40
-            if (((opts.input_path != NULL) && (!nc_plat_file_exists(opts.input_path))))
-#line 41
+            if ((!nc_plat_file_exists(opts.input_path)))
             {
-#line 42
+#line 41
                 fprintf(stderr, "neoc: error: file not found: %s\n", opts.input_path);
-#line 44
+#line 43
                 return 1;
             }
-#line 46
+#line 45
+            return nc_driver_gen((&opts));
+        case CliCmd__CMD_TEST:
+#line 47
+            if (((opts.input_path != NULL) && (!nc_plat_file_exists(opts.input_path))))
+#line 48
+            {
+#line 49
+                fprintf(stderr, "neoc: error: file not found: %s\n", opts.input_path);
+#line 51
+                return 1;
+            }
+#line 53
             return nc_driver_test((&opts));
         case CliCmd__CMD_NONE:
-#line 48
+#line 55
             return 1;
     }
-#line 50
+#line 57
     return 1;
 }
 
@@ -1551,888 +1564,959 @@ static void __nc_f1__nc_derive_default_out(const char *in_path, const char *new_
 }
 
 #line 66
-static int32_t __nc_f1__nc_invoke_cc(const CliOptions *opts, const char *c_path, const char *bin_path, bool needs_libm, bool forward_extra, const char *src_path)
-#line 68
-{
+static int32_t __nc_f1__nc_invoke_cc(const CliOptions *opts, const char *c_path, const char *out_path, bool needs_libm, bool forward_extra, bool compile_only, const char *src_path)
 #line 69
-    const char *argv[276] = {0};
+{
 #line 70
-    size_t ac = 0;
+    const char *argv[278] = {0};
 #line 71
-    (argv[ac++] = ((opts->cc_path != NULL) ? opts->cc_path : "cc"));
+    size_t ac = 0;
 #line 72
-    (argv[ac++] = "-std=c11");
+    (argv[ac++] = ((opts->cc_path != NULL) ? opts->cc_path : "cc"));
 #line 73
-    (argv[ac++] = "-fwrapv");
+    (argv[ac++] = "-std=c11");
 #line 74
-    StrBuf inc_flag = {0};
+    (argv[ac++] = "-fwrapv");
 #line 75
-    nc_sb_init((&inc_flag));
+    StrBuf inc_flag = {0};
 #line 76
+    nc_sb_init((&inc_flag));
+#line 77
     if (src_path != NULL)
     {
-#line 77
-        const char *slash = strrchr(src_path, '/');
 #line 78
+        const char *slash = strrchr(src_path, '/');
+#line 79
         if (slash != NULL)
         {
-#line 79
-            nc_sb_append((&inc_flag), "-I");
 #line 80
-            nc_sb_append_n((&inc_flag), src_path, (size_t)((slash - src_path)));
+            nc_sb_append((&inc_flag), "-I");
 #line 81
+            nc_sb_append_n((&inc_flag), src_path, (size_t)((slash - src_path)));
+#line 82
             (argv[ac++] = nc_sb_cstr((&inc_flag)));
         }
     }
-#line 84
-    (argv[ac++] = "-I.");
 #line 85
+    (argv[ac++] = "-I.");
+#line 86
     if (opts->no_bounds_check)
     {
-#line 86
+#line 87
         (argv[ac++] = "-DNEOC_NO_BOUNDS_CHECK");
     }
-#line 88
-    (argv[ac++] = c_path);
 #line 89
-    (argv[ac++] = "-o");
+    if (compile_only)
+    {
 #line 90
-    (argv[ac++] = bin_path);
-#line 91
+        (argv[ac++] = "-c");
+    }
+#line 92
+    (argv[ac++] = c_path);
+#line 93
+    (argv[ac++] = "-o");
+#line 94
+    (argv[ac++] = out_path);
+#line 95
     if (forward_extra)
     {
-#line 92
-        for (size_t i = 0; ((i < opts->extra_count) && (ac < 268)); (++i))
+#line 96
+        for (size_t i = 0; ((i < opts->extra_count) && (ac < 270)); (++i))
         {
-#line 93
+#line 97
             (argv[ac++] = opts->extra_args[i]);
         }
     }
-#line 96
+#line 100
 #ifndef _WIN32
-#line 97
-    if (needs_libm)
+#line 101
+    if ((needs_libm && (!compile_only)))
     {
-#line 98
+#line 102
         (argv[ac++] = "-lm");
     }
-#line 100
-#endif
-#line 101
-    (argv[ac] = NULL);
-#line 102
-    int32_t rc = nc_plat_run_cmd(argv);
-#line 103
-    nc_sb_free((&inc_flag));
 #line 104
+#endif
+#line 105
+    (argv[ac] = NULL);
+#line 106
+    int32_t rc = nc_plat_run_cmd(argv);
+#line 107
+    nc_sb_free((&inc_flag));
+#line 108
     return rc;
 }
 
-#line 107
+#line 111
 int32_t nc_driver_gen(const CliOptions *opts)
 {
-#line 108
+#line 112
     if (opts->gen_each)
     {
-#line 109
-        Arena arena = {0};
-#line 110
-        InternTable intern = {0};
-#line 111
-        DiagEngine diag = {0};
-#line 112
-        LoadedUnit unit = {0};
 #line 113
-        Sema sema = {0};
+        Arena arena = {0};
 #line 114
-        StdUsage usage = {0};
+        InternTable intern = {0};
+#line 115
+        DiagEngine diag = {0};
 #line 116
-        nc_arena_init((&arena), 0);
+        LoadedUnit unit = {0};
 #line 117
-        nc_intern_init((&intern), (&arena));
+        Sema sema = {0};
 #line 118
-        nc_diag_init((&diag), stderr);
-#line 119
-        nc_loader_init((&unit));
+        StdUsage usage = {0};
 #line 120
-        nc_std_usage_init((&usage));
+        nc_arena_init((&arena), 0);
+#line 121
+        nc_intern_init((&intern), (&arena));
 #line 122
-        bool ok = nc_loader_load_file((&unit), (&arena), (&intern), (&diag), (&usage), opts->input_path);
+        nc_diag_init((&diag), stderr);
+#line 123
+        nc_loader_init((&unit));
 #line 124
-        if (ok)
-        {
-#line 125
-            (ok = nc_sema_check_unit((&sema), (&arena), (&intern), (&diag), (&usage), (&unit)));
-        }
+        nc_std_usage_init((&usage));
+#line 126
+        bool ok = nc_loader_load_file((&unit), (&arena), (&intern), (&diag), (&usage), opts->input_path);
 #line 128
         if (ok)
         {
 #line 129
+            (ok = nc_sema_check_unit((&sema), (&arena), (&intern), (&diag), (&usage), (&unit)));
+        }
+#line 132
+        if (ok)
+        {
+#line 133
             const char *dir = ".";
-#line 130
+#line 134
             if (opts->output_path != NULL)
             {
                 (dir = opts->output_path);
             }
-#line 131
+#line 135
             (ok = nc_emit_unit_each((&arena), (&diag), (&usage), (&unit), (&sema), opts->no_bounds_check, dir));
         }
-#line 135
-        nc_loader_free((&unit));
-#line 136
-        nc_diag_free((&diag));
-#line 137
-        nc_intern_free((&intern));
-#line 138
-        nc_arena_free((&arena));
 #line 139
+        nc_loader_free((&unit));
+#line 140
+        nc_diag_free((&diag));
+#line 141
+        nc_intern_free((&intern));
+#line 142
+        nc_arena_free((&arena));
+#line 143
         return (ok ? 0 : 1);
     }
-#line 142
+#line 146
     StrBuf c_out = {0};
-#line 143
+#line 147
     nc_sb_init((&c_out));
-#line 144
+#line 148
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), NULL)))
     {
-#line 145
+#line 149
         nc_sb_free((&c_out));
-#line 146
+#line 150
         return 1;
     }
-#line 149
+#line 153
     StrBuf out_path = {0};
-#line 150
+#line 154
     nc_sb_init((&out_path));
-#line 151
+#line 155
     if (opts->output_path != NULL)
     {
-#line 152
+#line 156
         nc_sb_append((&out_path), opts->output_path);
     }
     else
-#line 153
+#line 157
     {
-#line 154
+#line 158
         __nc_f1__nc_derive_default_out(opts->input_path, ".c", (&out_path));
     }
-#line 157
+#line 161
     bool ok = nc_plat_write_file(nc_sb_cstr((&out_path)), nc_sb_cstr((&c_out)), c_out.len);
-#line 159
+#line 163
     if ((!ok))
     {
-#line 160
+#line 164
         fprintf(stderr, "neoc: error: cannot write '%s'\n", nc_sb_cstr((&out_path)));
     }
-#line 163
+#line 167
     nc_sb_free((&out_path));
-#line 164
+#line 168
     nc_sb_free((&c_out));
-#line 165
+#line 169
     return (ok ? 0 : 1);
 }
 
-#line 168
+#line 172
 int32_t nc_driver_build(const CliOptions *opts)
 {
-#line 169
-    StrBuf c_out = {0};
-#line 170
-    StdUsage usage = {0};
-#line 171
-    nc_sb_init((&c_out));
-#line 172
-    nc_std_usage_init((&usage));
 #line 173
+    StrBuf c_out = {0};
+#line 174
+    StdUsage usage = {0};
+#line 175
+    nc_sb_init((&c_out));
+#line 176
+    nc_std_usage_init((&usage));
+#line 177
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), (&usage))))
     {
-#line 174
+#line 178
         nc_sb_free((&c_out));
-#line 175
+#line 179
         return 1;
     }
-#line 178
-    StrBuf tmp_c = {0};
-#line 179
-    StrBuf out_bin = {0};
-#line 180
-    nc_sb_init((&tmp_c));
-#line 181
-    nc_sb_init((&out_bin));
 #line 182
-    nc_plat_temp_dir((&tmp_c));
+    StrBuf tmp_c = {0};
 #line 183
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    StrBuf out_bin = {0};
 #line 184
-    nc_sb_printf((&tmp_c), "/neoc_%016llx.c", (unsigned long long)(h));
+    nc_sb_init((&tmp_c));
+#line 185
+    nc_sb_init((&out_bin));
 #line 186
+    nc_plat_temp_dir((&tmp_c));
+#line 187
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+#line 188
+    nc_sb_printf((&tmp_c), "/neoc_%016llx.c", (unsigned long long)(h));
+#line 190
     if (opts->output_path != NULL)
     {
-#line 187
+#line 191
         nc_sb_append((&out_bin), opts->output_path);
     }
     else
-#line 188
+#line 192
     {
-#line 189
+#line 193
         __nc_f1__nc_derive_default_out(opts->input_path, nc_plat_exe_ext(), (&out_bin));
     }
-#line 192
+#line 196
     int32_t rc = 1;
-#line 193
+#line 197
     if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
     {
-#line 194
-        (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&out_bin)), usage.needs_libm, true, opts->input_path));
-#line 196
+#line 198
+        (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&out_bin)), usage.needs_libm, true, false, opts->input_path));
+#line 200
         remove(nc_sb_cstr((&tmp_c)));
     }
-#line 199
+#line 203
     nc_sb_free((&tmp_c));
-#line 200
+#line 204
     nc_sb_free((&out_bin));
-#line 201
+#line 205
     nc_sb_free((&c_out));
-#line 202
+#line 206
     return rc;
 }
 
-#line 205
-int32_t nc_driver_run(const CliOptions *opts)
-{
-#line 206
-    StrBuf c_out = {0};
-#line 207
-    StdUsage usage = {0};
-#line 208
-    nc_sb_init((&c_out));
 #line 209
-    nc_std_usage_init((&usage));
+int32_t nc_driver_obj(const CliOptions *opts)
+{
 #line 210
-    if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), (&usage))))
-    {
+    StrBuf c_out = {0};
 #line 211
-        nc_sb_free((&c_out));
+    nc_sb_init((&c_out));
 #line 212
+    if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), NULL)))
+    {
+#line 213
+        nc_sb_free((&c_out));
+#line 214
         return 1;
     }
-#line 215
-    StrBuf tmp_c = {0};
-#line 216
-    StrBuf tmp_bin = {0};
 #line 217
-    nc_sb_init((&tmp_c));
+    StrBuf tmp_c = {0};
 #line 218
-    nc_sb_init((&tmp_bin));
+    StrBuf out_obj = {0};
 #line 219
-    nc_plat_temp_dir((&tmp_c));
+    nc_sb_init((&tmp_c));
 #line 220
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    nc_sb_init((&out_obj));
 #line 221
-    nc_sb_printf((&tmp_c), "/neoc_run_%016llx.c", (unsigned long long)(h));
+    nc_plat_temp_dir((&tmp_c));
 #line 222
-    nc_plat_temp_dir((&tmp_bin));
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
 #line 223
-    nc_sb_printf((&tmp_bin), "/neoc_run_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
+    nc_sb_printf((&tmp_c), "/neoc_obj_%016llx.c", (unsigned long long)(h));
+#line 225
+    if (opts->output_path != NULL)
+    {
 #line 226
-    int32_t rc = 1;
+        nc_sb_append((&out_obj), opts->output_path);
+    }
+    else
 #line 227
-    if ((!nc_plat_file_exists(nc_sb_cstr((&tmp_bin)))))
     {
 #line 228
-        if ((!nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len)))
-#line 229
-        {
-#line 230
-            nc_sb_free((&tmp_c));
+        __nc_f1__nc_derive_default_out(opts->input_path, ".o", (&out_obj));
+    }
 #line 231
-            nc_sb_free((&tmp_bin));
+    int32_t rc = 1;
 #line 232
-            nc_sb_free((&c_out));
-#line 233
-            return 1;
-        }
-#line 235
-        (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, false, opts->input_path));
-#line 237
-        remove(nc_sb_cstr((&tmp_c)));
-#line 238
-        if (rc != 0)
-        {
-#line 239
-            nc_sb_free((&tmp_c));
-#line 240
-            nc_sb_free((&tmp_bin));
-#line 241
-            nc_sb_free((&c_out));
-#line 242
-            return rc;
-        }
-    }
-#line 246
-    const char *run_argv[258] = {0};
-#line 247
-    size_t ac = 0;
-#line 248
-    (run_argv[ac++] = nc_sb_cstr((&tmp_bin)));
-#line 249
-    for (size_t i = 0; (i < opts->extra_count); (++i))
+    if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
     {
-#line 250
-        (run_argv[ac++] = opts->extra_args[i]);
+#line 233
+        (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&out_obj)), false, true, true, opts->input_path));
+#line 235
+        remove(nc_sb_cstr((&tmp_c)));
     }
-#line 252
-    (run_argv[ac] = NULL);
-#line 253
-    (rc = nc_plat_run_cmd(run_argv));
-#line 255
+#line 238
     nc_sb_free((&tmp_c));
-#line 256
-    nc_sb_free((&tmp_bin));
-#line 257
+#line 239
+    nc_sb_free((&out_obj));
+#line 240
     nc_sb_free((&c_out));
-#line 258
+#line 241
     return rc;
 }
 
-#line 261
-int32_t nc_driver_test(const CliOptions *opts)
+#line 244
+int32_t nc_driver_run(const CliOptions *opts)
 {
-#line 262
-    const char *target = ((opts->input_path != NULL) ? opts->input_path : ".");
-#line 263
-    PlatFileList files = { 0 };
-#line 265
-    const char *single = target;
-#line 266
-    const char *const  *entries = (&single);
-#line 267
-    size_t entry_count = 1;
-#line 269
-    if (nc_plat_is_dir(target))
+#line 245
+    StrBuf c_out = {0};
+#line 246
+    StdUsage usage = {0};
+#line 247
+    nc_sb_init((&c_out));
+#line 248
+    nc_std_usage_init((&usage));
+#line 249
+    if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), (&usage))))
     {
-#line 270
-        if ((!nc_plat_find_nc_tests(target, (&files))))
+#line 250
+        nc_sb_free((&c_out));
+#line 251
+        return 1;
+    }
+#line 254
+    StrBuf tmp_c = {0};
+#line 255
+    StrBuf tmp_bin = {0};
+#line 256
+    nc_sb_init((&tmp_c));
+#line 257
+    nc_sb_init((&tmp_bin));
+#line 258
+    nc_plat_temp_dir((&tmp_c));
+#line 259
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+#line 260
+    nc_sb_printf((&tmp_c), "/neoc_run_%016llx.c", (unsigned long long)(h));
+#line 261
+    nc_plat_temp_dir((&tmp_bin));
+#line 262
+    nc_sb_printf((&tmp_bin), "/neoc_run_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
+#line 265
+    int32_t rc = 1;
+#line 266
+    if ((!nc_plat_file_exists(nc_sb_cstr((&tmp_bin)))))
+    {
+#line 267
+        if ((!nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len)))
+#line 268
         {
+#line 269
+            nc_sb_free((&tmp_c));
+#line 270
+            nc_sb_free((&tmp_bin));
 #line 271
-            fprintf(stderr, "neoc: error: cannot read directory '%s'\n", target);
+            nc_sb_free((&c_out));
 #line 272
             return 1;
         }
 #line 274
-        if (files.count == 0)
-        {
-#line 275
-            fprintf(stderr, "neoc test: no test files found in '%s'\n", target);
+        (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, false, false, opts->input_path));
 #line 276
-            nc_plat_file_list_free((&files));
+        remove(nc_sb_cstr((&tmp_c)));
 #line 277
-            return 0;
-        }
+        if (rc != 0)
+        {
+#line 278
+            nc_sb_free((&tmp_c));
 #line 279
-        (entries = (const char *const  *)(files.items));
+            nc_sb_free((&tmp_bin));
 #line 280
-        (entry_count = files.count);
+            nc_sb_free((&c_out));
+#line 281
+            return rc;
+        }
     }
-#line 283
-    StrBuf c_out = {0};
-#line 284
-    StdUsage usage = {0};
 #line 285
-    nc_sb_init((&c_out));
+    const char *run_argv[258] = {0};
 #line 286
-    nc_std_usage_init((&usage));
+    size_t ac = 0;
 #line 287
-    if ((!__nc_f1__nc_compile_to_c(opts, entries, entry_count, true, (&c_out), (&usage))))
-    {
+    (run_argv[ac++] = nc_sb_cstr((&tmp_bin)));
 #line 288
-        nc_plat_file_list_free((&files));
+    for (size_t i = 0; (i < opts->extra_count); (++i))
+    {
 #line 289
-        nc_sb_free((&c_out));
-#line 290
-        return 1;
+        (run_argv[ac++] = opts->extra_args[i]);
     }
+#line 291
+    (run_argv[ac] = NULL);
 #line 292
-    nc_plat_file_list_free((&files));
+    (rc = nc_plat_run_cmd(run_argv));
 #line 294
-    StrBuf tmp_c = {0};
-#line 295
-    StrBuf tmp_bin = {0};
-#line 296
-    nc_sb_init((&tmp_c));
-#line 297
-    nc_sb_init((&tmp_bin));
-#line 298
-    nc_plat_temp_dir((&tmp_c));
-#line 299
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
-#line 300
-    nc_sb_printf((&tmp_c), "/neoc_test_%016llx.c", (unsigned long long)(h));
-#line 301
-    nc_plat_temp_dir((&tmp_bin));
-#line 302
-    nc_sb_printf((&tmp_bin), "/neoc_test_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
-#line 305
-    int32_t rc = 1;
-#line 306
-    bool use_cache = (opts->extra_count == 0);
-#line 307
-    bool have_bin = (use_cache && nc_plat_file_exists(nc_sb_cstr((&tmp_bin))));
-#line 308
-    if ((!have_bin))
-    {
-#line 309
-        if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
-#line 310
-        {
-#line 311
-            (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, true, target));
-#line 313
-            remove(nc_sb_cstr((&tmp_c)));
-#line 314
-            (have_bin = (rc == 0));
-        }
-    }
-#line 317
-    if (have_bin)
-    {
-#line 318
-        const char *targv[5] = {0};
-#line 319
-        size_t tc = 0;
-#line 320
-        (targv[tc++] = nc_sb_cstr((&tmp_bin)));
-#line 321
-        if (opts->test_filter != NULL)
-        {
-#line 322
-            (targv[tc++] = "-f");
-#line 323
-            (targv[tc++] = opts->test_filter);
-        }
-#line 325
-        if (opts->test_exact)
-        {
-#line 326
-            (targv[tc++] = "--exact");
-        }
-#line 328
-        (targv[tc] = NULL);
-#line 329
-        (rc = nc_plat_run_cmd(targv));
-#line 330
-        if ((!use_cache))
-        {
-#line 331
-            remove(nc_sb_cstr((&tmp_bin)));
-        }
-    }
-#line 335
     nc_sb_free((&tmp_c));
-#line 336
+#line 295
     nc_sb_free((&tmp_bin));
-#line 337
+#line 296
     nc_sb_free((&c_out));
-#line 338
+#line 297
     return rc;
 }
 
-#line 29 "src/driver/../cli.nc"
+#line 300
+int32_t nc_driver_test(const CliOptions *opts)
+{
+#line 301
+    const char *target = ((opts->input_path != NULL) ? opts->input_path : ".");
+#line 302
+    PlatFileList files = { 0 };
+#line 304
+    const char *single = target;
+#line 305
+    const char *const  *entries = (&single);
+#line 306
+    size_t entry_count = 1;
+#line 308
+    if (nc_plat_is_dir(target))
+    {
+#line 309
+        if ((!nc_plat_find_nc_tests(target, (&files))))
+        {
+#line 310
+            fprintf(stderr, "neoc: error: cannot read directory '%s'\n", target);
+#line 311
+            return 1;
+        }
+#line 313
+        if (files.count == 0)
+        {
+#line 314
+            fprintf(stderr, "neoc test: no test files found in '%s'\n", target);
+#line 315
+            nc_plat_file_list_free((&files));
+#line 316
+            return 0;
+        }
+#line 318
+        (entries = (const char *const  *)(files.items));
+#line 319
+        (entry_count = files.count);
+    }
+#line 322
+    StrBuf c_out = {0};
+#line 323
+    StdUsage usage = {0};
+#line 324
+    nc_sb_init((&c_out));
+#line 325
+    nc_std_usage_init((&usage));
+#line 326
+    if ((!__nc_f1__nc_compile_to_c(opts, entries, entry_count, true, (&c_out), (&usage))))
+    {
+#line 327
+        nc_plat_file_list_free((&files));
+#line 328
+        nc_sb_free((&c_out));
+#line 329
+        return 1;
+    }
+#line 331
+    nc_plat_file_list_free((&files));
+#line 333
+    StrBuf tmp_c = {0};
+#line 334
+    StrBuf tmp_bin = {0};
+#line 335
+    nc_sb_init((&tmp_c));
+#line 336
+    nc_sb_init((&tmp_bin));
+#line 337
+    nc_plat_temp_dir((&tmp_c));
+#line 338
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+#line 339
+    nc_sb_printf((&tmp_c), "/neoc_test_%016llx.c", (unsigned long long)(h));
+#line 340
+    nc_plat_temp_dir((&tmp_bin));
+#line 341
+    nc_sb_printf((&tmp_bin), "/neoc_test_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
+#line 344
+    int32_t rc = 1;
+#line 345
+    bool use_cache = (opts->extra_count == 0);
+#line 346
+    bool have_bin = (use_cache && nc_plat_file_exists(nc_sb_cstr((&tmp_bin))));
+#line 347
+    if ((!have_bin))
+    {
+#line 348
+        if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
+#line 349
+        {
+#line 350
+            (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, true, false, target));
+#line 352
+            remove(nc_sb_cstr((&tmp_c)));
+#line 353
+            (have_bin = (rc == 0));
+        }
+    }
+#line 356
+    if (have_bin)
+    {
+#line 357
+        const char *targv[5] = {0};
+#line 358
+        size_t tc = 0;
+#line 359
+        (targv[tc++] = nc_sb_cstr((&tmp_bin)));
+#line 360
+        if (opts->test_filter != NULL)
+        {
+#line 361
+            (targv[tc++] = "-f");
+#line 362
+            (targv[tc++] = opts->test_filter);
+        }
+#line 364
+        if (opts->test_exact)
+        {
+#line 365
+            (targv[tc++] = "--exact");
+        }
+#line 367
+        (targv[tc] = NULL);
+#line 368
+        (rc = nc_plat_run_cmd(targv));
+#line 369
+        if ((!use_cache))
+        {
+#line 370
+            remove(nc_sb_cstr((&tmp_bin)));
+        }
+    }
+#line 374
+    nc_sb_free((&tmp_c));
+#line 375
+    nc_sb_free((&tmp_bin));
+#line 376
+    nc_sb_free((&c_out));
+#line 377
+    return rc;
+}
+
+#line 30 "src/driver/../cli.nc"
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err)
 {
-#line 30
+#line 31
     if ((out->extra_count >= NC_CLI_MAX_EXTRA))
     {
-#line 31
-        fprintf(err, "neoc: error: too many forwarded arguments\n");
 #line 32
+        fprintf(err, "neoc: error: too many forwarded arguments\n");
+#line 33
         return false;
     }
-#line 34
-    (out->extra_args[out->extra_count] = arg);
 #line 35
-    (out->extra_count += 1);
+    (out->extra_args[out->extra_count] = arg);
 #line 36
+    (out->extra_count += 1);
+#line 37
     return true;
 }
 
-#line 39
+#line 40
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err)
 {
-#line 40
+#line 41
     if ((((*i) + 1) >= argc))
     {
-#line 41
-        fprintf(err, "neoc: error: missing value after '%s'\n", flag);
 #line 42
+        fprintf(err, "neoc: error: missing value after '%s'\n", flag);
+#line 43
         return false;
     }
-#line 44
-    ((*i) += 1);
 #line 45
+    ((*i) += 1);
+#line 46
     return true;
 }
 
-#line 48
-static bool __nc_f2__nc_cli_common_flag(int32_t argc, const char * *argv, int32_t *i, CliOptions *out, FILE *err, bool *matched)
 #line 49
-{
+static bool __nc_f2__nc_cli_common_flag(int32_t argc, const char * *argv, int32_t *i, CliOptions *out, FILE *err, bool *matched)
 #line 50
-    const char *a = argv[(*i)];
+{
 #line 51
-    ((*matched) = true);
+    const char *a = argv[(*i)];
 #line 52
+    ((*matched) = true);
+#line 53
     if (strcmp(a, "-o") == 0)
     {
-#line 53
+#line 54
         if ((!__nc_f2__nc_cli_need_val(argc, i, a, err)))
         {
             return false;
         }
-#line 54
-        (out->output_path = argv[(*i)]);
 #line 55
+        (out->output_path = argv[(*i)]);
+#line 56
         return true;
     }
-#line 57
+#line 58
     if (strcmp(a, "--cc") == 0)
     {
-#line 58
+#line 59
         if ((!__nc_f2__nc_cli_need_val(argc, i, a, err)))
         {
             return false;
         }
-#line 59
-        (out->cc_path = argv[(*i)]);
 #line 60
+        (out->cc_path = argv[(*i)]);
+#line 61
         return true;
     }
-#line 62
+#line 63
     if (strcmp(a, "-fno-bounds-check") == 0)
     {
-#line 63
-        (out->no_bounds_check = true);
 #line 64
+        (out->no_bounds_check = true);
+#line 65
         return true;
     }
-#line 66
+#line 67
     if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
     {
-#line 67
-        (out->cmd = CliCmd__CMD_HELP);
 #line 68
+        (out->cmd = CliCmd__CMD_HELP);
+#line 69
         return true;
     }
-#line 70
-    ((*matched) = false);
 #line 71
+    ((*matched) = false);
+#line 72
     return true;
 }
 
-#line 74
-bool nc_cli_parse_err(int32_t argc, const char * *argv, CliOptions *out, FILE *err)
 #line 75
-{
+bool nc_cli_parse_err(int32_t argc, const char * *argv, CliOptions *out, FILE *err)
 #line 76
-    memset(out, 0, sizeof(CliOptions));
+{
 #line 77
+    memset(out, 0, sizeof(CliOptions));
+#line 78
     if (err == NULL)
     {
         (err = stderr);
     }
-#line 78
-    const char *cc_env = getenv("CC");
 #line 79
+    const char *cc_env = getenv("CC");
+#line 80
     (out->cc_path = (((cc_env != NULL) && (cc_env[0] != '\0')) ? cc_env : "cc"));
-#line 81
+#line 82
     if ((argc < 2))
     {
-#line 82
-        (out->cmd = CliCmd__CMD_HELP);
 #line 83
-        return true;
-    }
-#line 85
-    const char *cmd = argv[1];
-#line 86
-    if ((((strcmp(cmd, "help") == 0) || (strcmp(cmd, "-h") == 0)) || (strcmp(cmd, "--help") == 0)))
-#line 87
-    {
-#line 88
         (out->cmd = CliCmd__CMD_HELP);
+#line 84
+        return true;
+    }
+#line 86
+    const char *cmd = argv[1];
+#line 87
+    if ((((strcmp(cmd, "help") == 0) || (strcmp(cmd, "-h") == 0)) || (strcmp(cmd, "--help") == 0)))
+#line 88
+    {
 #line 89
+        (out->cmd = CliCmd__CMD_HELP);
+#line 90
         return true;
     }
-#line 91
-    if ((((strcmp(cmd, "version") == 0) || (strcmp(cmd, "--version") == 0)) || (strcmp(cmd, "-V") == 0)))
 #line 92
-    {
+    if ((((strcmp(cmd, "version") == 0) || (strcmp(cmd, "--version") == 0)) || (strcmp(cmd, "-V") == 0)))
 #line 93
-        (out->cmd = CliCmd__CMD_VERSION);
+    {
 #line 94
+        (out->cmd = CliCmd__CMD_VERSION);
+#line 95
         return true;
     }
-#line 96
-    if (strcmp(cmd, "build") == 0)
-    {
 #line 97
-        (out->cmd = CliCmd__CMD_BUILD);
+    if (((strcmp(cmd, "build") == 0) || (strcmp(cmd, "obj") == 0)))
+    {
 #line 98
+        bool is_obj = (strcmp(cmd, "obj") == 0);
+#line 99
+        (out->cmd = (is_obj ? CliCmd__CMD_OBJ : CliCmd__CMD_BUILD));
+#line 100
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 99
+#line 101
             bool matched = false;
-#line 100
+#line 102
             if ((!__nc_f2__nc_cli_common_flag(argc, argv, (&i), out, err, (&matched))))
             {
-#line 101
+#line 103
                 return false;
             }
-#line 103
+#line 105
             if (out->cmd == CliCmd__CMD_HELP)
             {
                 return true;
             }
-#line 104
+#line 106
             if (matched)
             {
                 continue;
             }
-#line 105
+#line 107
             if (((out->input_path == NULL) && (argv[i][0] != '-')))
             {
-#line 106
+#line 108
                 (out->input_path = argv[i]);
             }
             else
-#line 107
+#line 109
             if ((!__nc_f2__nc_cli_push_extra(out, argv[i], err)))
             {
-#line 108
+#line 110
                 return false;
             }
         }
-#line 111
+#line 113
         if (out->input_path == NULL)
         {
-#line 112
-            fprintf(err, "neoc: error: 'build' requires a .nc file\n");
-#line 113
+#line 114
+            fprintf(err, "neoc: error: '%s' requires a .nc file\n", cmd);
+#line 115
             return false;
         }
-#line 115
+#line 117
         return true;
     }
-#line 117
+#line 119
     if (strcmp(cmd, "gen") == 0)
     {
-#line 118
+#line 120
         (out->cmd = CliCmd__CMD_GEN);
-#line 119
+#line 121
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 120
+#line 122
             const char *a = argv[i];
-#line 121
+#line 123
             if (strcmp(a, "-o") == 0)
             {
-#line 122
+#line 124
                 if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
                 {
                     return false;
                 }
-#line 123
+#line 125
                 (out->output_path = argv[i]);
             }
             else
-#line 124
+#line 126
             if (strcmp(a, "--each") == 0)
             {
-#line 125
+#line 127
                 (out->gen_each = true);
             }
             else
-#line 126
+#line 128
             if (strcmp(a, "-fno-bounds-check") == 0)
             {
-#line 127
+#line 129
                 (out->no_bounds_check = true);
             }
             else
-#line 128
+#line 130
             if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
             {
-#line 129
+#line 131
                 (out->cmd = CliCmd__CMD_HELP);
-#line 130
+#line 132
                 return true;
             }
             else
-#line 131
+#line 133
             if (a[0] == '-')
             {
-#line 132
-                fprintf(err, "neoc: error: unknown 'gen' flag '%s'\n", a);
-#line 133
-                return false;
-            }
-            else
 #line 134
-            if (out->input_path == NULL)
-            {
+                fprintf(err, "neoc: error: unknown 'gen' flag '%s'\n", a);
 #line 135
-                (out->input_path = a);
+                return false;
             }
             else
 #line 136
+            if (out->input_path == NULL)
             {
 #line 137
-                fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
+                (out->input_path = a);
+            }
+            else
 #line 138
+            {
+#line 139
+                fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
+#line 140
                 return false;
             }
         }
-#line 141
+#line 143
         if (out->input_path == NULL)
         {
-#line 142
+#line 144
             fprintf(err, "neoc: error: 'gen' requires a .nc file\n");
-#line 143
+#line 145
             return false;
         }
-#line 145
+#line 147
         return true;
     }
-#line 147
+#line 149
     if (strcmp(cmd, "test") == 0)
     {
-#line 148
+#line 150
         (out->cmd = CliCmd__CMD_TEST);
-#line 149
+#line 151
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 150
-            const char *a = argv[i];
-#line 151
-            bool matched = false;
 #line 152
+            const char *a = argv[i];
+#line 153
+            bool matched = false;
+#line 154
             if (((strcmp(a, "-f") == 0) || (strcmp(a, "--filter") == 0)))
             {
-#line 153
+#line 155
                 if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
                 {
                     return false;
                 }
-#line 154
+#line 156
                 (out->test_filter = argv[i]);
-#line 155
+#line 157
                 continue;
             }
-#line 157
+#line 159
             if (strcmp(a, "--exact") == 0)
             {
-#line 158
+#line 160
                 (out->test_exact = true);
-#line 159
+#line 161
                 continue;
             }
-#line 161
+#line 163
             if ((!__nc_f2__nc_cli_common_flag(argc, argv, (&i), out, err, (&matched))))
             {
-#line 162
+#line 164
                 return false;
             }
-#line 164
+#line 166
             if (out->cmd == CliCmd__CMD_HELP)
             {
                 return true;
             }
-#line 165
+#line 167
             if (matched)
             {
                 continue;
             }
-#line 166
+#line 168
             if (((out->input_path == NULL) && (a[0] != '-')))
             {
-#line 167
+#line 169
                 (out->input_path = a);
             }
             else
-#line 168
+#line 170
             if ((!__nc_f2__nc_cli_push_extra(out, a, err)))
             {
-#line 169
+#line 171
                 return false;
             }
         }
-#line 172
+#line 174
         return true;
     }
-#line 174
+#line 176
     if (cmd[0] == '-')
     {
-#line 175
+#line 177
         fprintf(err, "neoc: error: unknown flag '%s'\n", cmd);
-#line 176
+#line 178
         return false;
     }
-#line 178
-    (out->cmd = CliCmd__CMD_RUN);
-#line 179
-    (out->input_path = cmd);
 #line 180
+    (out->cmd = CliCmd__CMD_RUN);
+#line 181
+    (out->input_path = cmd);
+#line 182
     for (int32_t i = 2; (i < argc); (++i))
     {
-#line 181
+#line 183
         if ((!__nc_f2__nc_cli_push_extra(out, argv[i], err)))
         {
             return false;
         }
     }
-#line 183
+#line 185
     return true;
 }
 
-#line 186
+#line 188
 bool nc_cli_parse(int32_t argc, const char * *argv, CliOptions *out)
 {
-#line 187
+#line 189
     return nc_cli_parse_err(argc, argv, out, stderr);
 }
 
-#line 190
+#line 192
 void nc_cli_print_help(FILE *out)
 {
-#line 191
-    fprintf(out, "NeoC compiler (neoc) v%s\n\n", NC_CLI_VERSION);
-#line 192
-    fprintf(out, "Usage:\n");
 #line 193
-    fprintf(out, "  neoc <file.nc> [program args...]  Build and run\n");
+    fprintf(out, "NeoC compiler (neoc) v%s\n\n", NC_CLI_VERSION);
 #line 194
-    fprintf(out, "  neoc build <file.nc> [-o <out>]   Build executable\n");
+    fprintf(out, "Usage:\n");
 #line 195
-    fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n");
+    fprintf(out, "  neoc <file.nc> [program args...]  Build and run\n");
 #line 196
-    fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n");
+    fprintf(out, "  neoc build <file.nc> [-o <out>]   Build executable\n");
 #line 197
-    fprintf(out, "  neoc version                      Print version\n");
+    fprintf(out, "  neoc obj <file.nc> [-o <out.o>]   Compile to object file\n");
 #line 198
-    fprintf(out, "  neoc help                         Show help\n\n");
+    fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n");
 #line 199
-    fprintf(out, "Options:\n");
+    fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n");
 #line 200
-    fprintf(out, "  -o <path>           Output binary, C file, or dir\n");
+    fprintf(out, "  neoc version                      Print version\n");
 #line 201
-    fprintf(out, "  --cc <path>         C compiler to invoke (or $CC)\n");
+    fprintf(out, "  neoc help                         Show help\n\n");
 #line 202
-    fprintf(out, "  -fno-bounds-check   Disable slice bounds checks\n");
+    fprintf(out, "Options:\n");
 #line 203
-    fprintf(out, "  --each              Emit one .c per .nc (gen)\n");
+    fprintf(out, "  -o <path>           Output binary, .o, .c, or dir\n");
 #line 204
-    fprintf(out, "  -f, --filter <s>    Filter tests by name substring\n");
+    fprintf(out, "  --cc <path>         C compiler to invoke (or $CC)\n");
 #line 205
+    fprintf(out, "  -fno-bounds-check   Disable slice bounds checks\n");
+#line 206
+    fprintf(out, "  --each              Emit one .c per .nc (gen)\n");
+#line 207
+    fprintf(out, "  -f, --filter <s>    Filter tests by name substring\n");
+#line 208
     fprintf(out, "  --exact             Require exact match for -f\n");
 }
 

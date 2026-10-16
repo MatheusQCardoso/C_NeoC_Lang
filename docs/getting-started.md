@@ -30,6 +30,7 @@ make test
 | --- | --- |
 | `neoc <file.nc> [args...]` | Compiles into an OS temp directory and runs immediately, forwarding program arguments and exit code. |
 | `neoc build <file.nc> [-o <out>] [cc flags...]` | Generates C11 and compiles via `cc` (passing `-fwrapv` by default). Forwards flags like `-O2`, `-g`, `-I...`, `-L...`, `-l...`, `-fno-bounds-check`. |
+| `neoc obj <file.nc> [-o <out.o>] [cc flags...]` | Generates C11 internally and compiles to an object file via `cc -c <tmp.c> -o <out.o>` (defaults to `<basename>.o`, omits link-only `-lm`). |
 | `neoc gen <file.nc> [-o <out.c>] [-fno-bounds-check]` | Emits a single self-contained unity C11 file with `#line` directives pointing back to the original `.nc` files. |
 | `neoc gen --each <file.nc> [-o <out_dir>]` | Emits one `.c` file per referenced `.nc` file plus a shared `neoc_shared.h` header. |
 | `neoc test [<file.nc> \| <dir/>] [-f <substr>] [--exact]` | Discovers and runs `test "..."` blocks with live `[PASS]`/`[FAIL]` output and elapsed timing. |

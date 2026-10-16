@@ -29,6 +29,13 @@ i32 main(i32 argc, char **argv) {
                 return 1
             }
             return nc_driver_build(&opts)
+        case .CMD_OBJ:
+            if (!nc_plat_file_exists(opts.input_path)) {
+                fprintf(stderr, "neoc: error: file not found: %s\n",
+                        opts.input_path)
+                return 1
+            }
+            return nc_driver_obj(&opts)
         case .CMD_GEN:
             if (!nc_plat_file_exists(opts.input_path)) {
                 fprintf(stderr, "neoc: error: file not found: %s\n",

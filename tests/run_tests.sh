@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 0\.45\.0$"
+"$NEOC" --version | grep -q "^neoc 0\.46\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -1138,6 +1138,28 @@ if "$NEOC" gen tests/tmp/p043_bad_call.nc -o tests/tmp/p043_bad.c 2>tests/tmp/p0
     exit 1
 fi
 test -s tests/tmp/p043_bad.err
+
+# Phase 0.46.0: neoc obj (.nc -> internal C11 -> cc -c -> .o)
+cat > tests/tmp/p046_lib.nc <<'EOF'
+i32 add_mul(i32 a, i32 b) {
+    return (a + b) * 3 + 3
+}
+EOF
+cat > tests/tmp/p046_main.c <<'EOF'
+#include <stdint.h>
+#include <stdio.h>
+extern int32_t add_mul(int32_t a, int32_t b);
+int main(void) {
+    printf("p046_obj: %d\n", add_mul(6, 7));
+    return 0;
+}
+EOF
+"$NEOC" obj tests/tmp/p046_lib.nc -o tests/tmp/p046_explicit.o -O2 -Wall -Wextra -Werror
+test -f tests/tmp/p046_explicit.o
+(cd tests/tmp && "$NEOC_ABS" obj p046_lib.nc)
+test -f tests/tmp/p046_lib.o
+$CC tests/tmp/p046_main.c tests/tmp/p046_explicit.o -o tests/tmp/p046_bin
+./tests/tmp/p046_bin | grep -q "^p046_obj: 42$"
 
 rm -rf tests/tmp
 echo "tests: ALL PASSED"

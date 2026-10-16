@@ -2,6 +2,11 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.46.0
+- Added `neoc obj <file.nc> [-o <out.o>] [cc flags...]` command (`src/cli.nc`, `src/driver/driver.nc`, `src/main.nc`): internally lowers `<file.nc>` to C11 and invokes `cc -std=c11 -fwrapv -c <tmp.c> -o <out.o>` (defaulting to `<basename>.o`, forwarding GCC/Clang flags, and omitting link-only `-lm`).
+- Added CLI unit test and end-to-end `neoc obj` test (compiling a library `.nc` with `-O2 -Wall -Wextra -Werror`, checking default `<basename>.o` output, and linking the resulting `.o` into a C executable).
+- Updated `README.md` and `docs/getting-started.md`.
+
 ## 0.45.0
 - Added `stdlib/neo/datetime.nc` (`neo::datetime`): exact civil/Unix conversion (Howard Hinnant), leap-year/month helpers, `datetime_now_utc`/`local`, weekday, date arithmetic, and ISO-8601 format/parse with timezone offsets.
 - Added `stdlib/neo/net.nc` (`neo::net`): portable POSIX/Win32 `TcpStream`, `TcpListener`, and `UdpSocket` (with ephemeral port readout and loopback test).

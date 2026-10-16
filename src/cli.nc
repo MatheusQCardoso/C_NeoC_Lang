@@ -1,12 +1,13 @@
 /* NeoC self-hosted CLI parser */
 
-const char *NC_CLI_VERSION = "0.45.0"
+const char *NC_CLI_VERSION = "0.46.0"
 const usize NC_CLI_MAX_EXTRA = 256
 
 enum CliCmd : u8 {
     CMD_NONE,
     CMD_RUN,
     CMD_BUILD,
+    CMD_OBJ,
     CMD_GEN,
     CMD_TEST,
     CMD_HELP,
@@ -93,8 +94,9 @@ bool nc_cli_parse_err(i32 argc, const char **argv, CliOptions *out,
         out->cmd = .CMD_VERSION
         return true
     }
-    if (strcmp(cmd, "build") == 0) {
-        out->cmd = .CMD_BUILD
+    if (strcmp(cmd, "build") == 0 || strcmp(cmd, "obj") == 0) {
+        bool is_obj = (strcmp(cmd, "obj") == 0)
+        out->cmd = is_obj ? .CMD_OBJ : .CMD_BUILD
         for (i32 i = 2; i < argc; ++i) {
             bool matched = false
             if (!nc_cli_common_flag(argc, argv, &i, out, err, &matched)) {
@@ -109,7 +111,7 @@ bool nc_cli_parse_err(i32 argc, const char **argv, CliOptions *out,
             }
         }
         if (out->input_path == nil) {
-            fprintf(err, "neoc: error: 'build' requires a .nc file\n")
+            fprintf(err, "neoc: error: '%s' requires a .nc file\n", cmd)
             return false
         }
         return true
@@ -192,12 +194,13 @@ void nc_cli_print_help(FILE *out) {
     fprintf(out, "Usage:\n")
     fprintf(out, "  neoc <file.nc> [program args...]  Build and run\n")
     fprintf(out, "  neoc build <file.nc> [-o <out>]   Build executable\n")
+    fprintf(out, "  neoc obj <file.nc> [-o <out.o>]   Compile to object file\n")
     fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n")
     fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n")
     fprintf(out, "  neoc version                      Print version\n")
     fprintf(out, "  neoc help                         Show help\n\n")
     fprintf(out, "Options:\n")
-    fprintf(out, "  -o <path>           Output binary, C file, or dir\n")
+    fprintf(out, "  -o <path>           Output binary, .o, .c, or dir\n")
     fprintf(out, "  --cc <path>         C compiler to invoke (or $CC)\n")
     fprintf(out, "  -fno-bounds-check   Disable slice bounds checks\n")
     fprintf(out, "  --each              Emit one .c per .nc (gen)\n")
@@ -226,6 +229,12 @@ test "nc cli parse" {
     assert(nc_cli_parse(4, a4, &o))
     assert(o.cmd == .CMD_RUN && o.extra_count == 2)
     assert(strcmp(o.extra_args[1], "arg2") == 0)
+
+    const char *a5[7] = { "neoc", "obj", "mod.nc", "-o", "mod.o", "-O2",
+                          "-fPIC" }
+    assert(nc_cli_parse(7, a5, &o))
+    assert(o.cmd == .CMD_OBJ && strcmp(o.input_path, "mod.nc") == 0)
+    assert(strcmp(o.output_path, "mod.o") == 0 && o.extra_count == 2)
 
     FILE *sink = fopen("/tmp/nc_cli_err.tmp", "wb")
     assert(sink != nil)

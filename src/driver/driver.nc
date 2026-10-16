@@ -64,9 +64,10 @@ static void nc_derive_default_out(const char *in_path, const char *new_ext,
 }
 
 static i32 nc_invoke_cc(const CliOptions *opts, const char *c_path,
-                        const char *bin_path, bool needs_libm,
-                        bool forward_extra, const char *src_path) {
-    const char *argv[276]
+                        const char *out_path, bool needs_libm,
+                        bool forward_extra, bool compile_only,
+                        const char *src_path) {
+    const char *argv[278]
     usize ac = 0
     argv[ac++] = (opts->cc_path != nil) ? opts->cc_path : "cc"
     argv[ac++] = "-std=c11"
@@ -85,16 +86,19 @@ static i32 nc_invoke_cc(const CliOptions *opts, const char *c_path,
     if (opts->no_bounds_check) {
         argv[ac++] = "-DNEOC_NO_BOUNDS_CHECK"
     }
+    if (compile_only) {
+        argv[ac++] = "-c"
+    }
     argv[ac++] = c_path
     argv[ac++] = "-o"
-    argv[ac++] = bin_path
+    argv[ac++] = out_path
     if (forward_extra) {
-        for (usize i = 0; i < opts->extra_count && ac < 268; ++i) {
+        for (usize i = 0; i < opts->extra_count && ac < 270; ++i) {
             argv[ac++] = opts->extra_args[i]
         }
     }
 #ifndef _WIN32
-    if (needs_libm) {
+    if (needs_libm && !compile_only) {
         argv[ac++] = "-lm"
     }
 #endif
@@ -192,12 +196,47 @@ i32 nc_driver_build(const CliOptions *opts) {
     i32 rc = 1
     if (nc_plat_write_file(nc_sb_cstr(&tmp_c), nc_sb_cstr(&c_out), c_out.len)) {
         rc = nc_invoke_cc(opts, nc_sb_cstr(&tmp_c), nc_sb_cstr(&out_bin),
-                          usage.needs_libm, true, opts->input_path)
+                          usage.needs_libm, true, false, opts->input_path)
         remove(nc_sb_cstr(&tmp_c))
     }
 
     nc_sb_free(&tmp_c)
     nc_sb_free(&out_bin)
+    nc_sb_free(&c_out)
+    return rc
+}
+
+i32 nc_driver_obj(const CliOptions *opts) {
+    StrBuf c_out
+    nc_sb_init(&c_out)
+    if (!nc_compile_to_c(opts, &opts->input_path, 1, false, &c_out, nil)) {
+        nc_sb_free(&c_out)
+        return 1
+    }
+
+    StrBuf tmp_c
+    StrBuf out_obj
+    nc_sb_init(&tmp_c)
+    nc_sb_init(&out_obj)
+    nc_plat_temp_dir(&tmp_c)
+    u64 h = nc_plat_hash64(nc_sb_cstr(&c_out), c_out.len)
+    nc_sb_printf(&tmp_c, "/neoc_obj_%016llx.c", (unsigned long long)h)
+
+    if (opts->output_path != nil) {
+        nc_sb_append(&out_obj, opts->output_path)
+    } else {
+        nc_derive_default_out(opts->input_path, ".o", &out_obj)
+    }
+
+    i32 rc = 1
+    if (nc_plat_write_file(nc_sb_cstr(&tmp_c), nc_sb_cstr(&c_out), c_out.len)) {
+        rc = nc_invoke_cc(opts, nc_sb_cstr(&tmp_c), nc_sb_cstr(&out_obj),
+                          false, true, true, opts->input_path)
+        remove(nc_sb_cstr(&tmp_c))
+    }
+
+    nc_sb_free(&tmp_c)
+    nc_sb_free(&out_obj)
     nc_sb_free(&c_out)
     return rc
 }
@@ -233,7 +272,7 @@ i32 nc_driver_run(const CliOptions *opts) {
             return 1
         }
         rc = nc_invoke_cc(opts, nc_sb_cstr(&tmp_c), nc_sb_cstr(&tmp_bin),
-                          usage.needs_libm, false, opts->input_path)
+                          usage.needs_libm, false, false, opts->input_path)
         remove(nc_sb_cstr(&tmp_c))
         if (rc != 0) {
             nc_sb_free(&tmp_c)
@@ -309,7 +348,7 @@ i32 nc_driver_test(const CliOptions *opts) {
         if (nc_plat_write_file(nc_sb_cstr(&tmp_c),
                                nc_sb_cstr(&c_out), c_out.len)) {
             rc = nc_invoke_cc(opts, nc_sb_cstr(&tmp_c), nc_sb_cstr(&tmp_bin),
-                              usage.needs_libm, true, target)
+                              usage.needs_libm, true, false, target)
             remove(nc_sb_cstr(&tmp_c))
             have_bin = (rc == 0)
         }
