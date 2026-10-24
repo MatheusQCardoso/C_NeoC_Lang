@@ -2,6 +2,16 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.47.0
+- Expanded `stdlib/neo/math.nc` (`MATH_E`/`SQRT2`/`DEG2RAD`/`RAD2DEG`, float/int helpers, `gcd`/`lcm`/`pow2`, full `Complex` arithmetic).
+- Added 5 high-ROI `stdlib/neo/` modules (`23/23` tests passing):
+  - `neo::random` (`xoshiro256**` PRNG, OS seeding, `range_i64`, `fill_bytes`, `rng_shuffle<T>`).
+  - `neo::uuid` (UUID v4, RFC 9562 time-ordered UUID v7, parse/format).
+  - `neo::hash` (FNV-1a, DJB2, IEEE CRC32, SHA-256, HMAC-SHA256, constant-time `hash_ct_eq`).
+  - `neo::encoding` (hex, Base64, unpadded Base64URL, URL percent-encoding).
+  - `neo::collections` (`Stack<T>`, circular ring-buffer `Queue<T>`, generic `Set<T>` on `map<T, u8>`).
+- Fixed generic struct instantiation in `src/sema/sema_gen.nc` (`nc_s_instantiate_struct`) to register `TY_MAP`/`TY_SLICE`/`TY_RESULT` on substituted fields and methods (enabling `Set<T>`).
+
 ## 0.46.0
 - Added `neoc obj <file.nc> [-o <out.o>] [cc flags...]` command (`src/cli.nc`, `src/driver/driver.nc`, `src/main.nc`): internally lowers `<file.nc>` to C11 and invokes `cc -std=c11 -fwrapv -c <tmp.c> -o <out.o>` (defaulting to `<basename>.o`, forwarding GCC/Clang flags, and omitting link-only `-lm`).
 - Added CLI unit test and end-to-end `neoc obj` test (compiling a library `.nc` with `-O2 -Wall -Wextra -Werror`, checking default `<basename>.o` output, and linking the resulting `.o` into a C executable).

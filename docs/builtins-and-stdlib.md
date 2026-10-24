@@ -185,6 +185,37 @@ Pure-NeoC HTTP/1.1 parser, builder, client, and server helpers built on `neo::ne
 - `http_parse_response(raw)` (supports chunked decoding), `http_parse_request(raw)`, `http_build_request(...)`, `http_build_response(...)`
 - `http_request(...)`, `http_get(url)`, `http_post(url, body, content_type)`, `http_read_request(conn)`, `http_write_response(conn, ...)`
 
+### `include <neo::math>`
+Scalar, integer, and complex math helpers:
+- Constants: `MATH_PI`, `MATH_TAU`, `MATH_E`, `MATH_SQRT2`, `MATH_DEG2RAD`, `MATH_RAD2DEG`
+- Float: `math_min_f64`, `math_max_f64`, `math_abs_f64`, `math_sign_f64`, `math_clamp_f64`, `math_lerp_f64`, `math_remap_f64`, `math_smoothstep`, `math_approx_eq`
+- Int: `math_min_i64`, `math_max_i64`, `math_clamp_i64`, `math_abs_i64`, `math_gcd`, `math_lcm`, `math_is_pow2`, `math_next_pow2`
+- Complex: `complex_add`, `complex_sub`, `complex_mul`, `complex_div`, `complex_conj`, `complex_abs`
+
+### `include <neo::random>`
+`xoshiro256**` PRNG seeded via `splitmix64` (OS entropy via `/dev/urandom` on POSIX):
+- `rng_from_seed(u64 seed)` / `rng_new()`
+- `Rng.next_u64()` / `Rng.next_u32()` / `Rng.next_bool()` / `Rng.next_f64()` / `Rng.range_i64(lo, hi)` / `Rng.fill_bytes(buf)`
+- `rng_shuffle<T>(Rng *rng, T[] slice)`
+
+### `include <neo::uuid>`
+UUID v4 & RFC 9562 time-ordered UUID v7:
+- `uuid_nil()`, `uuid_v4(rng)`, `uuid_v7(rng, unix_ms)`, `uuid_parse(s)`
+- `Uuid.is_nil()`, `Uuid.eq(other)`, `Uuid.version()`, `Uuid.to_str()`
+
+### `include <neo::hash>`
+Non-crypto hashes, CRC32, and FIPS 180-4 / RFC 4231 digests (no hand-rolled ciphers):
+- `hash_fnv1a_64`, `hash_fnv1a_32`, `hash_djb2`, `hash_crc32`, `hash_ct_eq`
+- `hash_sha256`, `hash_sha256_hex`, `hash_hmac_sha256`, `hash_hmac_sha256_hex`
+
+### `include <neo::encoding>`
+- `hex_encode` / `hex_decode`, `base64_encode` / `base64_decode`, `base64url_encode` / `base64url_decode`, `url_encode` / `url_decode`
+
+### `include <neo::collections>`
+- `Stack<T>` (`stack_new`, `push`, `pop`, `peek`, `is_empty`, `clear`, `free`)
+- `Queue<T>` ring buffer (`queue_new`, `push`, `pop`, `peek`, `is_empty`, `clear`, `free`)
+- `Set<T>` backed by `map<T, u8>` (`set_new`, `add`, `has`, `remove`, `len`, `is_empty`, `free`)
+
 ### `include <neo::thread>`
 OS thread creation and joining:
 - `struct Thread { pthread_t handle; bool active }`

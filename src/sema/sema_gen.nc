@@ -189,6 +189,17 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe,
             inst->fields[i].ty = nc_s_subst_type(
                 s, recipe->fields[i].ty, recipe->type_params, targs, n)
             nc_std_mark_type(s->usage, inst->fields[i].ty)
+            if (inst->fields[i].ty != nil &&
+                inst->fields[i].ty->kind == .TY_MAP) {
+                nc_std_req_map(s->usage, s->arena, inst->fields[i].ty->base,
+                               inst->fields[i].ty->val_ty)
+            } else if (inst->fields[i].ty != nil &&
+                       inst->fields[i].ty->kind == .TY_SLICE) {
+                nc_std_req_slice(s->usage, s->arena, inst->fields[i].ty->base)
+            } else if (inst->fields[i].ty != nil &&
+                       inst->fields[i].ty->kind == .TY_RESULT) {
+                nc_std_req_result(s->usage, s->arena, inst->fields[i].ty->base)
+            }
         }
     }
     for (usize i = 0; i < s->recipe_method_count; ++i) {
@@ -216,6 +227,10 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe,
         nc_std_mark_type(s->usage, mi->ty)
         if (mi->ty != nil && mi->ty->kind == .TY_RESULT) {
             nc_std_req_result(s->usage, s->arena, mi->ty->base)
+        } else if (mi->ty != nil && mi->ty->kind == .TY_SLICE) {
+            nc_std_req_slice(s->usage, s->arena, mi->ty->base)
+        } else if (mi->ty != nil && mi->ty->kind == .TY_MAP) {
+            nc_std_req_map(s->usage, s->arena, mi->ty->base, mi->ty->val_ty)
         }
         if (mr->param_count > 0) {
             mi->params = (Param *)nc_arena_alloc(
@@ -225,6 +240,15 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe,
                 mi->params[k].ty = nc_s_subst_type(
                     s, mr->params[k].ty, mtp, targs, n)
                 nc_std_mark_type(s->usage, mi->params[k].ty)
+                if (mi->params[k].ty != nil &&
+                    mi->params[k].ty->kind == .TY_SLICE) {
+                    nc_std_req_slice(s->usage, s->arena,
+                                     mi->params[k].ty->base)
+                } else if (mi->params[k].ty != nil &&
+                           mi->params[k].ty->kind == .TY_RESULT) {
+                    nc_std_req_result(s->usage, s->arena,
+                                      mi->params[k].ty->base)
+                }
             }
         }
         mi->body = nc_s_clone_stmt(s, mr->body, mtp, targs, n)
