@@ -972,7 +972,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.47.0";
+const char *NC_CLI_VERSION = "0.48.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -4031,100 +4031,107 @@ static void __nc_f5__nc_register_globals(Sema *s)
 #line 324
                         nc_std_mark_type(s->usage, d->fields[k].ty);
 #line 325
+                        if (((d->fields[k].ty != NULL) && (d->fields[k].ty->kind == TypeKind__TY_MAP)))
+#line 326
+                        {
+#line 327
+                            nc_std_req_map(s->usage, s->arena, d->fields[k].ty->base, d->fields[k].ty->val_ty);
+                        }
+#line 331
                         if (d->fields[k].align_type != NULL)
                         {
-#line 326
+#line 332
                             nc_std_mark_type(s->usage, d->fields[k].align_type);
                         }
                     }
                 }
             }
             else
-#line 330
+#line 336
             if (d->kind == DeclKind__DK_TAGGED_UNION)
             {
-#line 331
+#line 337
                 nc_s_add_sym(s, s->global, SymKind__SYM_TYPE, d->name, NULL, d);
-#line 332
+#line 338
                 for (size_t k = 0; (k < d->item_count); (++k))
                 {
-#line 333
+#line 339
                     const EnumItem *it = (&d->items[k]);
-#line 334
+#line 340
                     for (size_t p = 0; (p < it->payload_count); (++p))
                     {
-#line 335
+#line 341
                         nc_std_mark_type(s->usage, it->payload_tys[p]);
                     }
-#line 337
+#line 343
                     if (((it->payload_count == 0) && (it->payload_ty != NULL)))
                     {
-#line 338
+#line 344
                         nc_std_mark_type(s->usage, it->payload_ty);
                     }
                 }
             }
             else
-#line 341
+#line 347
             if (d->kind == DeclKind__DK_ENUM)
             {
-#line 342
+#line 348
                 nc_s_add_sym(s, s->global, SymKind__SYM_ENUM, d->name, d->ty, d);
-#line 343
+#line 349
                 if (d->ty != NULL)
                 {
                     nc_std_mark_type(s->usage, d->ty);
                 }
             }
             else
-#line 344
+#line 350
             if (d->kind == DeclKind__DK_ERROR)
             {
-#line 345
+#line 351
                 nc_s_add_sym(s, s->global, SymKind__SYM_ERROR, d->name, NULL, d);
-#line 346
+#line 352
                 for (size_t k = 0; (k < d->item_count); (++k))
                 {
-#line 347
-                    StrBuf cname = {0};
-#line 348
-                    StrBuf dname = {0};
-#line 349
-                    nc_sb_init((&cname));
-#line 350
-                    nc_sb_init((&dname));
-#line 351
-                    nc_sb_printf((&cname), "NC_ERR_%s_%s", d->name, d->items[k].name);
 #line 353
-                    nc_sb_printf((&dname), "%s.%s", d->name, d->items[k].name);
+                    StrBuf cname = {0};
 #line 354
-                    nc_std_req_error(s->usage, s->arena, nc_sb_cstr((&cname)), nc_sb_cstr((&dname)));
+                    StrBuf dname = {0};
+#line 355
+                    nc_sb_init((&cname));
 #line 356
-                    nc_sb_free((&cname));
+                    nc_sb_init((&dname));
 #line 357
+                    nc_sb_printf((&cname), "NC_ERR_%s_%s", d->name, d->items[k].name);
+#line 359
+                    nc_sb_printf((&dname), "%s.%s", d->name, d->items[k].name);
+#line 360
+                    nc_std_req_error(s->usage, s->arena, nc_sb_cstr((&cname)), nc_sb_cstr((&dname)));
+#line 362
+                    nc_sb_free((&cname));
+#line 363
                     nc_sb_free((&dname));
                 }
             }
             else
-#line 359
+#line 365
             if (d->kind == DeclKind__DK_TYPEDEF)
             {
-#line 360
+#line 366
                 nc_s_add_sym(s, s->global, SymKind__SYM_TYPE, d->name, d->ty, d);
-#line 361
+#line 367
                 nc_std_mark_type(s->usage, d->ty);
             }
             else
-#line 362
+#line 368
             if (((d->kind == DeclKind__DK_FUNC) && (d->type_param_count > 0)))
             {
-#line 363
+#line 369
                 (d->c_name = __nc_f5__nc_mangle_c_name(s, d));
-#line 364
+#line 370
                 SymKind rk = ((d->owner_type != NULL) ? SymKind__SYM_METHOD : SymKind__SYM_FUNC);
-#line 365
+#line 371
                 nc_s_add_sym(s, s->global, rk, d->name, d->ty, d);
-#line 366
+#line 372
                 if (d->owner_type != NULL)
                 {
                     __nc_f5__nc_add_recipe_method(s, d);
@@ -4132,143 +4139,143 @@ static void __nc_f5__nc_register_globals(Sema *s)
             }
         }
     }
-#line 371
+#line 377
     for (size_t fi = 0; (fi < s->unit->file_count); (++fi))
     {
-#line 372
+#line 378
         AstFile *af = (&s->unit->files[fi]);
-#line 373
+#line 379
         for (size_t di = 0; (di < af->decl_count); (++di))
         {
-#line 374
+#line 380
             AstDecl *d = af->decls[di];
-#line 375
+#line 381
             if (d->kind == DeclKind__DK_VAR)
             {
-#line 376
+#line 382
                 if (d->ty != NULL)
                 {
                     (d->ty = nc_s_resolve_type(s, d->ty));
                 }
-#line 377
+#line 383
                 (d->c_name = __nc_f5__nc_mangle_c_name(s, d));
-#line 378
+#line 384
                 nc_s_add_sym(s, s->global, SymKind__SYM_VAR, d->name, d->ty, d);
-#line 379
+#line 385
                 nc_std_mark_type(s->usage, d->ty);
-#line 380
+#line 386
                 if (((d->ty != NULL) && (d->ty->kind == TypeKind__TY_SLICE)))
                 {
-#line 381
+#line 387
                     nc_std_req_slice(s->usage, s->arena, d->ty->base);
                 }
-#line 383
+#line 389
                 if (((d->ty != NULL) && (d->ty->kind == TypeKind__TY_MAP)))
                 {
-#line 384
+#line 390
                     nc_std_req_map(s->usage, s->arena, d->ty->base, d->ty->val_ty);
                 }
             }
             else
-#line 387
+#line 393
             if (((d->kind == DeclKind__DK_FUNC) && (d->type_param_count == 0)))
             {
-#line 388
+#line 394
                 if (d->ty != NULL)
                 {
                     (d->ty = nc_s_resolve_type(s, d->ty));
                 }
-#line 389
+#line 395
                 if (__nc_f5__nc_is_main_str_args(d))
                 {
-#line 390
+#line 396
                     (s->usage->has_str_args_main = true);
-#line 391
+#line 397
                     AstType *str_t = nc_s_make_type(s, TypeKind__TY_STR, d->loc);
-#line 392
+#line 398
                     (str_t->is_const = true);
-#line 393
+#line 399
                     nc_std_req_slice(s->usage, s->arena, str_t);
                 }
-#line 395
+#line 401
                 (d->c_name = __nc_f5__nc_mangle_c_name(s, d));
-#line 396
+#line 402
                 if (d->owner_type != NULL)
                 {
-#line 397
+#line 403
                     TypeKind pk = nc_s_prim_owner_kind(d->owner_type);
-#line 398
+#line 404
                     if (pk != TypeKind__TY_VOID)
                     {
-#line 399
+#line 405
                         if (nc_s_is_builtin_prim_member(pk, d->name))
                         {
-#line 400
+#line 406
                             nc_diag_error_hintf(s->diag, d->loc, "choose a different method name", "cannot override built-in '%s.%s'", d->owner_type, d->name);
                         }
-#line 406
+#line 412
                         (d->owner_ty = nc_s_make_type(s, pk, d->loc));
-#line 407
+#line 413
                         (d->owner_ty->is_const = true);
-#line 408
+#line 414
                         (d->is_method_const = true);
-#line 409
+#line 415
                         nc_std_mark_type(s->usage, d->owner_ty);
                     }
                 }
-#line 412
+#line 418
                 SymKind sk = ((d->owner_type != NULL) ? SymKind__SYM_METHOD : SymKind__SYM_FUNC);
-#line 413
+#line 419
                 nc_s_add_sym(s, s->global, sk, d->name, d->ty, d);
-#line 414
+#line 420
                 if (d->owner_type != NULL)
                 {
-#line 415
+#line 421
                     Symbol *os = nc_s_lookup_type(s, d->owner_type);
-#line 416
+#line 422
                     if ((((os != NULL) && (os->decl != NULL)) && (os->decl->type_param_count > 0)))
-#line 417
+#line 423
                     {
-#line 418
+#line 424
                         __nc_f5__nc_add_recipe_method(s, d);
                     }
                 }
-#line 421
+#line 427
                 nc_std_mark_type(s->usage, d->ty);
-#line 422
+#line 428
                 if (((d->ty != NULL) && (d->ty->kind == TypeKind__TY_RESULT)))
                 {
-#line 423
+#line 429
                     nc_std_req_result(s->usage, s->arena, d->ty->base);
                 }
-#line 425
+#line 431
                 for (size_t k = 0; (k < d->param_count); (++k))
                 {
-#line 426
+#line 432
                     if (d->params[k].ty != NULL)
                     {
-#line 427
+#line 433
                         (d->params[k].ty = nc_s_resolve_type(s, d->params[k].ty));
                     }
-#line 429
+#line 435
                     if (((d->params[k].is_variadic && (d->params[k].ty != NULL)) && (d->params[k].ty->kind != TypeKind__TY_SLICE)))
-#line 430
+#line 436
                     {
-#line 431
+#line 437
                         AstType *sl = nc_s_make_type(s, TypeKind__TY_SLICE, d->params[k].loc);
-#line 433
+#line 439
                         (sl->base = d->params[k].ty);
-#line 434
+#line 440
                         (d->params[k].ty = sl);
                     }
-#line 436
+#line 442
                     AstType *pt = d->params[k].ty;
-#line 437
+#line 443
                     nc_std_mark_type(s->usage, pt);
-#line 438
+#line 444
                     if (((pt != NULL) && (pt->kind == TypeKind__TY_SLICE)))
                     {
-#line 439
+#line 445
                         nc_std_req_slice(s->usage, s->arena, pt->base);
                     }
                 }
@@ -4277,167 +4284,167 @@ static void __nc_f5__nc_register_globals(Sema *s)
     }
 }
 
-#line 447
-bool nc_sema_check_unit(Sema *s, Arena *arena, InternTable *intern, DiagEngine *diag, StdUsage *usage, LoadedUnit *unit)
-#line 448
-{
-#line 449
-    memset(s, 0, sizeof(Sema));
-#line 450
-    (s->arena = arena);
-#line 451
-    (s->intern = intern);
-#line 452
-    (s->diag = diag);
 #line 453
-    (s->usage = usage);
+bool nc_sema_check_unit(Sema *s, Arena *arena, InternTable *intern, DiagEngine *diag, StdUsage *usage, LoadedUnit *unit)
 #line 454
-    (s->unit = unit);
+{
 #line 455
-    (s->global = (Scope *)(nc_arena_alloc_zero(arena, sizeof(Scope))));
+    memset(s, 0, sizeof(Sema));
 #line 456
-    (s->scope = s->global);
+    (s->arena = arena);
 #line 457
-    (s->id_self = nc_intern_cstr(intern, "self"));
+    (s->intern = intern);
 #line 458
-    (s->id_nil = nc_intern_cstr(intern, "nil"));
+    (s->diag = diag);
 #line 459
-    (s->id_EmptyError = nc_intern_cstr(intern, "EmptyError"));
+    (s->usage = usage);
 #line 460
-    (s->id_println = nc_intern_cstr(intern, "println"));
+    (s->unit = unit);
 #line 461
-    (s->id_eprintln = nc_intern_cstr(intern, "eprintln"));
+    (s->global = (Scope *)(nc_arena_alloc_zero(arena, sizeof(Scope))));
 #line 462
-    (s->id_wprintln = nc_intern_cstr(intern, "wprintln"));
+    (s->scope = s->global);
 #line 463
-    (s->id_fmt_buf = nc_intern_cstr(intern, "fmt_buf"));
+    (s->id_self = nc_intern_cstr(intern, "self"));
 #line 464
-    (s->id_wfmt_buf = nc_intern_cstr(intern, "wfmt_buf"));
+    (s->id_nil = nc_intern_cstr(intern, "nil"));
 #line 465
-    (s->id_len = nc_intern_cstr(intern, "len"));
+    (s->id_EmptyError = nc_intern_cstr(intern, "EmptyError"));
 #line 466
-    (s->id_ptr = nc_intern_cstr(intern, "ptr"));
+    (s->id_println = nc_intern_cstr(intern, "println"));
 #line 467
-    (s->id_to_cstr = nc_intern_cstr(intern, "to_cstr"));
+    (s->id_eprintln = nc_intern_cstr(intern, "eprintln"));
 #line 468
-    (s->id_exit = nc_intern_cstr(intern, "exit"));
+    (s->id_wprintln = nc_intern_cstr(intern, "wprintln"));
 #line 469
-    (s->id_abort = nc_intern_cstr(intern, "abort"));
+    (s->id_fmt_buf = nc_intern_cstr(intern, "fmt_buf"));
 #line 470
-    (s->id_nc_type_info = nc_intern_cstr(intern, "nc_type_info"));
+    (s->id_wfmt_buf = nc_intern_cstr(intern, "wfmt_buf"));
+#line 471
+    (s->id_len = nc_intern_cstr(intern, "len"));
 #line 472
-    size_t errs_before = diag->error_count;
+    (s->id_ptr = nc_intern_cstr(intern, "ptr"));
 #line 473
-    __nc_f5__nc_register_globals(s);
+    (s->id_to_cstr = nc_intern_cstr(intern, "to_cstr"));
+#line 474
+    (s->id_exit = nc_intern_cstr(intern, "exit"));
 #line 475
+    (s->id_abort = nc_intern_cstr(intern, "abort"));
+#line 476
+    (s->id_nc_type_info = nc_intern_cstr(intern, "nc_type_info"));
+#line 478
+    size_t errs_before = diag->error_count;
+#line 479
+    __nc_f5__nc_register_globals(s);
+#line 481
     for (size_t fi = 0; (fi < unit->file_count); (++fi))
     {
-#line 476
+#line 482
         AstFile *af = (&unit->files[fi]);
-#line 477
+#line 483
         (s->cur_file_id = af->file_id);
-#line 478
+#line 484
         for (size_t di = 0; (di < af->decl_count); (++di))
         {
-#line 479
+#line 485
             AstDecl *d = af->decls[di];
-#line 480
+#line 486
             if (((d->kind == DeclKind__DK_STATIC_ASSERT) && (d->init_expr != NULL)))
             {
-#line 481
+#line 487
                 nc_s_check_expr(s, d->init_expr, NULL);
             }
             else
-#line 482
+#line 488
             if (((d->kind == DeclKind__DK_VAR) && (d->init_expr != NULL)))
             {
-#line 483
+#line 489
                 if (d->ty != NULL)
                 {
                     (d->ty = nc_s_resolve_type(s, d->ty));
                 }
-#line 484
+#line 490
                 nc_s_check_expr(s, d->init_expr, d->ty);
             }
             else
-#line 485
+#line 491
             if ((((d->kind == DeclKind__DK_FUNC) && (d->body != NULL)) && (d->type_param_count == 0)))
-#line 486
+#line 492
             {
-#line 487
+#line 493
                 (s->cur_fn = d);
-#line 488
+#line 494
                 (s->saw_self_mut = false);
-#line 489
+#line 495
                 nc_s_push_scope(s);
-#line 490
+#line 496
                 if (d->owner_type != NULL)
                 {
-#line 491
+#line 497
                     if (d->owner_ty != NULL)
                     {
-#line 492
+#line 498
                         nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, "self", d->owner_ty, NULL);
                     }
                     else
-#line 494
+#line 500
                     {
-#line 495
+#line 501
                         AstType *st = nc_s_make_type(s, TypeKind__TY_NAMED, d->loc);
-#line 496
+#line 502
                         (st->name = d->owner_type);
-#line 497
+#line 503
                         AstType *pt = nc_s_make_type(s, TypeKind__TY_PTR, d->loc);
-#line 498
+#line 504
                         (pt->base = st);
-#line 499
+#line 505
                         nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, "self", pt, NULL);
                     }
                 }
-#line 502
+#line 508
                 for (size_t k = 0; (k < d->param_count); (++k))
                 {
-#line 503
+#line 509
                     nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, d->params[k].name, d->params[k].ty, NULL);
                 }
-#line 506
+#line 512
                 nc_s_check_stmt(s, d->body);
-#line 507
+#line 513
                 if (((d->owner_ty != NULL) && s->saw_self_mut))
                 {
-#line 508
+#line 514
                     nc_diag_error_hintf(s->diag, d->loc, "return a new value or use a free function", "primitive method '%s.%s' cannot mutate 'self'", d->owner_type, d->name);
                 }
                 else
-#line 513
+#line 519
                 if (((d->owner_type != NULL) && (!s->saw_self_mut)))
                 {
-#line 514
+#line 520
                     (d->is_method_const = true);
                 }
-#line 516
-                nc_s_pop_scope(s);
-#line 517
-                (s->cur_fn = NULL);
-            }
-            else
-#line 518
-            if (((d->kind == DeclKind__DK_TEST) && (d->body != NULL)))
-            {
-#line 519
-                (s->cur_fn = d);
-#line 520
-                nc_s_push_scope(s);
-#line 521
-                nc_s_check_stmt(s, d->body);
 #line 522
                 nc_s_pop_scope(s);
 #line 523
                 (s->cur_fn = NULL);
             }
+            else
+#line 524
+            if (((d->kind == DeclKind__DK_TEST) && (d->body != NULL)))
+            {
+#line 525
+                (s->cur_fn = d);
+#line 526
+                nc_s_push_scope(s);
+#line 527
+                nc_s_check_stmt(s, d->body);
+#line 528
+                nc_s_pop_scope(s);
+#line 529
+                (s->cur_fn = NULL);
+            }
         }
     }
-#line 527
+#line 533
     return (diag->error_count == errs_before);
 }
 

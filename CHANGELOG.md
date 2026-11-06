@@ -2,6 +2,12 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.48.0
+- Added 3 developer-tooling `stdlib/neo/` modules (`26/26` tests passing):
+  - `neo::process` — shell-free `proc_spawn`, `proc_run`, `proc_capture`, `Child.wait`, `Child.kill`, `ProcOutput.free`.
+  - `neo::console` — `console_is_tty`, ANSI color/style helpers, `console_clear`, and `console_prompt`.
+  - `neo::cli` — declarative `cli_parse` (`--flag`, `--k=v`, `--k v`, `-k v`, `--`, positionals) and `CliArgs` accessors.
+
 ## 0.47.0
 - Expanded `stdlib/neo/math.nc` (`MATH_E`/`SQRT2`/`DEG2RAD`/`RAD2DEG`, float/int helpers, `gcd`/`lcm`/`pow2`, full `Complex` arithmetic).
 - Added 5 high-ROI `stdlib/neo/` modules (`23/23` tests passing):

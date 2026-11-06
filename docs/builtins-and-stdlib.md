@@ -216,6 +216,22 @@ Non-crypto hashes, CRC32, and FIPS 180-4 / RFC 4231 digests (no hand-rolled ciph
 - `Queue<T>` ring buffer (`queue_new`, `push`, `pop`, `peek`, `is_empty`, `clear`, `free`)
 - `Set<T>` backed by `map<T, u8>` (`set_new`, `add`, `has`, `remove`, `len`, `is_empty`, `free`)
 
+### `include <neo::process>`
+Shell-free subprocess spawning, execution, and stdout capture (POSIX `fork`/`execvp`/`pipe`):
+- `enum ProcError : Error { EmptyArgs, SpawnFailed, PipeFailed, WaitFailed, KillFailed }`
+- `proc_spawn(argv) -> Child!`, `Child.wait() -> i32!`, `Child.kill() -> void!`
+- `proc_run(argv) -> i32!`, `proc_capture(argv) -> ProcOutput!` (`exit_code`, `stdout`, `free()`)
+
+### `include <neo::console>`
+TTY detection, ANSI styling, screen clear, and interactive prompt:
+- `console_is_tty(fp)`, `console_clear()`, `console_prompt(msg, in_fp = stdin)`
+- `ANSI_*` constants, `console_style`, `console_red`/`green`/`yellow`/`blue`/`cyan`/`bold`
+
+### `include <neo::cli>`
+Declarative CLI argument parser for `i32 main(const str[] args)`:
+- `cli_parse(args, value_opts) -> CliArgs!` (`--flag`, `--k=v`, `--k v`, `-k v`, `--`, positionals)
+- `has_flag`, `has_opt`, `get_opt(name, fallback)`, `pos_count`, `pos_at`, `free`
+
 ### `include <neo::thread>`
 OS thread creation and joining:
 - `struct Thread { pthread_t handle; bool active }`

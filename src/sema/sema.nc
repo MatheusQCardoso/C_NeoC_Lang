@@ -322,6 +322,12 @@ static void nc_register_globals(Sema *s) {
                 if (d->type_param_count == 0) {
                     for (usize k = 0; k < d->field_count; ++k) {
                         nc_std_mark_type(s->usage, d->fields[k].ty)
+                        if (d->fields[k].ty != nil &&
+                            d->fields[k].ty->kind == .TY_MAP) {
+                            nc_std_req_map(s->usage, s->arena,
+                                           d->fields[k].ty->base,
+                                           d->fields[k].ty->val_ty)
+                        }
                         if (d->fields[k].align_type != nil) {
                             nc_std_mark_type(s->usage, d->fields[k].align_type)
                         }
