@@ -232,6 +232,27 @@ Declarative CLI argument parser for `i32 main(const str[] args)`:
 - `cli_parse(args, value_opts) -> CliArgs!` (`--flag`, `--k=v`, `--k v`, `-k v`, `--`, positionals)
 - `has_flag`, `has_opt`, `get_opt(name, fallback)`, `pos_count`, `pos_at`, `free`
 
+### `include <neo::csv>`
+RFC 4180 CSV parser and formatter:
+- `enum CsvError : Error { UnterminatedQuote, OutOfMemory }`
+- `CsvRow` (`csv_row_new`, `push`, `get`, `free`), `CsvTable` (`csv_table_new`, `push`, `get`, `free`)
+- `csv_parse_row(line, delim = ',') -> CsvRow!`, `csv_parse(text, delim = ',') -> CsvTable!`, `csv_format_row(fields, delim = ',') -> str`
+
+### `include <neo::json>`
+RFC 8259 recursive-descent JSON parser and serializer:
+- `enum JsonError : Error { UnexpectedEof, UnexpectedChar, InvalidEscape, InvalidNumber, MaxDepth, OutOfMemory }`
+- `enum JsonKind : u8 { Null, Bool, Number, String, Array, Object }`
+- Constructors: `json_null`, `json_bool`, `json_num`, `json_str`, `json_arr`, `json_obj`
+- Methods: `push`, `set`, `get`, `at`, `as_str`, `as_num`, `as_bool`, `stringify`, `free`, `json_free`
+- `json_parse(input) -> JsonValue*!` (escapes + `\uXXXX` surrogate pairs -> UTF-8)
+
+### `include <neo::regex>`
+Linear-time Thompson NFA regex engine (no backtracking blowup):
+- `enum RegexError : Error { InvalidPattern, UnmatchedParen, UnmatchedBracket, InvalidEscape, InvalidQuantifier, OutOfMemory }`
+- `regex_compile(pattern) -> Regex!`, `Regex.free()`, `Regex.is_match(text)`, `Regex.find(text, start = 0)`, `Regex.replace_all(text, repl)`
+- Convenience: `regex_match(pattern, text) -> bool!`, `regex_find(pattern, text) -> RegexMatch!`
+- Supports literals, `.`, `^`, `$`, `*`, `+`, `?`, `[abc]`, `[a-z]`, `[^...]`, `\d`/`\w`/`\s`/`\D`/`\W`/`\S`, escapes, `|`, `(...)`
+
 ### `include <neo::thread>`
 OS thread creation and joining:
 - `struct Thread { pthread_t handle; bool active }`
@@ -245,14 +266,6 @@ Mutual exclusion primitives:
 - `Mutex<T> mutex_new<T>(T val)`
 - `MutexGuard<T> Mutex<T>.lock()`
 - `void MutexGuard<T>.unlock()`
-
-### `include <neo::math>`
-Scalar constants/helpers and complex numbers:
-- `const f64 MATH_PI`, `const f64 MATH_TAU`
-- `f64 math_clamp_f64(f64 v, f64 lo, f64 hi)`
-- `f64 math_lerp_f64(f64 a, f64 b, f64 t)`
-- `struct Complex { f64 re; f64 im }`
-- `Complex complex_add(Complex a, Complex b)`
 
 ### `include <neo::vec>`
 2D and 3D vector types and operations:

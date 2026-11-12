@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.49.0
+- Added 3 data-format and pattern-matching `stdlib/neo/` modules (`29/29` tests passing):
+  - `neo::csv` — RFC 4180 CSV parser & formatter (`csv_parse_row`, `csv_parse`, `csv_format_row`, quoted/escaped `""` and multiline fields).
+  - `neo::json` — RFC 8259 recursive-descent JSON parser & serializer (`json_parse`, `stringify`, escapes + `\uXXXX` surrogate pairs to UTF-8, nested accessors).
+  - `neo::regex` — linear-time Thompson NFA regex engine (`.`, `^`, `$`, `*`, `+`, `?`, classes, `\d`/`\w`/`\s`, `|`, `(...)`, `is_match`, `find`, `replace_all`).
+- Removed duplicate legacy `neo::math` section in `docs/builtins-and-stdlib.md`.
+
 ## 0.48.0
 - Added 3 developer-tooling `stdlib/neo/` modules (`26/26` tests passing):
   - `neo::process` — shell-free `proc_spawn`, `proc_run`, `proc_capture`, `Child.wait`, `Child.kill`, `ProcOutput.free`.
