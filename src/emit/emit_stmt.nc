@@ -371,6 +371,36 @@ void nc_em_stmt(Emitter *e, const AstStmt *st) {
                 StrBuf ex
                 nc_sb_init(&ex)
                 if (e->usage->rt_str_own && rt_exp != nil &&
+                    rt_exp->kind == .TY_STR &&
+                    st->expr->kind == .EX_TERNARY &&
+                    ((st->expr->b != nil && st->expr->b->ty != nil &&
+                      st->expr->b->ty->kind == .TY_STR &&
+                      nc_em_is_str_lvalue(st->expr->b) &&
+                      st->expr->b->kind != .EX_IDENT) ||
+                     (st->expr->c != nil && st->expr->c->ty != nil &&
+                      st->expr->c->ty->kind == .TY_STR &&
+                      nc_em_is_str_lvalue(st->expr->c) &&
+                      st->expr->c->kind != .EX_IDENT))) {
+                    nc_sb_append(&ex, "((")
+                    nc_em_expr(e, &ex, st->expr->a, nil)
+                    nc_sb_append(&ex, ") ? ")
+                    bool cb = (st->expr->b != nil && st->expr->b->ty != nil &&
+                               st->expr->b->ty->kind == .TY_STR &&
+                               nc_em_is_str_lvalue(st->expr->b) &&
+                               st->expr->b->kind != .EX_IDENT)
+                    if (cb) nc_sb_append(&ex, "nc_str_clone(")
+                    nc_em_expr(e, &ex, st->expr->b, rt_exp)
+                    if (cb) nc_sb_append_c(&ex, ')')
+                    nc_sb_append(&ex, " : ")
+                    bool cc = (st->expr->c != nil && st->expr->c->ty != nil &&
+                               st->expr->c->ty->kind == .TY_STR &&
+                               nc_em_is_str_lvalue(st->expr->c) &&
+                               st->expr->c->kind != .EX_IDENT)
+                    if (cc) nc_sb_append(&ex, "nc_str_clone(")
+                    nc_em_expr(e, &ex, st->expr->c, rt_exp)
+                    if (cc) nc_sb_append_c(&ex, ')')
+                    nc_sb_append_c(&ex, ')')
+                } else if (e->usage->rt_str_own && rt_exp != nil &&
                     rt_exp->kind == .TY_STR && st->expr->ty != nil &&
                     st->expr->ty->kind == .TY_STR &&
                     nc_em_is_str_lvalue(st->expr) &&

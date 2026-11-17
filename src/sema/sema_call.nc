@@ -115,6 +115,24 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected) {
         }
         AstType *rt = (e->a->a != nil) ? e->a->a->ty : nil
         if (rt != nil && rt->kind == .TY_PTR) rt = rt->base
+        if (rt != nil && nc_s_expr_touches_self(e->a->a)) {
+            const char *mn = e->a->text
+            if (rt->kind == .TY_MAP &&
+                (strcmp(mn, "remove") == 0 || strcmp(mn, "free") == 0 ||
+                 strcmp(mn, "get") == 0)) {
+                s->saw_self_mut = true
+            } else if (rt->kind == .TY_STR &&
+                       (strcmp(mn, "push_str") == 0 ||
+                        strcmp(mn, "push_char") == 0 ||
+                        strcmp(mn, "clear") == 0 ||
+                        strcmp(mn, "free") == 0)) {
+                s->saw_self_mut = true
+            } else if ((rt->kind == .TY_SLICE || rt->kind == .TY_ARRAY) &&
+                       (strcmp(mn, "sort") == 0 ||
+                        strcmp(mn, "sort_by") == 0)) {
+                s->saw_self_mut = true
+            }
+        }
         if (rt != nil && rt->kind == .TY_MAP &&
             (strcmp(e->a->text, "get") == 0 ||
              strcmp(e->a->text, "has") == 0 ||
@@ -169,6 +187,10 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected) {
             Symbol *ms = nc_s_lookup_method(s, own, e->a->text)
             if (ms != nil && ms->kind == .SYM_METHOD) fdecl = ms->decl
         }
+        if (fdecl != nil && fdecl->owner_type != nil &&
+            !fdecl->is_method_const && nc_s_expr_touches_self(e->a->a)) {
+            s->saw_self_mut = true
+        }
     }
     if (fdecl != nil && fdecl->type_param_count > 0) {
         AstType **targs = e->type_args
@@ -201,6 +223,7 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected) {
         res = inst->ty
         fdecl = inst
     }
+    e->resolved_decl = fdecl
     if (fdecl != nil && fdecl->param_count > 0 &&
         fdecl->params[fdecl->param_count - 1].is_variadic) {
         usize vi = fdecl->param_count - 1

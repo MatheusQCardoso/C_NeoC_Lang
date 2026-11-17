@@ -2,7 +2,7 @@
 
 include "sema_types"
 
-static bool nc_expr_touches_self(const AstExpr *e) {
+bool nc_s_expr_touches_self(const AstExpr *e) {
     while (e != nil) {
         if (e->kind == .EX_IDENT && e->text != nil &&
             strcmp(e->text, "self") == 0) return true
@@ -329,7 +329,7 @@ AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected) {
             }
             if (nc_is_assign_op(e->op)) {
                 nc_s_check_const_mut(s, e->a, e->loc)
-                if (nc_expr_touches_self(e->a)) s->saw_self_mut = true
+                if (nc_s_expr_touches_self(e->a)) s->saw_self_mut = true
             }
             if (e->op == .TOK_EQ && e->a != nil && e->a->kind == .EX_INDEX &&
                 e->a->a != nil && e->a->a->ty != nil &&
@@ -389,10 +389,10 @@ AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected) {
             AstType *ot = nc_s_check_expr(s, e->a, nil)
             if (e->op == .TOK_PLUSPLUS || e->op == .TOK_MINUSMINUS) {
                 nc_s_check_const_mut(s, e->a, e->loc)
-                if (nc_expr_touches_self(e->a)) s->saw_self_mut = true
+                if (nc_s_expr_touches_self(e->a)) s->saw_self_mut = true
             }
             if (e->op == .TOK_AMP && ot != nil) {
-                if (nc_expr_touches_self(e->a)) s->saw_self_mut = true
+                if (nc_s_expr_touches_self(e->a)) s->saw_self_mut = true
                 AstType *pt = nc_s_make_type(s, .TY_PTR, e->loc)
                 pt->base = ot
                 res = pt
@@ -408,7 +408,7 @@ AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected) {
             AstType *bt = nc_s_check_expr(s, e->a, nil)
             if (e->op == .TOK_PLUSPLUS || e->op == .TOK_MINUSMINUS) {
                 nc_s_check_const_mut(s, e->a, e->loc)
-                if (nc_expr_touches_self(e->a)) s->saw_self_mut = true
+                if (nc_s_expr_touches_self(e->a)) s->saw_self_mut = true
             }
             if (e->op == .TOK_QUESTION && bt != nil && bt->kind == .TY_RESULT) {
                 if (s->cur_fn == nil || s->cur_fn->ty == nil ||

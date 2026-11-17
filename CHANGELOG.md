@@ -2,6 +2,14 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.50.0
+- Eliminated all 16 `const`-discard warnings across `stdlib/neo/` (`29/29` tests, 0 warnings):
+  - Made generated `nc_map_*_has(const m, k)` a genuinely read-only `const` probe (`src/emit/emit_map_rt.nc`).
+  - Exposed `nc_s_expr_touches_self` (`src/sema/sema_expr.nc`) and tracked mutating `self` map/str/slice and non-const sibling method calls in `src/sema/sema_call.nc`.
+- Full slice coercion (`T[N]` -> `T[]`/`const T[]`, `T[]` -> `const T[]`) across direct, generic, and method calls (`src/ast/ast.nc`, `src/sema/sema_call.nc`, `src/sema/sema_clone.nc`, `src/emit/emit_builtin.nc`, `src/emit/emit_expr.nc`, `src/emit/emit_call.nc`).
+- Expanded generic inference (`TY_ARRAY -> TY_SLICE`, `TY_MAP`, `TY_FN` including `SYM_FUNC` ident args, and `const T[]` stripping) plus `TY_MAP`/`map<K,V>*` registration in `src/sema/sema_gen.nc`.
+- Cloned non-ident `str` lvalue branches when returning `EX_TERNARY` owned `str` values (`src/emit/emit_stmt.nc`), preventing caller auto-free from freeing struct fields.
+
 ## 0.49.0
 - Added 3 data-format and pattern-matching `stdlib/neo/` modules (`29/29` tests passing):
   - `neo::csv` — RFC 4180 CSV parser & formatter (`csv_parse_row`, `csv_parse`, `csv_format_row`, quoted/escaped `""` and multiline fields).

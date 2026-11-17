@@ -336,7 +336,15 @@ static void nc_infer_from_pair(Sema *s, const AstDecl *recipe,
         for (usize i = 0; i < recipe->type_param_count; ++i) {
             if (strcmp(pty->name, recipe->type_params[i]) == 0 &&
                 bindings[i] == nil) {
-                bindings[i] = aty
+                if (pty->is_const && aty->is_const) {
+                    AstType *cp = (AstType *)nc_arena_alloc(
+                        s->arena, sizeof(AstType))
+                    *cp = *aty
+                    cp->is_const = false
+                    bindings[i] = cp
+                } else {
+                    bindings[i] = aty
+                }
                 return
             }
         }
@@ -344,6 +352,17 @@ static void nc_infer_from_pair(Sema *s, const AstDecl *recipe,
     if ((pty->kind == .TY_PTR || pty->kind == .TY_SLICE ||
          pty->kind == .TY_ARRAY) && pty->kind == aty->kind) {
         nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings)
+    } else if (pty->kind == .TY_SLICE && aty->kind == .TY_ARRAY) {
+        nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings)
+    } else if (pty->kind == .TY_MAP && aty->kind == .TY_MAP) {
+        nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings)
+        nc_infer_from_pair(s, recipe, pty->val_ty, aty->val_ty, bindings)
+    } else if (pty->kind == .TY_FN && aty->kind == .TY_FN) {
+        nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings)
+        for (usize k = 0; k < pty->param_count && k < aty->param_count; ++k) {
+            nc_infer_from_pair(s, recipe, pty->params[k], aty->params[k],
+                               bindings)
+        }
     }
 }
 
@@ -354,9 +373,22 @@ bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe,
     AstType **binds = (AstType **)nc_arena_alloc_zero(
         s->arena, n * sizeof(AstType *))
     for (usize i = 0; i < arg_count && i < recipe->param_count; ++i) {
+        AstType *pty = recipe->params[i].ty
+        if (pty != nil && pty->kind == .TY_FN && args[i]->kind == .EX_IDENT) {
+            Symbol *fs = nc_s_lookup(s, args[i]->text)
+            if (fs != nil && fs->kind == .SYM_FUNC && fs->decl != nil) {
+                nc_infer_from_pair(s, recipe, pty->base, fs->decl->ty, binds)
+                for (usize k = 0;
+                     k < pty->param_count && k < fs->decl->param_count; ++k) {
+                    nc_infer_from_pair(s, recipe, pty->params[k],
+                                       fs->decl->params[k].ty, binds)
+                }
+                continue
+            }
+        }
         AstType *at = args[i]->ty
         if (at == nil) at = nc_s_check_expr(s, args[i], nil)
-        nc_infer_from_pair(s, recipe, recipe->params[i].ty, at, binds)
+        nc_infer_from_pair(s, recipe, pty, at, binds)
     }
     for (usize i = 0; i < n; ++i) {
         if (binds[i] == nil) return false
@@ -390,6 +422,12 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe,
         nc_std_req_result(s->usage, s->arena, inst->ty->base)
     } else if (inst->ty != nil && inst->ty->kind == .TY_SLICE) {
         nc_std_req_slice(s->usage, s->arena, inst->ty->base)
+    } else if (inst->ty != nil && inst->ty->kind == .TY_MAP) {
+        nc_std_req_map(s->usage, s->arena, inst->ty->base, inst->ty->val_ty)
+    } else if (inst->ty != nil && inst->ty->kind == .TY_PTR &&
+               inst->ty->base != nil && inst->ty->base->kind == .TY_MAP) {
+        nc_std_req_map(s->usage, s->arena, inst->ty->base->base,
+                       inst->ty->base->val_ty)
     }
     if (recipe->param_count > 0) {
         inst->params = (Param *)nc_arena_alloc(
@@ -407,6 +445,17 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe,
             } else if (inst->params[i].ty != nil &&
                        inst->params[i].ty->kind == .TY_RESULT) {
                 nc_std_req_result(s->usage, s->arena, inst->params[i].ty->base)
+            } else if (inst->params[i].ty != nil &&
+                       inst->params[i].ty->kind == .TY_MAP) {
+                nc_std_req_map(s->usage, s->arena, inst->params[i].ty->base,
+                               inst->params[i].ty->val_ty)
+            } else if (inst->params[i].ty != nil &&
+                       inst->params[i].ty->kind == .TY_PTR &&
+                       inst->params[i].ty->base != nil &&
+                       inst->params[i].ty->base->kind == .TY_MAP) {
+                nc_std_req_map(s->usage, s->arena,
+                               inst->params[i].ty->base->base,
+                               inst->params[i].ty->base->val_ty)
             }
         }
     }

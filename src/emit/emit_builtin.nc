@@ -127,8 +127,26 @@ void nc_em_slice_or_arr(Emitter *e, StrBuf *sb, const AstExpr *arg,
 void nc_em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg,
                            const AstType *param_ty) {
     if (param_ty != nil && param_ty->kind == .TY_SLICE &&
-        arg->ty != nil && arg->ty->kind == .TY_ARRAY) {
+        arg != nil && arg->ty != nil && arg->ty->kind == .TY_ARRAY) {
         nc_em_slice_or_arr(e, sb, arg, param_ty->base)
+        return
+    }
+    if (param_ty != nil && param_ty->kind == .TY_SLICE &&
+        arg != nil && arg->ty != nil && arg->ty->kind == .TY_SLICE &&
+        param_ty->base != nil && param_ty->base->is_const &&
+        arg->ty->base != nil && !arg->ty->base->is_const) {
+        const char *stmp = nc_em_tmp(e, "sl")
+        const char *sn = nc_em_slice_name(e, param_ty->base)
+        StrBuf aex
+        nc_sb_init(&aex)
+        nc_em_expr(e, &aex, arg, nil)
+        nc_em_indent(e, &e->pre)
+        nc_em_type(e, &e->pre, arg->ty, stmp)
+        nc_sb_append(&e->pre, " = ")
+        nc_sb_append_n(&e->pre, nc_sb_cstr(&aex), aex.len)
+        nc_sb_append(&e->pre, ";\n")
+        nc_sb_free(&aex)
+        nc_sb_printf(sb, "(%s){ %s.ptr, %s.len }", sn, stmp, stmp)
         return
     }
     if (param_ty != nil && param_ty->kind == .TY_STR && arg != nil &&

@@ -82,6 +82,7 @@ AstExpr *nc_s_clone_expr(Sema *s, const AstExpr *ex,
     *out = *ex
     out->ty = nil
     out->resolved_fn = nil
+    out->resolved_decl = nil
     if (ex->target_type != nil) {
         out->target_type = nc_s_subst_type(s, ex->target_type, tp, ta, n)
     }

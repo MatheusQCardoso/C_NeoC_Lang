@@ -93,7 +93,12 @@ void nc_em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex) {
             }
             for (usize i = 0; i < ex->arg_count; ++i) {
                 nc_sb_append(sb, ", ")
-                nc_em_expr(e, sb, ex->args[i], nil)
+                AstType *ep = nil
+                if (ex->resolved_decl != nil &&
+                    i < ex->resolved_decl->param_count) {
+                    ep = ex->resolved_decl->params[i].ty
+                }
+                nc_em_arg_maybe_slice(e, sb, ex->args[i], ep)
             }
             nc_sb_append_c(sb, ')')
             return

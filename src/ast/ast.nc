@@ -171,6 +171,7 @@ struct AstExpr {
     usize arm_count
     CatchClause catch_clause
     const char *resolved_fn
+    AstDecl *resolved_decl
     usize variadic_start
     AstType *variadic_elem
     const char *tagged_ctor

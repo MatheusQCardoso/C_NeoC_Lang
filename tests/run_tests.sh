@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 0\.49\.0$"
+"$NEOC" --version | grep -q "^neoc 0\.50\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -254,8 +254,41 @@ $CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
 ./tests/tmp/each_bin | grep -q "^core_features: OK$"
 
 # Phase 3.1: pure-NeoC stdlib/neo and verbatim neoc_ideation.nc
-"$NEOC" test stdlib/neo/ > tests/tmp/neo_std.out
+"$NEOC" test stdlib/neo/ > tests/tmp/neo_std.out 2>&1
+if grep -q "warning:" tests/tmp/neo_std.out; then
+    echo "FAIL: stdlib/neo produced compiler warnings:" >&2
+    cat tests/tmp/neo_std.out >&2
+    exit 1
+fi
 grep -q "Summary: 29 passed, 0 failed, 29 total" tests/tmp/neo_std.out
+
+# Phase 3.3: slice coercion, generic fn inference, and ternary str return
+cat > tests/tmp/p050_check.nc << 'EOF'
+struct Box { str s }
+str Box.label(bool on) => on ? self.s : ""
+U fold_arr<T, U>(const T[] xs, U init, fn<U, T>U f) {
+    U acc = init
+    for (T x in xs) acc = f(acc, x)
+    return acc
+}
+i64 add_i64(i64 a, i32 b) => a + (i64)b
+i32 main() {
+    const i32[3] arr = { 10, 20, 30 }
+    i32[2] mut_arr = { 5, 7 }
+    i32[] mut_sl = mut_arr[0..<2]
+    assert(fold_arr(arr, (i64)0, add_i64) == 60)
+    assert(fold_arr(mut_sl, (i64)0, add_i64) == 12)
+    Box b = Box{ .s = "" }
+    b.s.push_str("ok")
+    defer b.s.free()
+    assert(b.label(true) == "ok")
+    assert(b.label(false) == "")
+    assert(b.s == "ok")
+    println("p050: OK")
+    return 0
+}
+EOF
+"$NEOC" tests/tmp/p050_check.nc | grep -q "^p050: OK$"
 
 "$NEOC" neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
 
