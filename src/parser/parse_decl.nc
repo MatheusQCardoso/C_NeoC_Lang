@@ -467,7 +467,7 @@ AstDecl *nc_p_parse_decl(Parser *p) {
     }
     if (nc_p_match(p, .TOK_DOT)) {
         owner = first
-        name = nc_p_expect(p, .TOK_IDENT, "method name")->text
+        name = nc_p_expect_member_name(p, "method name")->text
         if (tparams == nil && nc_p_check(p, .TOK_LT)) {
             tparams = nc_parse_type_param_list(p, &tpcount)
         }

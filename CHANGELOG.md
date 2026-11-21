@@ -2,6 +2,13 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.51.0
+- Added contextual member/method names (`map`, `any`) after `.` / `->` via `nc_p_expect_member_name` (`src/parser/parse_common.nc`, `src/parser/parse_decl.nc`, `src/parser/parse_expr.nc`).
+- Added functional methods to `List<T>` in `stdlib/neo/list.nc` (`map`, `filter`, `reduce`, `any`, `all`, `for_each`, preserving `self.arena`).
+- Added `stdlib/neo/iter.nc` (`include <neo::iter>`, `30/30` `stdlib/neo/` tests passing, 0 warnings):
+  - Arrays/slices: `iter_map`, `iter_map_into`, `iter_filter`, `iter_filter_into`, `iter_reduce`, `iter_any`, `iter_all`, `iter_count`, `iter_find`, `iter_for_each`.
+  - Maps (`map<K, V> *`): `map_values`, `map_filter`, `map_reduce`, `map_keys`, `map_vals`.
+
 ## 0.50.0
 - Eliminated all 16 `const`-discard warnings across `stdlib/neo/` (`29/29` tests, 0 warnings):
   - Made generated `nc_map_*_has(const m, k)` a genuinely read-only `const` probe (`src/emit/emit_map_rt.nc`).

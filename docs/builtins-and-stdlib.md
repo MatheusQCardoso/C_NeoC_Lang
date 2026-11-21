@@ -99,7 +99,14 @@ Contiguous generic dynamic list (optional arena backing):
 - `T List<T>.pop_back()` / `T List<T>.pop_front()`
 - `T List<T>.get(usize idx)`
 - `T[] List<T>.slice()`
+- `List<T>! List<T>.map(fn<T>T f)` / `List<T>! List<T>.filter(fn<T>bool pred)`
+- `T List<T>.reduce(T init, fn<T, T>T f)` / `bool List<T>.any(fn<T>bool pred)` / `bool List<T>.all(fn<T>bool pred)` / `void List<T>.for_each(fn<T> f)`
 - `void List<T>.free()`
+
+### `include <neo::iter>`
+Functional `map`/`filter`/`reduce` operations for arrays, slices, and `map<K, V>`:
+- Slices/arrays (`T[N]`, `T[]`, `const T[]`): `iter_map<T, U>`, `iter_map_into<T, U>` (zero-alloc), `iter_filter<T>`, `iter_filter_into<T>` (zero-alloc), `iter_reduce<T, U>`, `iter_any<T>`, `iter_all<T>`, `iter_count<T>`, `iter_find<T>`, `iter_for_each<T>`
+- Maps (`map<K, V> *m`): `map_values<K, V, V2>`, `map_filter<K, V>`, `map_reduce<K, V, U>`, `map_keys<K, V>`, `map_vals<K, V>`
 
 ### `include <neo::time>`
 Plain value-returning timestamps and monotonic timing helpers (no wrapper struct):

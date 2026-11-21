@@ -88,6 +88,69 @@ void List<T>.free() {
     self.cap = 0
 }
 
+List<T>! List<T>.map(fn<T>T f) {
+    List<T> out = List<T>{
+        .data = nil, .len = 0, .cap = 0, .arena = self.arena
+    }
+    for (usize i = 0; i < self.len; ++i) {
+        out.push_back(f(self.data[i])) catch {
+            out.free()
+            fail EmptyError
+        }
+    }
+    return out
+}
+
+List<T>! List<T>.filter(fn<T>bool pred) {
+    List<T> out = List<T>{
+        .data = nil, .len = 0, .cap = 0, .arena = self.arena
+    }
+    for (usize i = 0; i < self.len; ++i) {
+        if (pred(self.data[i])) {
+            out.push_back(self.data[i]) catch {
+                out.free()
+                fail EmptyError
+            }
+        }
+    }
+    return out
+}
+
+T List<T>.reduce(T init, fn<T, T>T f) {
+    T acc = init
+    for (usize i = 0; i < self.len; ++i) {
+        acc = f(acc, self.data[i])
+    }
+    return acc
+}
+
+bool List<T>.any(fn<T>bool pred) {
+    for (usize i = 0; i < self.len; ++i) {
+        if (pred(self.data[i])) return true
+    }
+    return false
+}
+
+bool List<T>.all(fn<T>bool pred) {
+    for (usize i = 0; i < self.len; ++i) {
+        if (!pred(self.data[i])) return false
+    }
+    return true
+}
+
+void List<T>.for_each(fn<T> f) {
+    for (usize i = 0; i < self.len; ++i) {
+        f(self.data[i])
+    }
+}
+
+static i32 list_test_double(i32 x) => x * 2
+static bool list_test_even(i32 x) => (x % 2) == 0
+static bool list_test_pos(i32 x) => x > 0
+static i32 list_test_add(i32 acc, i32 x) => acc + x
+static i32 list_test_seen = 0
+static void list_test_visit(i32 x) { list_test_seen += x }
+
 test "list push pop front and back" {
     Arena a = arena_new(4096) catch return
     defer a.deinit()
@@ -108,4 +171,19 @@ test "list push pop front and back" {
     h.push_front(5) catch return
     assert(h.len == 2)
     assert(h.get(0) == 5 && h.get(1) == 10)
+
+    List<i32> doubled = h.map(list_test_double) catch return
+    defer doubled.free()
+    assert(doubled.len == 2)
+    assert(doubled.get(0) == 10 && doubled.get(1) == 20)
+
+    List<i32> evens = h.filter(list_test_even) catch return
+    defer evens.free()
+    assert(evens.len == 1 && evens.get(0) == 10)
+    assert(h.reduce(0, list_test_add) == 15)
+    assert(h.any(list_test_even))
+    assert(h.all(list_test_pos))
+    list_test_seen = 0
+    h.for_each(list_test_visit)
+    assert(list_test_seen == 15)
 }

@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 0\.50\.0$"
+"$NEOC" --version | grep -q "^neoc 0\.51\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -260,7 +260,7 @@ if grep -q "warning:" tests/tmp/neo_std.out; then
     cat tests/tmp/neo_std.out >&2
     exit 1
 fi
-grep -q "Summary: 29 passed, 0 failed, 29 total" tests/tmp/neo_std.out
+grep -q "Summary: 30 passed, 0 failed, 30 total" tests/tmp/neo_std.out
 
 # Phase 3.3: slice coercion, generic fn inference, and ternary str return
 cat > tests/tmp/p050_check.nc << 'EOF'

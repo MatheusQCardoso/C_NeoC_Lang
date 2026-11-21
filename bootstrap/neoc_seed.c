@@ -973,7 +973,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.50.0";
+const char *NC_CLI_VERSION = "0.51.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1190,6 +1190,7 @@ bool nc_p_at_term(const Parser *p);
 void nc_p_expect_term(Parser *p);
 AstDecl *nc_p_alloc_decl(Parser *p, DeclKind kind, SourceLoc loc);
 void nc_p_prescan_types(Parser *p);
+const Token *nc_p_expect_member_name(Parser *p, const char *what);
 static int32_t __nc_f20__nc_prim_kind(TokenKind k);
 static bool __nc_f20__nc_is_type_qual_or_spec(TokenKind k);
 static size_t __nc_f20__nc_ptr_hash(const char *p);
@@ -10519,6 +10520,21 @@ void nc_p_prescan_types(Parser *p)
     }
 }
 
+#line 183
+const Token *nc_p_expect_member_name(Parser *p, const char *what)
+{
+#line 184
+    TokenKind k = nc_p_cur(p)->kind;
+#line 185
+    if ((((k == TokenKind__TOK_IDENT) || (k == TokenKind__TOK_KW_MAP)) || (k == TokenKind__TOK_KW_ANY)))
+    {
+#line 186
+        return nc_p_advance(p);
+    }
+#line 188
+    return nc_p_expect(p, TokenKind__TOK_IDENT, what);
+}
+
 #line 5 "src/driver/../emit/../sema/../loader/../parser/parse_type.nc"
 static int32_t __nc_f20__nc_prim_kind(TokenKind k)
 {
@@ -12729,7 +12745,7 @@ static AstExpr *__nc_f22__nc_parse_postfix(Parser *p, AstExpr *lhs)
 #line 395
             bool arrow = (nc_p_advance(p)->kind == TokenKind__TOK_ARROW);
 #line 396
-            const Token *m = nc_p_expect(p, TokenKind__TOK_IDENT, "member name");
+            const Token *m = nc_p_expect_member_name(p, "member name");
 #line 397
             AstExpr *mem = nc_p_alloc_expr(p, ExprKind__EX_MEMBER, loc);
 #line 398
@@ -15046,7 +15062,7 @@ AstDecl *nc_p_parse_decl(Parser *p)
 #line 469
         (owner = first);
 #line 470
-        (name = nc_p_expect(p, TokenKind__TOK_IDENT, "method name")->text);
+        (name = nc_p_expect_member_name(p, "method name")->text);
 #line 471
         if (((tparams == NULL) && nc_p_check(p, TokenKind__TOK_LT)))
         {

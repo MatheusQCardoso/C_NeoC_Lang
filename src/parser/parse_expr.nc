@@ -393,7 +393,7 @@ static AstExpr *nc_parse_postfix(Parser *p, AstExpr *lhs) {
             }
         } else if (t->kind == .TOK_DOT || t->kind == .TOK_ARROW) {
             bool arrow = (nc_p_advance(p)->kind == .TOK_ARROW)
-            const Token *m = nc_p_expect(p, .TOK_IDENT, "member name")
+            const Token *m = nc_p_expect_member_name(p, "member name")
             AstExpr *mem = nc_p_alloc_expr(p, .EX_MEMBER, loc)
             mem->a = lhs; mem->is_arrow = arrow
             mem->text = m->text; mem->text_len = m->len

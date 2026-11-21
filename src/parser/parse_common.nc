@@ -179,3 +179,11 @@ void nc_p_prescan_types(Parser *p) {
         }
     }
 }
+
+const Token *nc_p_expect_member_name(Parser *p, const char *what) {
+    TokenKind k = nc_p_cur(p)->kind
+    if (k == .TOK_IDENT || k == .TOK_KW_MAP || k == .TOK_KW_ANY) {
+        return nc_p_advance(p)
+    }
+    return nc_p_expect(p, .TOK_IDENT, what)
+}
