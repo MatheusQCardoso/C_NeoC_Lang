@@ -6,10 +6,12 @@ struct Stack<T> {
     usize cap
 }
 
+/// Creates an empty heap-backed LIFO stack; release with `free()`.
 Stack<T> stack_new<T>() {
     return Stack<T>{ .data = nil, .len = 0, .cap = 0 }
 }
 
+/// Pushes `val` onto the top of the stack, growing capacity as needed.
 void! Stack<T>.push(T val) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -25,15 +27,20 @@ void! Stack<T>.push(T val) {
     self.len += 1
 }
 
+/// Pops and returns the top element (caller must ensure non-empty).
 T Stack<T>.pop() {
     self.len -= 1
     return self.data[self.len]
 }
 
+/// Returns the top element without removing it (must be non-empty).
 T Stack<T>.peek() => self.data[self.len - 1]
+/// Returns true if the stack contains no elements.
 bool Stack<T>.is_empty() => self.len == 0
+/// Removes all elements while keeping allocated capacity.
 void Stack<T>.clear() { self.len = 0 }
 
+/// Frees the backing array and resets length and capacity to 0.
 void Stack<T>.free() {
     if (self.data != nil) free(self.data)
     self.data = nil
@@ -48,10 +55,12 @@ struct Queue<T> {
     usize cap
 }
 
+/// Creates an empty circular ring-buffer FIFO queue; release with `free()`.
 Queue<T> queue_new<T>() {
     return Queue<T>{ .data = nil, .head = 0, .len = 0, .cap = 0 }
 }
 
+/// Enqueues `val` at the back, growing capacity on demand.
 void! Queue<T>.push(T val) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -69,6 +78,7 @@ void! Queue<T>.push(T val) {
     self.len += 1
 }
 
+/// Dequeues and returns the front element (must be non-empty).
 T Queue<T>.pop() {
     T val = self.data[self.head]
     self.head = (self.head + 1) % self.cap
@@ -76,14 +86,18 @@ T Queue<T>.pop() {
     return val
 }
 
+/// Returns the front element without removing it (must be non-empty).
 T Queue<T>.peek() => self.data[self.head]
+/// Returns true if the queue contains no elements.
 bool Queue<T>.is_empty() => self.len == 0
 
+/// Removes all elements while keeping allocated capacity.
 void Queue<T>.clear() {
     self.head = 0
     self.len = 0
 }
 
+/// Frees the ring buffer and resets head, length, and capacity to 0.
 void Queue<T>.free() {
     if (self.data != nil) free(self.data)
     self.data = nil
@@ -96,20 +110,27 @@ struct Set<T> {
     map<T, u8> inner
 }
 
+/// Creates an empty hash set backed by `map<T, u8>`; release with `free()`.
 Set<T> set_new<T>() {
     Set<T> s = {0}
     return s
 }
 
+/// Inserts `val` into the set (no-op if already present).
 void Set<T>.add(T val) {
     self.inner[val] = 1
 }
 
+/// Returns true if `val` is present in the set.
 bool Set<T>.has(T val) => self.inner.has(val)
+/// Removes `val` from the set; returns true if it was present.
 bool Set<T>.remove(T val) => self.inner.remove(val)
+/// Returns the number of unique elements in the set.
 usize Set<T>.len() => self.inner.len
+/// Returns true if the set contains no elements.
 bool Set<T>.is_empty() => self.inner.len == 0
 
+/// Releases the backing map storage.
 void Set<T>.free() {
     self.inner.free()
 }

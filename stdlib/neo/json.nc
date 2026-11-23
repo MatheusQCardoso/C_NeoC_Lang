@@ -41,38 +41,45 @@ static JsonValue*! json_alloc(JsonKind kind) {
     return v
 }
 
+/// Allocates a JSON `null` node; release with `json_free()`.
 JsonValue*! json_null() {
     JsonValue *v = json_alloc(.Null)?
     return v
 }
 
+/// Allocates a JSON boolean node; release with `json_free()`.
 JsonValue*! json_bool(bool b) {
     JsonValue *v = json_alloc(.Bool)?
     v->b = b
     return v
 }
 
+/// Allocates a JSON number node; release with `json_free()`.
 JsonValue*! json_num(f64 n) {
     JsonValue *v = json_alloc(.Number)?
     v->n = n
     return v
 }
 
+/// Allocates a JSON string node owning a copy of `s`; call `json_free()`.
 JsonValue*! json_str(const str s) {
     JsonValue *v = json_alloc(.String)?
     v->s = json_clone_str(s)
     return v
 }
 
+/// Allocates an empty JSON array node; release with `json_free()`.
 JsonValue*! json_arr() {
     JsonValue *v = json_alloc(.Array)?
     return v
 }
+/// Allocates an empty JSON object node; release with `json_free()`.
 JsonValue*! json_obj() {
     JsonValue *v = json_alloc(.Object)?
     return v
 }
 
+/// Recursively frees child nodes and owned buffers (does not free `self`).
 void JsonValue.free() {
     if (self.kind == .String) {
         self.s.free()
@@ -101,12 +108,14 @@ void JsonValue.free() {
     self.cap = 0
 }
 
+/// Recursively frees a heap-allocated `JsonValue` tree (safe on `nil`).
 void json_free(JsonValue *v) {
     if (v == nil) return
     v->free()
     free(v)
 }
 
+/// Appends `item` to an array node, taking ownership of `item`.
 void! JsonValue.push(JsonValue *item) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -124,6 +133,7 @@ void! JsonValue.push(JsonValue *item) {
     self.len += 1
 }
 
+/// Sets `key` to `val` on an object node (clones `key`, frees replaced value).
 void! JsonValue.set(const str key, JsonValue *val) {
     for (usize i = 0; i < self.len; ++i) {
         if (self.keys[i] == key) {
@@ -154,6 +164,7 @@ void! JsonValue.set(const str key, JsonValue *val) {
     self.len += 1
 }
 
+/// Looks up `key` on an object node; returns `nil` if absent or not an object.
 JsonValue* JsonValue.get(const str key) {
     if (self.kind != .Object) return nil
     for (usize i = 0; i < self.len; ++i) {
@@ -162,16 +173,20 @@ JsonValue* JsonValue.get(const str key) {
     return nil
 }
 
+/// Returns element `idx` of an array node, or `nil` if OOB or not an array.
 JsonValue* JsonValue.at(usize idx) {
     if (self.kind != .Array || idx >= self.len) return nil
     return self.items[idx]
 }
 
+/// Returns a borrowed view of string value, or `""` if not `.String`.
 str JsonValue.as_str() {
     if (self.kind != .String) return ""
     return self.s[0..<self.s.len]
 }
+/// Returns the numeric value, or `0.0` if not `.Number`.
 f64 JsonValue.as_num() => (self.kind == .Number) ? self.n : 0.0
+/// Returns the boolean value, or `false` if not `.Bool`.
 bool JsonValue.as_bool() => (self.kind == .Bool) ? self.b : false
 
 struct JsonParser {
@@ -443,6 +458,7 @@ static JsonValue*! jp_parse_value(JsonParser *p) {
     fail JsonError.UnexpectedChar
 }
 
+/// Parses RFC 8259 JSON (escapes + `\uXXXX` surrogates); call `json_free()`.
 JsonValue*! json_parse(const str input) {
     JsonParser p = JsonParser{ .src = input, .pos = 0, .depth = 0 }
     JsonValue *root = jp_parse_value(&p)?
@@ -512,6 +528,7 @@ static void json_write_val(str *out, const JsonValue *v) {
     }
 }
 
+/// Serializes this value tree to compact RFC 8259 JSON text.
 str JsonValue.stringify() {
     str out = ""
     json_write_val(&out, self)

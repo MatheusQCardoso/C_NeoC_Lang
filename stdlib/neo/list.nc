@@ -9,10 +9,12 @@ struct List<T> {
     Arena *arena
 }
 
+/// Creates an empty `List<T>` (heap-backed when `arena == nil`); call `free()`.
 List<T> list_new<T>(Arena *arena = nil) {
     return List<T>{ .data = nil, .len = 0, .cap = 0, .arena = arena }
 }
 
+/// Appends `value` to the end of the list, growing capacity as needed.
 void! List<T>.push_back(T value) {
     if (self.len == self.cap) {
         usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -36,6 +38,7 @@ void! List<T>.push_back(T value) {
     self.len += 1
 }
 
+/// Inserts `value` at index 0, shifting existing elements right.
 void! List<T>.push_front(T value) {
     if (self.len == self.cap) {
         usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -61,11 +64,13 @@ void! List<T>.push_front(T value) {
     self.len += 1
 }
 
+/// Removes and returns the last element (list must be non-empty).
 T List<T>.pop_back() {
     self.len -= 1
     return self.data[self.len]
 }
 
+/// Removes and returns the first element, shifting remaining elements left.
 T List<T>.pop_front() {
     T out = self.data[0]
     self.len -= 1
@@ -75,10 +80,13 @@ T List<T>.pop_front() {
     return out
 }
 
+/// Returns the element at index `idx` (unchecked).
 T List<T>.get(usize idx) => self.data[idx]
 
+/// Returns a borrowed slice view of the list's active elements.
 T[] List<T>.slice() => self.data[0..<self.len]
 
+/// Frees the backing buffer if heap-allocated (no-op for arena-backed lists).
 void List<T>.free() {
     if (self.arena == nil && self.data != nil) {
         free(self.data)
@@ -88,6 +96,7 @@ void List<T>.free() {
     self.cap = 0
 }
 
+/// Returns a new list with each element mapped by `f` (preserves `arena`).
 List<T>! List<T>.map(fn<T>T f) {
     List<T> out = List<T>{
         .data = nil, .len = 0, .cap = 0, .arena = self.arena
@@ -101,6 +110,7 @@ List<T>! List<T>.map(fn<T>T f) {
     return out
 }
 
+/// Returns a new list of elements matching `pred` (preserves `arena`).
 List<T>! List<T>.filter(fn<T>bool pred) {
     List<T> out = List<T>{
         .data = nil, .len = 0, .cap = 0, .arena = self.arena
@@ -116,6 +126,7 @@ List<T>! List<T>.filter(fn<T>bool pred) {
     return out
 }
 
+/// Folds elements left-to-right from `init` using `f(acc, elem)`.
 T List<T>.reduce(T init, fn<T, T>T f) {
     T acc = init
     for (usize i = 0; i < self.len; ++i) {
@@ -124,6 +135,7 @@ T List<T>.reduce(T init, fn<T, T>T f) {
     return acc
 }
 
+/// Returns true if `pred` holds for at least one element.
 bool List<T>.any(fn<T>bool pred) {
     for (usize i = 0; i < self.len; ++i) {
         if (pred(self.data[i])) return true
@@ -131,6 +143,7 @@ bool List<T>.any(fn<T>bool pred) {
     return false
 }
 
+/// Returns true if `pred` holds for every element.
 bool List<T>.all(fn<T>bool pred) {
     for (usize i = 0; i < self.len; ++i) {
         if (!pred(self.data[i])) return false
@@ -138,6 +151,7 @@ bool List<T>.all(fn<T>bool pred) {
     return true
 }
 
+/// Calls `f(elem)` on each element in order.
 void List<T>.for_each(fn<T> f) {
     for (usize i = 0; i < self.len; ++i) {
         f(self.data[i])

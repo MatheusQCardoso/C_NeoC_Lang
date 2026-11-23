@@ -27,6 +27,7 @@ struct ProcOutput {
     str stdout
 }
 
+/// Frees the captured `stdout` buffer and resets `exit_code` to 0.
 void ProcOutput.free() {
     self.stdout.free()
     self.exit_code = 0
@@ -36,6 +37,8 @@ struct Child {
     i32 pid
 }
 
+/// Waits for the child process to exit and returns its exit code (POSIX).
+/// Returns `128 + sig` if terminated by signal; fails on Win32 or error.
 i32! Child.wait() {
     guard (self.pid > 0) else { fail ProcError.WaitFailed }
 #ifdef _WIN32
@@ -50,6 +53,7 @@ i32! Child.wait() {
 #endif
 }
 
+/// Sends `SIGTERM` to the running child process (POSIX only).
 void! Child.kill() {
     guard (self.pid > 0) else { fail ProcError.KillFailed }
 #ifdef _WIN32
@@ -80,6 +84,8 @@ static void proc_free_c_argv(char **cargv, usize n) {
     free(cargv)
 }
 
+/// Spawns `argv[0]` directly with `argv` without a shell (POSIX only).
+/// Fails with `EmptyArgs` or `SpawnFailed`; call `wait()` to reap.
 Child! proc_spawn(const str[] argv) {
     if (argv.len == 0) fail ProcError.EmptyArgs
 #ifdef _WIN32
@@ -100,11 +106,13 @@ Child! proc_spawn(const str[] argv) {
 #endif
 }
 
+/// Spawns `argv` without a shell, waits for exit, and returns exit code.
 i32! proc_run(const str[] argv) {
     Child ch = proc_spawn(argv)?
     return ch.wait()?
 }
 
+/// Spawns `argv`, captures all stdout, waits for exit; call `free()`.
 ProcOutput! proc_capture(const str[] argv) {
     if (argv.len == 0) fail ProcError.EmptyArgs
 #ifdef _WIN32

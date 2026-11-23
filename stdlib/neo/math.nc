@@ -7,49 +7,63 @@ const f64 MATH_SQRT2 = 1.41421356237309504880
 const f64 MATH_DEG2RAD = 0.01745329251994329577
 const f64 MATH_RAD2DEG = 57.2957795130823208768
 
+/// Returns the smaller of `a` and `b`.
 f64 math_min_f64(f64 a, f64 b) => (a < b) ? a : b
+/// Returns the larger of `a` and `b`.
 f64 math_max_f64(f64 a, f64 b) => (a > b) ? a : b
+/// Returns the absolute value of `v`.
 f64 math_abs_f64(f64 v) => (v < 0.0) ? -v : v
 
+/// Returns `1.0` if `v > 0`, `-1.0` if `v < 0`, else `0.0`.
 f64 math_sign_f64(f64 v) {
     if (v > 0.0) return 1.0
     if (v < 0.0) return -1.0
     return 0.0
 }
 
+/// Clamps `v` into the inclusive range `[lo, hi]`.
 f64 math_clamp_f64(f64 v, f64 lo, f64 hi) {
     if (v < lo) return lo
     if (v > hi) return hi
     return v
 }
 
+/// Linearly interpolates between `a` and `b` by factor `t`.
 f64 math_lerp_f64(f64 a, f64 b, f64 t) => a + (b - a) * t
 
+/// Remaps `v` linearly from `[in_lo, in_hi]` to `[out_lo, out_hi]`.
 f64 math_remap_f64(f64 v, f64 in_lo, f64 in_hi, f64 out_lo, f64 out_hi) {
     const f64 t = (v - in_lo) / (in_hi - in_lo)
     return out_lo + (out_hi - out_lo) * t
 }
 
+/// Computes Hermite smoothstep interpolation of `x` across `[edge0, edge1]`.
 f64 math_smoothstep(f64 edge0, f64 edge1, f64 x) {
     const f64 t = math_clamp_f64((x - edge0) / (edge1 - edge0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 }
 
+/// Returns true if `|a - b| <= eps` (defaults to `1e-9`).
 bool math_approx_eq(f64 a, f64 b, f64 eps = 1e-9) {
     return math_abs_f64(a - b) <= eps
 }
 
+/// Returns the smaller of `a` and `b`.
 i64 math_min_i64(i64 a, i64 b) => (a < b) ? a : b
+/// Returns the larger of `a` and `b`.
 i64 math_max_i64(i64 a, i64 b) => (a > b) ? a : b
 
+/// Clamps `v` into the inclusive range `[lo, hi]`.
 i64 math_clamp_i64(i64 v, i64 lo, i64 hi) {
     if (v < lo) return lo
     if (v > hi) return hi
     return v
 }
 
+/// Returns the absolute value of `v`.
 i64 math_abs_i64(i64 v) => (v < 0) ? -v : v
 
+/// Returns the greatest common divisor of `a` and `b` (Euclidean algorithm).
 u64 math_gcd(u64 a, u64 b) {
     while (b != 0) {
         const u64 t = a % b
@@ -59,13 +73,16 @@ u64 math_gcd(u64 a, u64 b) {
     return a
 }
 
+/// Returns the least common multiple of `a` and `b` (0 if either is 0).
 u64 math_lcm(u64 a, u64 b) {
     if (a == 0 || b == 0) return 0
     return (a / math_gcd(a, b)) * b
 }
 
+/// Returns true if `x` is a non-zero power of two.
 bool math_is_pow2(u64 x) => x > 0 && (x & (x - 1)) == 0
 
+/// Returns the smallest power of two >= `x` (saturating at `2^63`).
 u64 math_next_pow2(u64 x) {
     if (x <= 1) return 1
     u64 p = 1
@@ -80,26 +97,31 @@ struct Complex {
     f64 im
 }
 
+/// Returns the sum `a + b`.
 Complex complex_add(Complex a, Complex b) => Complex{
     .re = a.re + b.re,
     .im = a.im + b.im,
 }
 
+/// Returns the difference `a - b`.
 Complex complex_sub(Complex a, Complex b) => Complex{
     .re = a.re - b.re,
     .im = a.im - b.im,
 }
 
+/// Returns the product `a * b`.
 Complex complex_mul(Complex a, Complex b) => Complex{
     .re = a.re * b.re - a.im * b.im,
     .im = a.re * b.im + a.im * b.re,
 }
 
+/// Returns the complex conjugate `(a.re, -a.im)`.
 Complex complex_conj(Complex a) => Complex{
     .re = a.re,
     .im = -a.im,
 }
 
+/// Returns the quotient `a / b`.
 Complex complex_div(Complex a, Complex b) {
     const f64 den = b.re * b.re + b.im * b.im
     return Complex{
@@ -108,6 +130,7 @@ Complex complex_div(Complex a, Complex b) {
     }
 }
 
+/// Returns the magnitude (Euclidean modulus) `|a|`.
 f64 complex_abs(Complex a) => sqrt(a.re * a.re + a.im * a.im)
 
 test "scalar and complex math" {

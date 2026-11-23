@@ -15,10 +15,12 @@ struct DateTime {
     i32 utc_offset_sec
 }
 
+/// Returns true if Gregorian `year` is a leap year.
 bool datetime_is_leap_year(i32 year) {
     return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
 }
 
+/// Returns the number of days in `month` (1-12) for `year`.
 i32 datetime_days_in_month(i32 year, i32 month) {
     if (month == 2) return datetime_is_leap_year(year) ? 29 : 28
     if (month == 4 || month == 6 || month == 9 || month == 11) return 30
@@ -55,6 +57,7 @@ static void dt_civil_from_days(i64 z_in, i32 *oy, i32 *om, i32 *od) {
     *od = (i32)d
 }
 
+/// Converts Unix epoch seconds `ts` to a UTC `DateTime`.
 DateTime datetime_from_unix(i64 ts) {
     i64 days = ts / 86400
     i64 rem = ts % 86400
@@ -76,6 +79,7 @@ DateTime datetime_from_unix(i64 ts) {
     }
 }
 
+/// Converts this `DateTime` (with `utc_offset_sec`) to Unix epoch seconds.
 i64 DateTime.to_unix() {
     const i64 days = dt_days_from_civil(self.year, self.month, self.day)
     const i64 secs = days * 86400 +
@@ -85,11 +89,13 @@ i64 DateTime.to_unix() {
     return secs - (i64)self.utc_offset_sec
 }
 
+/// Returns the current system wall-clock time in UTC.
 DateTime datetime_now_utc() {
     const i64 ts = (i64)time(nil)
     return datetime_from_unix(ts)
 }
 
+/// Returns the current system wall-clock time with local UTC offset.
 DateTime datetime_now_local() {
     const time_t raw = time(nil)
     const DateTime utc = datetime_from_unix((i64)raw)
@@ -112,6 +118,7 @@ DateTime datetime_now_local() {
     }
 }
 
+/// Returns day of week with Sunday = 0 through Saturday = 6.
 i32 DateTime.weekday() {
     const i64 z = dt_days_from_civil(self.year, self.month, self.day)
     i64 w = (z + 4) % 7
@@ -119,6 +126,7 @@ i32 DateTime.weekday() {
     return (i32)w
 }
 
+/// Returns a new `DateTime` shifted by `secs`, preserving `utc_offset_sec`.
 DateTime DateTime.add_seconds(i64 secs) {
     const i64 off = (i64)self.utc_offset_sec
     DateTime dt = datetime_from_unix(self->to_unix() + secs + off)
@@ -126,16 +134,20 @@ DateTime DateTime.add_seconds(i64 secs) {
     return dt
 }
 
+/// Returns a new `DateTime` shifted by `days`, preserving `utc_offset_sec`.
 DateTime DateTime.add_days(i64 days) => self->add_seconds(days * 86400)
 
+/// Returns the signed difference `self - other` in Unix seconds.
 i64 DateTime.diff_seconds(DateTime other) {
     return self->to_unix() - other.to_unix()
 }
 
+/// Formats this `DateTime` as ISO-8601 (`...Z` or `...±HH:MM`).
 str DateTime.format_iso8601() {
     u8[64] buf
     if (self.utc_offset_sec == 0) {
-        const i32 n = snprintf((char *)buf, 64, "%04d-%02d-%02dT%02d:%02d:%02dZ",
+        const i32 n = snprintf((char *)buf, 64,
+                               "%04d-%02d-%02dT%02d:%02d:%02dZ",
                                self.year, self.month, self.day,
                                self.hour, self.minute, self.second)
         str out = ""
@@ -168,6 +180,8 @@ static i32! dt_parse_digits(const str s, usize pos, usize count) {
     return v
 }
 
+/// Parses ISO-8601 date (`YYYY-MM-DD`) or timestamp with optional TZ offset.
+/// Fails with `DateTimeError.InvalidFormat` or `DateTimeError.OutOfRange`.
 DateTime! datetime_parse_iso8601(const str s) {
     if (s.len < 10) fail DateTimeError.InvalidFormat
     if (s[4] != '-' || s[7] != '-') fail DateTimeError.InvalidFormat

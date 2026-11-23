@@ -25,6 +25,8 @@ struct File {
     FILE *fp
 }
 
+/// Opens `path` in binary mode (`read`, `write`, or `append`); call `close()`.
+/// Fails with `FsError.OpenFailed` if path conversion or `fopen` fails.
 File! file_open(const str path, FileMode mode) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch fail FsError.OpenFailed
@@ -38,6 +40,7 @@ File! file_open(const str path, FileMode mode) {
     return File{ .fp = fp }
 }
 
+/// Writes all bytes of `data` to the file; fails with `FsError.WriteFailed`.
 void! File.write_all(const str data) {
     guard (self.fp != nil) else { fail FsError.WriteFailed }
     if (data.len == 0) return
@@ -45,6 +48,7 @@ void! File.write_all(const str data) {
     if (n != data.len) fail FsError.WriteFailed
 }
 
+/// Reads remaining bytes until EOF; fails with `FsError.ReadFailed`.
 str! File.read_all() {
     guard (self.fp != nil) else { fail FsError.ReadFailed }
     str out = ""
@@ -60,6 +64,7 @@ str! File.read_all() {
     return out
 }
 
+/// Reads one line (stripping `\r\n`); fails with `FsError.ReadFailed` at EOF.
 str! File.read_line() {
     guard (self.fp != nil) else { fail FsError.ReadFailed }
     str out = ""
@@ -78,10 +83,12 @@ str! File.read_line() {
     return out
 }
 
+/// Flushes buffered writes to the underlying OS stream.
 void File.flush() {
     if (self.fp != nil) fflush(self.fp)
 }
 
+/// Closes the file handle and sets `fp` to `nil` (idempotent).
 void File.close() {
     if (self.fp != nil) {
         fclose(self.fp)
@@ -89,6 +96,7 @@ void File.close() {
     }
 }
 
+/// Returns true if `path` exists on disk.
 bool fs_exists(const str path) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch return false
@@ -100,6 +108,7 @@ bool fs_exists(const str path) {
 #endif
 }
 
+/// Returns true if `path` exists and is a directory.
 bool fs_is_dir(const str path) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch return false
@@ -114,6 +123,7 @@ bool fs_is_dir(const str path) {
 #endif
 }
 
+/// Returns the size of `path` in bytes; fails with `NotFound` or `Failed`.
 usize! fs_file_size(const str path) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch fail FsError.Failed
@@ -132,12 +142,14 @@ usize! fs_file_size(const str path) {
 #endif
 }
 
+/// Opens `path`, reads all bytes into a `str`, and closes the file.
 str! fs_read_file(const str path) {
     File f = file_open(path, .read)?
     defer f.close()
     return f.read_all()?
 }
 
+/// Truncates or creates `path`, writes `data`, flushes, and closes.
 void! fs_write_file(const str path, const str data) {
     File f = file_open(path, .write)?
     defer f.close()
@@ -145,6 +157,7 @@ void! fs_write_file(const str path, const str data) {
     f.flush()
 }
 
+/// Opens or creates `path` for append, writes `data`, flushes, and closes.
 void! fs_append_file(const str path, const str data) {
     File f = file_open(path, .append)?
     defer f.close()
@@ -152,12 +165,14 @@ void! fs_append_file(const str path, const str data) {
     f.flush()
 }
 
+/// Deletes the file or empty directory at `path`; fails with `FsError.Failed`.
 void! fs_remove(const str path) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch fail FsError.Failed
     if (remove(cp) != 0) fail FsError.Failed
 }
 
+/// Renames or moves `old_p` to `new_p`; fails with `FsError.Failed`.
 void! fs_rename(const str old_p, const str new_p) {
     u8[512] obuf
     u8[512] nbuf
@@ -166,6 +181,7 @@ void! fs_rename(const str old_p, const str new_p) {
     if (rename(co, cn) != 0) fail FsError.Failed
 }
 
+/// Creates directory `path` (succeeds if it already exists as a directory).
 void! fs_mkdir(const str path) {
     u8[512] pbuf
     const char *cp = to_cstr(pbuf, path) catch fail FsError.Failed

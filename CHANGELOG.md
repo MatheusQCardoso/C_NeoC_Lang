@@ -2,6 +2,9 @@
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.52.0
+- Added `///` docstrings for every public function and method across all 30 `stdlib/neo/*.nc` modules (all files `<= 600` lines and `<= 80` chars/line).
+
 ## 0.51.0
 - Added contextual member/method names (`map`, `any`) after `.` / `->` via `nc_p_expect_member_name` (`src/parser/parse_common.nc`, `src/parser/parse_decl.nc`, `src/parser/parse_expr.nc`).
 - Added functional methods to `List<T>` in `stdlib/neo/list.nc` (`map`, `filter`, `reduce`, `any`, `all`, `for_each`, preserving `self.arena`).

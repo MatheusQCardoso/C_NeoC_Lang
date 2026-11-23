@@ -2,6 +2,7 @@
 
 include <neo::list>
 
+/// Maps `xs` through `f` into a new `List<U>` (heap or `arena`); call `free()`.
 List<U>! iter_map<T, U>(const T[] xs, fn<T>U f, Arena *arena = nil) {
     List<U> out = list_new<U>(arena)
     for (usize i = 0; i < xs.len; ++i) {
@@ -13,6 +14,7 @@ List<U>! iter_map<T, U>(const T[] xs, fn<T>U f, Arena *arena = nil) {
     return out
 }
 
+/// Maps `src` through `f` into caller-owned `dst` (zero heap allocation).
 void iter_map_into<T, U>(const T[] src, U[] dst, fn<T>U f) {
     const usize n = (src.len < dst.len) ? src.len : dst.len
     for (usize i = 0; i < n; ++i) {
@@ -20,6 +22,7 @@ void iter_map_into<T, U>(const T[] src, U[] dst, fn<T>U f) {
     }
 }
 
+/// Collects elements matching `pred` into a new `List<T>`; call `free()`.
 List<T>! iter_filter<T>(const T[] xs, fn<T>bool pred, Arena *arena = nil) {
     List<T> out = list_new<T>(arena)
     for (usize i = 0; i < xs.len; ++i) {
@@ -33,6 +36,7 @@ List<T>! iter_filter<T>(const T[] xs, fn<T>bool pred, Arena *arena = nil) {
     return out
 }
 
+/// Writes elements matching `pred` into `dst` and returns count written.
 usize iter_filter_into<T>(const T[] src, T[] dst, fn<T>bool pred) {
     usize n = 0
     for (usize i = 0; i < src.len && n < dst.len; ++i) {
@@ -44,6 +48,7 @@ usize iter_filter_into<T>(const T[] src, T[] dst, fn<T>bool pred) {
     return n
 }
 
+/// Folds `xs` left-to-right starting from `init` using `f(acc, elem)`.
 U iter_reduce<T, U>(const T[] xs, U init, fn<U, T>U f) {
     U acc = init
     for (usize i = 0; i < xs.len; ++i) {
@@ -52,6 +57,7 @@ U iter_reduce<T, U>(const T[] xs, U init, fn<U, T>U f) {
     return acc
 }
 
+/// Returns true if `pred` holds for at least one element of `xs`.
 bool iter_any<T>(const T[] xs, fn<T>bool pred) {
     for (usize i = 0; i < xs.len; ++i) {
         if (pred(xs[i])) return true
@@ -59,6 +65,7 @@ bool iter_any<T>(const T[] xs, fn<T>bool pred) {
     return false
 }
 
+/// Returns true if `pred` holds for every element of `xs`.
 bool iter_all<T>(const T[] xs, fn<T>bool pred) {
     for (usize i = 0; i < xs.len; ++i) {
         if (!pred(xs[i])) return false
@@ -66,6 +73,7 @@ bool iter_all<T>(const T[] xs, fn<T>bool pred) {
     return true
 }
 
+/// Counts how many elements of `xs` satisfy `pred`.
 usize iter_count<T>(const T[] xs, fn<T>bool pred) {
     usize n = 0
     for (usize i = 0; i < xs.len; ++i) {
@@ -74,6 +82,7 @@ usize iter_count<T>(const T[] xs, fn<T>bool pred) {
     return n
 }
 
+/// Returns a pointer to the first element matching `pred`, or `nil`.
 const T* iter_find<T>(const T[] xs, fn<T>bool pred) {
     for (usize i = 0; i < xs.len; ++i) {
         if (pred(xs[i])) return &xs.ptr[i]
@@ -81,12 +90,14 @@ const T* iter_find<T>(const T[] xs, fn<T>bool pred) {
     return nil
 }
 
+/// Calls `f(elem)` on each element of `xs` in order.
 void iter_for_each<T>(const T[] xs, fn<T> f) {
     for (usize i = 0; i < xs.len; ++i) {
         f(xs[i])
     }
 }
 
+/// Returns a new map with each value transformed by `f` (pointer avoids clone).
 map<K, V2> map_values<K, V, V2>(map<K, V> *m, fn<V>V2 f) {
     map<K, V2> out = {0}
     for (K k, V v in *m) {
@@ -95,6 +106,7 @@ map<K, V2> map_values<K, V, V2>(map<K, V> *m, fn<V>V2 f) {
     return out
 }
 
+/// Returns a new map containing only entries where `pred(key, val)` is true.
 map<K, V> map_filter<K, V>(map<K, V> *m, fn<K, V>bool pred) {
     map<K, V> out = {0}
     for (K k, V v in *m) {
@@ -103,6 +115,7 @@ map<K, V> map_filter<K, V>(map<K, V> *m, fn<K, V>bool pred) {
     return out
 }
 
+/// Folds entries of `*m` from `init` using `f(acc, key, val)`.
 U map_reduce<K, V, U>(map<K, V> *m, U init, fn<U, K, V>U f) {
     U acc = init
     for (K k, V v in *m) {
@@ -111,6 +124,7 @@ U map_reduce<K, V, U>(map<K, V> *m, U init, fn<U, K, V>U f) {
     return acc
 }
 
+/// Collects all keys of `*m` into a new `List<K>`; call `free()`.
 List<K>! map_keys<K, V>(map<K, V> *m, Arena *arena = nil) {
     List<K> out = list_new<K>(arena)
     for (K k, V _ in *m) {
@@ -122,6 +136,7 @@ List<K>! map_keys<K, V>(map<K, V> *m, Arena *arena = nil) {
     return out
 }
 
+/// Collects all values of `*m` into a new `List<V>`; call `free()`.
 List<V>! map_vals<K, V>(map<K, V> *m, Arena *arena = nil) {
     List<V> out = list_new<V>(arena)
     for (K _, V v in *m) {

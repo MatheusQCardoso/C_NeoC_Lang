@@ -13,6 +13,7 @@ static i32 enc_hex_val(u8 c) {
     return -1
 }
 
+/// Encodes raw bytes `data` as a lowercase hexadecimal string.
 str hex_encode(const str data) {
     const char *hex = "0123456789abcdef"
     str out = ""
@@ -23,6 +24,7 @@ str hex_encode(const str data) {
     return out
 }
 
+/// Decodes an even-length hexadecimal string; fails with `InvalidHex`.
 str! hex_decode(const str hex) {
     if (hex.len % 2 != 0) fail EncodingError.InvalidHex
     str out = ""
@@ -97,6 +99,7 @@ static str! enc_b64_dec_impl(const str b64, bool url) {
     return out
 }
 
+/// Encodes `data` using standard Base64 (RFC 4648) with `=` padding.
 str base64_encode(const str data) {
     return enc_b64_impl(
         data,
@@ -104,8 +107,10 @@ str base64_encode(const str data) {
         true)
 }
 
+/// Decodes standard Base64 (RFC 4648); fails with `InvalidBase64`.
 str! base64_decode(const str b64) => enc_b64_dec_impl(b64, false)?
 
+/// Encodes `data` using unpadded Base64URL (`-` and `_` alphabet).
 str base64url_encode(const str data) {
     return enc_b64_impl(
         data,
@@ -113,6 +118,7 @@ str base64url_encode(const str data) {
         false)
 }
 
+/// Decodes Base64URL input; fails with `InvalidBase64`.
 str! base64url_decode(const str b64) => enc_b64_dec_impl(b64, true)?
 
 static bool enc_is_unreserved(u8 c) {
@@ -121,6 +127,7 @@ static bool enc_is_unreserved(u8 c) {
            c == '.' || c == '~'
 }
 
+/// Percent-encodes bytes outside RFC 3986 unreserved characters.
 str url_encode(const str s) {
     const char *hex = "0123456789ABCDEF"
     str out = ""
@@ -137,6 +144,7 @@ str url_encode(const str s) {
     return out
 }
 
+/// Decodes percent-encoding and `+` spaces; fails with `InvalidUrl`.
 str! url_decode(const str s) {
     str out = ""
     usize i = 0

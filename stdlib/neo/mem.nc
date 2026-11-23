@@ -1,31 +1,37 @@
 /* Pure-NeoC typed memory utilities (include <neo::mem>) */
 
+/// Copies `count` non-overlapping elements of type `T` from `src` to `dst`.
 void mem_copy<T>(T *dst, const T *src, usize count) {
     if (count == 0 || dst == src) return
     memcpy(dst, src, count * sizeof(T))
 }
 
+/// Copies `count` possibly overlapping `T` elements from `src` to `dst`.
 void mem_move<T>(T *dst, const T *src, usize count) {
     if (count == 0 || dst == src) return
     memmove(dst, src, count * sizeof(T))
 }
 
+/// Zero-initializes `count` elements of type `T` starting at `dst`.
 void mem_zero<T>(T *dst, usize count) {
     if (count == 0) return
     memset(dst, 0, count * sizeof(T))
 }
 
+/// Sets all `count` elements starting at `dst` to `val`.
 void mem_fill<T>(T *dst, usize count, T val) {
     for (usize i = 0; i < count; ++i) {
         dst[i] = val
     }
 }
 
+/// Returns true if the first `count` elements at `a` and `b` are byte-equal.
 bool mem_eq<T>(const T *a, const T *b, usize count) {
     if (count == 0) return true
     return memcmp(a, b, count * sizeof(T)) == 0
 }
 
+/// Swaps the values pointed to by `a` and `b`.
 void mem_swap<T>(T *a, T *b) {
     T tmp = *a
     *a = *b

@@ -1,12 +1,19 @@
 /* Pure-NeoC generic slice sort & search algorithms (include <neo::sort>) */
 
+/// Ascending comparator for `i32` (`a < b`).
 bool cmp_i32_asc(i32 a, i32 b) => a < b
+/// Descending comparator for `i32` (`a > b`).
 bool cmp_i32_desc(i32 a, i32 b) => a > b
+/// Ascending comparator for `i64` (`a < b`).
 bool cmp_i64_asc(i64 a, i64 b) => a < b
+/// Descending comparator for `i64` (`a > b`).
 bool cmp_i64_desc(i64 a, i64 b) => a > b
+/// Ascending comparator for `f64` (`a < b`).
 bool cmp_f64_asc(f64 a, f64 b) => a < b
+/// Descending comparator for `f64` (`a > b`).
 bool cmp_f64_desc(f64 a, f64 b) => a > b
 
+/// Lexicographical ascending comparator for `str`.
 bool cmp_str_asc(str a, str b) {
     const usize m = (a.len < b.len) ? a.len : b.len
     if (m > 0) {
@@ -16,8 +23,10 @@ bool cmp_str_asc(str a, str b) {
     return a.len < b.len
 }
 
+/// Lexicographical descending comparator for `str`.
 bool cmp_str_desc(str a, str b) => cmp_str_asc(b, a)
 
+/// Returns true if slice `a` is sorted according to strict weak order `less`.
 bool sort_is_sorted<T>(T[] a, fn<T, T>bool less) {
     for (usize i = 1; i < a.len; ++i) {
         if (less(a[i], a[i - 1])) return false
@@ -25,6 +34,7 @@ bool sort_is_sorted<T>(T[] a, fn<T, T>bool less) {
     return true
 }
 
+/// Reverses the elements of slice `a` in place.
 void sort_reverse<T>(T[] a) {
     if (a.len <= 1) return
     usize lo = 0
@@ -38,6 +48,7 @@ void sort_reverse<T>(T[] a) {
     }
 }
 
+/// Sorts slice `a` in place with stable O(n^2) insertion sort.
 void sort_insertion<T>(T[] a, fn<T, T>bool less) {
     for (usize i = 1; i < a.len; ++i) {
         T key = a[i]
@@ -84,11 +95,14 @@ static void sort_qsort_range<T>(T *p, usize lo, usize hi, fn<T, T>bool less) {
     }
 }
 
+/// Sorts slice `a` in place using median-of-three quicksort (unstable).
 void sort_quick<T>(T[] a, fn<T, T>bool less) {
     if (a.len <= 1) return
     sort_qsort_range(a.ptr, 0, a.len, less)
 }
 
+/// Sorts slice `a` using stable bottom-up O(n log n) merge sort.
+/// Allocates one temporary buffer of `a.len` elements (freed before return).
 void! sort_merge<T>(T[] a, fn<T, T>bool less) {
     if (a.len <= 1) return
     T *buf = malloc<T>(a.len)?
@@ -141,6 +155,7 @@ static void sort_sift_down<T>(T *p, usize root, usize n, fn<T, T>bool less) {
     }
 }
 
+/// Sorts slice `a` in place using O(n log n) heapsort (O(1) extra space).
 void sort_heap<T>(T[] a, fn<T, T>bool less) {
     if (a.len <= 1) return
     usize i = a.len / 2
@@ -156,6 +171,7 @@ void sort_heap<T>(T[] a, fn<T, T>bool less) {
     }
 }
 
+/// Returns the first index in sorted slice `a` where `a[i] >= target`.
 usize sort_lower_bound<T>(T[] a, T target, fn<T, T>bool less) {
     usize lo = 0
     usize hi = a.len
@@ -167,6 +183,7 @@ usize sort_lower_bound<T>(T[] a, T target, fn<T, T>bool less) {
     return lo
 }
 
+/// Returns the first index in sorted slice `a` where `target < a[i]`.
 usize sort_upper_bound<T>(T[] a, T target, fn<T, T>bool less) {
     usize lo = 0
     usize hi = a.len
@@ -178,6 +195,7 @@ usize sort_upper_bound<T>(T[] a, T target, fn<T, T>bool less) {
     return lo
 }
 
+/// Deduplicates consecutive equal elements in place; returns new length.
 usize sort_unique<T>(T[] a, fn<T, T>bool eq) {
     if (a.len <= 1) return a.len
     usize w = 1

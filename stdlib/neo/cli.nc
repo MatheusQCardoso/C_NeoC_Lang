@@ -35,6 +35,8 @@ static void! cli_push_pos(CliArgs *out, const str val) {
     out->pos_len += 1
 }
 
+/// Parses `args` (`--flag`, `--k=v`, `--k v`, `-k v`, `--`, positionals).
+/// Options listed in `value_opts` require a following value; call `free()`.
 CliArgs! cli_parse(const str[] args, const str[] value_opts) {
     CliArgs out = {0}
     if (args.len > 0) out.program = args[0]
@@ -88,18 +90,24 @@ CliArgs! cli_parse(const str[] args, const str[] value_opts) {
     return out
 }
 
+/// Returns true if boolean flag `name` was supplied.
 bool CliArgs.has_flag(const str name) => self.flags.has(name)
+/// Returns true if value option `name` was supplied.
 bool CliArgs.has_opt(const str name) => self.opts.has(name)
 
+/// Returns the value of option `name`, or `fallback` if absent.
 str CliArgs.get_opt(const str name, const str fallback = "") {
     str *p = self.opts.get(name)
     if (p == nil) return fallback
     return *p
 }
 
+/// Returns the number of positional arguments collected.
 usize CliArgs.pos_count() => self.pos_len
+/// Returns the positional argument at index `idx` (unchecked).
 str CliArgs.pos_at(usize idx) => self.pos[idx]
 
+/// Releases internal option/flag maps and the positional argument buffer.
 void CliArgs.free() {
     self.opts.free()
     self.flags.free()

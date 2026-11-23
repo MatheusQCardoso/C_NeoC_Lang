@@ -2,6 +2,7 @@
 
 static bool path_is_sep(u8 c) => c == '/' || c == '\\'
 
+/// Returns true if `p` is an absolute POSIX or Windows drive path.
 bool path_is_abs(const str p) {
     if (p.len == 0) return false
     if (path_is_sep(p[0])) return true
@@ -9,6 +10,7 @@ bool path_is_abs(const str p) {
     return false
 }
 
+/// Returns the final path component (borrowed slice; skips trailing slashes).
 str path_basename(const str p) {
     if (p.len == 0) return ""
     usize end = p.len
@@ -19,6 +21,7 @@ str path_basename(const str p) {
     return p[start..<end]
 }
 
+/// Returns the parent directory component (borrowed slice, or `"."`/`"/"`).
 str path_dirname(const str p) {
     if (p.len == 0) return "."
     usize end = p.len
@@ -31,6 +34,7 @@ str path_dirname(const str p) {
     return p[0..<cut]
 }
 
+/// Returns the file extension including `.`, or `""` for dotfiles/no ext.
 str path_ext(const str p) {
     const str base = path_basename(p)
     if (base.len <= 1) return ""
@@ -45,6 +49,7 @@ str path_ext(const str p) {
     return ""
 }
 
+/// Returns the basename without its final extension (borrowed slice).
 str path_stem(const str p) {
     const str base = path_basename(p)
     const str ext = path_ext(base)
@@ -52,6 +57,7 @@ str path_stem(const str p) {
     return base[0..<(base.len - ext.len)]
 }
 
+/// Joins `a` and `b` with `/` (returns a copy of `b` if `b` is absolute).
 str path_join(const str a, const str b) {
     if (b.len == 0) {
         str copy = ""
@@ -70,6 +76,7 @@ str path_join(const str a, const str b) {
     return out
 }
 
+/// Normalizes redundant separators, `.`, and `..` segments in `p`.
 str path_normalize(const str p) {
     if (p.len == 0) {
         str dot = ""

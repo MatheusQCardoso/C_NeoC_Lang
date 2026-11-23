@@ -21,6 +21,7 @@ static u64 rng_splitmix64(u64 *state) {
     return z ^ (z >> 31)
 }
 
+/// Creates a deterministic `xoshiro256**` PRNG initialized via `splitmix64`.
 Rng rng_from_seed(u64 seed) {
     u64 sm = seed
     Rng r
@@ -31,6 +32,7 @@ Rng rng_from_seed(u64 seed) {
     return r
 }
 
+/// Creates a PRNG seeded from `/dev/urandom` (falls back to time/pid/clock).
 Rng rng_new() {
     u64 seed = 0
 #ifndef _WIN32
@@ -49,6 +51,7 @@ Rng rng_new() {
     return rng_from_seed(seed)
 }
 
+/// Advances the generator and returns the next 64-bit random integer.
 u64 Rng.next_u64() {
     const u64 res = rng_rotl(self.s[1] * 5ULL, 7) * 9ULL
     const u64 t = self.s[1] << 17
@@ -61,14 +64,18 @@ u64 Rng.next_u64() {
     return res
 }
 
+/// Returns a 32-bit random integer from the high bits of `next_u64()`.
 u32 Rng.next_u32() => (u32)(self->next_u64() >> 32)
 
+/// Returns a uniformly random boolean.
 bool Rng.next_bool() => (self->next_u64() >> 63) != 0
 
+/// Returns a uniform `f64` in `[0.0, 1.0)` with 53 bits of precision.
 f64 Rng.next_f64() {
     return (f64)(self->next_u64() >> 11) * (1.0 / 9007199254740992.0)
 }
 
+/// Returns a bias-free random integer in the inclusive range `[lo, hi]`.
 i64 Rng.range_i64(i64 lo, i64 hi) {
     if (hi <= lo) return lo
     const u64 span = (u64)(hi - lo) + 1ULL
@@ -80,6 +87,7 @@ i64 Rng.range_i64(i64 lo, i64 hi) {
     }
 }
 
+/// Fills `buf` with pseudo-random bytes.
 void Rng.fill_bytes(u8[] buf) {
     usize i = 0
     while (i + 8 <= buf.len) {
@@ -93,6 +101,7 @@ void Rng.fill_bytes(u8[] buf) {
     }
 }
 
+/// Randomly shuffles `slice` in place using the Fisher-Yates algorithm.
 void rng_shuffle<T>(Rng *rng, T[] slice) {
     if (slice.len <= 1) return
     usize i = slice.len - 1

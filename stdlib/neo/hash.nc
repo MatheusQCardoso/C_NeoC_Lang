@@ -1,5 +1,6 @@
 /* Pure-NeoC non-crypto hashes, CRC32, SHA-256, HMAC (include <neo::hash>) */
 
+/// Computes the non-cryptographic 64-bit FNV-1a hash of `data`.
 u64 hash_fnv1a_64(const str data) {
     u64 h = 14695981039346656037ULL
     for (usize i = 0; i < data.len; ++i) {
@@ -9,6 +10,7 @@ u64 hash_fnv1a_64(const str data) {
     return h
 }
 
+/// Computes the non-cryptographic 32-bit FNV-1a hash of `data`.
 u32 hash_fnv1a_32(const str data) {
     u32 h = 2166136261u
     for (usize i = 0; i < data.len; ++i) {
@@ -18,6 +20,7 @@ u32 hash_fnv1a_32(const str data) {
     return h
 }
 
+/// Computes the non-cryptographic 64-bit DJB2 hash of `data`.
 u64 hash_djb2(const str data) {
     u64 h = 5381ULL
     for (usize i = 0; i < data.len; ++i) {
@@ -26,6 +29,7 @@ u64 hash_djb2(const str data) {
     return h
 }
 
+/// Computes the IEEE 802.3 CRC-32 checksum of `data`.
 u32 hash_crc32(const str data) {
     u32 crc = 0xFFFFFFFFu
     for (usize i = 0; i < data.len; ++i) {
@@ -38,6 +42,7 @@ u32 hash_crc32(const str data) {
     return ~crc
 }
 
+/// Compares two equal-length strings in constant time over their bytes.
 bool hash_ct_eq(const str a, const str b) {
     if (a.len != b.len) return false
     u8 diff = 0
@@ -51,6 +56,7 @@ struct Sha256Digest {
     u8[32] bytes
 }
 
+/// Formats the 32-byte digest as a 64-character lowercase hex string.
 str Sha256Digest.to_hex() {
     const char *hex = "0123456789abcdef"
     str out = ""
@@ -166,6 +172,7 @@ static Sha256Digest sha_final(ShaCtx *c) {
     return d
 }
 
+/// Computes the raw 32-byte FIPS 180-4 SHA-256 digest of `data`.
 Sha256Digest hash_sha256(const str data) {
     ShaCtx c
     sha_init(&c)
@@ -173,11 +180,13 @@ Sha256Digest hash_sha256(const str data) {
     return sha_final(&c)
 }
 
+/// Computes the SHA-256 digest of `data` as a 64-character hex string.
 str hash_sha256_hex(const str data) {
     Sha256Digest d = hash_sha256(data)
     return d.to_hex()
 }
 
+/// Computes the raw 32-byte RFC 2104/4231 HMAC-SHA256 tag of `msg` with `key`.
 Sha256Digest hash_hmac_sha256(const str key, const str msg) {
     u8 kblk[64]
     memset(kblk, 0, 64)
@@ -205,6 +214,7 @@ Sha256Digest hash_hmac_sha256(const str key, const str msg) {
     return sha_final(&outer)
 }
 
+/// Computes HMAC-SHA256 of `msg` with `key` as a 64-character hex string.
 str hash_hmac_sha256_hex(const str key, const str msg) {
     Sha256Digest d = hash_hmac_sha256(key, msg)
     return d.to_hex()

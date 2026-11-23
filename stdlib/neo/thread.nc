@@ -5,6 +5,7 @@ struct Thread {
     bool active
 }
 
+/// Blocks until the thread finishes execution (if active).
 void Thread.join() {
     if (self.active) {
         pthread_join(self.handle, nil)
@@ -13,6 +14,8 @@ void Thread.join() {
 
 typedef fn<void *>void * nc_thread_fn
 
+/// Spawns a new OS thread running `entry(arg)`; fails with `EmptyError`.
+/// Call `join()` to wait for completion and release thread resources.
 Thread! thread_spawn<T>(fn<T *> entry, T *arg) {
     Thread t = { .active = false }
     const i32 rc = pthread_create(&t.handle, nil, (nc_thread_fn)entry, arg)

@@ -6,24 +6,29 @@ enum IoError : Error {
     InvalidStream,
 }
 
+/// Writes raw bytes of `s` to `stdout`; returns number of bytes written.
 usize io_write_stdout(const str s) {
     if (s.len == 0) return 0
     return fwrite(s.ptr, 1, s.len, stdout)
 }
 
+/// Writes raw bytes of `s` to `stderr`; returns number of bytes written.
 usize io_write_stderr(const str s) {
     if (s.len == 0) return 0
     return fwrite(s.ptr, 1, s.len, stderr)
 }
 
+/// Flushes buffered output on `stdout`.
 void io_flush_stdout() {
     fflush(stdout)
 }
 
+/// Flushes buffered output on `stderr`.
 void io_flush_stderr() {
     fflush(stderr)
 }
 
+/// Reads one line from `fp` (strips `\r\n`); fails with `InvalidStream`/`Eof`.
 str! io_read_line(FILE *fp) {
     guard (fp != nil) else { fail IoError.InvalidStream }
     str out = ""
@@ -42,6 +47,7 @@ str! io_read_line(FILE *fp) {
     return out
 }
 
+/// Reads all bytes from `fp` until EOF; fails with `InvalidStream`.
 str! io_read_all(FILE *fp) {
     guard (fp != nil) else { fail IoError.InvalidStream }
     str out = ""
@@ -63,6 +69,7 @@ struct BufWriter {
     usize cap
 }
 
+/// Allocates a buffered writer over `fp` (`cap` default 4096); call `free()`.
 BufWriter! buf_writer_new(FILE *fp, usize cap = 4096) {
     guard (fp != nil) else { fail IoError.InvalidStream }
     const usize real_cap = (cap > 0) ? cap : 4096
@@ -70,6 +77,7 @@ BufWriter! buf_writer_new(FILE *fp, usize cap = 4096) {
     return BufWriter{ .fp = fp, .buf = mem, .len = 0, .cap = real_cap }
 }
 
+/// Writes any buffered bytes out to `fp` and resets the buffer length.
 void! BufWriter.flush() {
     guard (self.fp != nil) else { fail IoError.InvalidStream }
     if (self.len == 0) return
@@ -78,6 +86,7 @@ void! BufWriter.flush() {
     self.len = 0
 }
 
+/// Buffers `s` (or writes directly when `s.len >= cap`).
 void! BufWriter.write(const str s) {
     guard (self.fp != nil) else { fail IoError.InvalidStream }
     if (s.len == 0) return
@@ -94,6 +103,7 @@ void! BufWriter.write(const str s) {
     self.len += s.len
 }
 
+/// Appends a single byte `b` to the buffer, flushing first when full.
 void! BufWriter.write_byte(u8 b) {
     guard (self.fp != nil) else { fail IoError.InvalidStream }
     if (self.len == self.cap) {
@@ -103,6 +113,7 @@ void! BufWriter.write_byte(u8 b) {
     self.len += 1
 }
 
+/// Frees the internal buffer (does not close `fp`).
 void BufWriter.free() {
     if (self.buf != nil) {
         free(self.buf)

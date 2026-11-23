@@ -85,6 +85,7 @@ static i32! net_resolve_connect(const char *host, const char *port_s) {
     return fd
 }
 
+/// Opens a TCP connection to `host:port`; release with `close()`.
 TcpStream! tcp_connect(const str host, u16 port) {
     net_init_once()
     u8[256] hbuf
@@ -95,6 +96,7 @@ TcpStream! tcp_connect(const str host, u16 port) {
     return TcpStream{ .fd = fd }
 }
 
+/// Sends all bytes of `data` over the stream; fails with `Closed`/`IoFailed`.
 void! TcpStream.write_all(const str data) {
     guard (self.fd >= 0) else { fail NetError.Closed }
     usize off = 0
@@ -107,6 +109,7 @@ void! TcpStream.write_all(const str data) {
     }
 }
 
+/// Reads up to `buf.len` bytes into `buf`; returns 0 on graceful EOF.
 usize! TcpStream.read(u8[] buf) {
     guard (self.fd >= 0) else { fail NetError.Closed }
     if (buf.len == 0) return 0
@@ -115,6 +118,7 @@ usize! TcpStream.read(u8[] buf) {
     return (usize)n
 }
 
+/// Reads bytes until peer closes the connection and returns them as a `str`.
 str! TcpStream.read_all() {
     guard (self.fd >= 0) else { fail NetError.Closed }
     str out = ""
@@ -128,6 +132,7 @@ str! TcpStream.read_all() {
     return out
 }
 
+/// Sets both receive and send socket timeouts to `ms` milliseconds.
 void! TcpStream.set_timeout_ms(u32 ms) {
     guard (self.fd >= 0) else { fail NetError.Closed }
 #ifdef _WIN32
@@ -155,6 +160,7 @@ void! TcpStream.set_timeout_ms(u32 ms) {
 #endif
 }
 
+/// Closes the TCP stream socket and sets `fd` to `-1`.
 void TcpStream.close() {
     net_close_fd(self.fd)
     self.fd = -1
@@ -173,6 +179,7 @@ static bool net_make_ipv4(const str host, u16 port, struct sockaddr_in *sa) {
     return inet_pton(AF_INET, ch, &sa->sin_addr) == 1
 }
 
+/// Binds and listens on IPv4 `host:port` (port 0 picks ephemeral port).
 TcpListener! tcp_listen(const str host, u16 port) {
     net_init_once()
     struct sockaddr_in sa
@@ -199,6 +206,7 @@ TcpListener! tcp_listen(const str host, u16 port) {
     return TcpListener{ .fd = fd, .port = real_port }
 }
 
+/// Accepts an incoming TCP connection; release the stream with `close()`.
 TcpStream! TcpListener.accept() {
     guard (self.fd >= 0) else { fail NetError.Closed }
     const i32 cfd = (i32)accept(self.fd, nil, nil)
@@ -206,11 +214,13 @@ TcpStream! TcpListener.accept() {
     return TcpStream{ .fd = cfd }
 }
 
+/// Closes the listening socket and sets `fd` to `-1`.
 void TcpListener.close() {
     net_close_fd(self.fd)
     self.fd = -1
 }
 
+/// Binds a UDP socket on IPv4 `host:port` (port 0 picks ephemeral port).
 UdpSocket! udp_bind(const str host, u16 port) {
     net_init_once()
     struct sockaddr_in sa
@@ -230,6 +240,7 @@ UdpSocket! udp_bind(const str host, u16 port) {
     return UdpSocket{ .fd = fd, .port = real_port }
 }
 
+/// Sends datagram `data` to IPv4 `host:port`; returns bytes sent.
 usize! UdpSocket.send_to(const str host, u16 port, const str data) {
     guard (self.fd >= 0) else { fail NetError.Closed }
     struct sockaddr_in dst
@@ -241,6 +252,7 @@ usize! UdpSocket.send_to(const str host, u16 port, const str data) {
     return (usize)n
 }
 
+/// Receives a datagram into `buf`; returns number of bytes received.
 usize! UdpSocket.recv(u8[] buf) {
     guard (self.fd >= 0) else { fail NetError.Closed }
     const isize n = (isize)recvfrom(
@@ -249,6 +261,7 @@ usize! UdpSocket.recv(u8[] buf) {
     return (usize)n
 }
 
+/// Closes the UDP socket and sets `fd` to `-1`.
 void UdpSocket.close() {
     net_close_fd(self.fd)
     self.fd = -1

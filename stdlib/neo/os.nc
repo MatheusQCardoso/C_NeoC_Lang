@@ -25,6 +25,7 @@ static void os_push_cstr(str *out, const char *s) {
     }
 }
 
+/// Returns the current working directory; fails with `OsError.Failed`.
 str! os_cwd() {
     char buf[4096]
 #ifdef _WIN32
@@ -37,6 +38,7 @@ str! os_cwd() {
     return out
 }
 
+/// Changes the process working directory to `dir`.
 void! os_chdir(const str dir) {
     u8[1024] dbuf
     const char *cd = to_cstr(dbuf, dir) catch fail OsError.BufferTooSmall
@@ -47,6 +49,7 @@ void! os_chdir(const str dir) {
 #endif
 }
 
+/// Returns the OS temporary directory path (`TMPDIR`/`TEMP`/`TMP`).
 str os_temp_dir() {
     str out = ""
 #ifdef _WIN32
@@ -68,6 +71,7 @@ str os_temp_dir() {
     return out
 }
 
+/// Returns the current process ID.
 i32 os_pid() {
 #ifdef _WIN32
     return (i32)_getpid()
@@ -76,6 +80,7 @@ i32 os_pid() {
 #endif
 }
 
+/// Suspends the current thread for approximately `ms` milliseconds.
 void os_sleep_ms(u64 ms) {
 #ifdef _WIN32
     Sleep((DWORD)ms)
@@ -87,6 +92,7 @@ void os_sleep_ms(u64 ms) {
 #endif
 }
 
+/// Executes shell command `cmd` via `system()` and returns its exit code.
 i32! os_exec(const str cmd) {
     u8[2048] cbuf
     const char *cc = to_cstr(cbuf, cmd) catch fail OsError.BufferTooSmall
@@ -100,6 +106,7 @@ i32! os_exec(const str cmd) {
 #endif
 }
 
+/// Returns `"windows"`, `"macos"`, `"linux"`, or `"unix"`.
 const str os_platform() {
 #if defined(_WIN32)
     return "windows"

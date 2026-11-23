@@ -23,10 +23,12 @@ static str csv_clone_str(const str src) {
     return out
 }
 
+/// Creates an empty CSV row; release with `free()`.
 CsvRow csv_row_new() {
     return CsvRow{ .fields = nil, .len = 0, .cap = 0 }
 }
 
+/// Appends a cloned copy of `field` to the row, growing capacity on demand.
 void! CsvRow.push(const str field) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -42,11 +44,13 @@ void! CsvRow.push(const str field) {
     self.len += 1
 }
 
+/// Returns a borrowed view of field `idx`, or `""` if out of bounds.
 str CsvRow.get(usize idx) {
     if (idx >= self.len) return ""
     return self.fields[idx][0..<self.fields[idx].len]
 }
 
+/// Frees all owned field strings and the row's backing array.
 void CsvRow.free() {
     for (usize i = 0; i < self.len; ++i) {
         self.fields[i].free()
@@ -57,10 +61,12 @@ void CsvRow.free() {
     self.cap = 0
 }
 
+/// Creates an empty CSV table; release with `free()`.
 CsvTable csv_table_new() {
     return CsvTable{ .rows = nil, .len = 0, .cap = 0 }
 }
 
+/// Appends `row` to the table, taking ownership of its fields.
 void! CsvTable.push(CsvRow row) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
@@ -76,11 +82,13 @@ void! CsvTable.push(CsvRow row) {
     self.len += 1
 }
 
+/// Returns a pointer to row `idx`, or `nil` if out of bounds.
 CsvRow* CsvTable.get(usize idx) {
     if (idx >= self.len) return nil
     return &self.rows[idx]
 }
 
+/// Frees every row in the table and the table's backing array.
 void CsvTable.free() {
     for (usize i = 0; i < self.len; ++i) {
         self.rows[i].free()
@@ -151,6 +159,8 @@ static bool csv_parse_field(
     return true
 }
 
+/// Parses a single RFC 4180 CSV row using `delim`; release with `free()`.
+/// Fails with `UnterminatedQuote` or `OutOfMemory`.
 CsvRow! csv_parse_row(const str line, u8 delim = ',') {
     CsvRow row = csv_row_new()
     if (line.len == 0) return row
@@ -179,6 +189,8 @@ CsvRow! csv_parse_row(const str line, u8 delim = ',') {
     return row
 }
 
+/// Parses an RFC 4180 CSV document (quoted/multiline); call `free()`.
+/// Fails with `UnterminatedQuote` or `OutOfMemory`.
 CsvTable! csv_parse(const str text, u8 delim = ',') {
     CsvTable tbl = csv_table_new()
     usize pos = 0
@@ -227,6 +239,7 @@ static bool csv_needs_quote(const str s, u8 delim) {
     return false
 }
 
+/// Formats `fields` as one RFC 4180 CSV row, quoting and escaping as needed.
 str csv_format_row(const str[] fields, u8 delim = ',') {
     str out = ""
     for (usize i = 0; i < fields.len; ++i) {

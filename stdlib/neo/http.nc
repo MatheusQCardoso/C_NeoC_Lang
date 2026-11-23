@@ -31,12 +31,14 @@ struct HttpRequest {
     str body
 }
 
+/// Frees response headers and body and resets `status` to 0.
 void HttpResponse.free() {
     self.headers.free()
     self.body.free()
     self.status = 0
 }
 
+/// Frees request headers and body and clears `method`.
 void HttpRequest.free() {
     self.headers.free()
     self.body.free()
@@ -113,6 +115,8 @@ static str http_decode_chunked(const str raw) {
     return out
 }
 
+/// Parses `scheme://host[:port][/path]` (defaults port to 443 for https, 80).
+/// Fails with `HttpError.InvalidUrl` on malformed input or port.
 HttpUrl! http_parse_url(const str raw) {
     const usize sc_end = http_find_sub(raw, "://", 0)
     if (sc_end >= raw.len || sc_end == 0) fail HttpError.InvalidUrl
@@ -160,6 +164,8 @@ static void http_parse_headers(const str block, usize start,
     }
 }
 
+/// Parses an HTTP/1.1 response (supports chunked transfer); call `free()`.
+/// Fails with `HttpError.InvalidResponse` on malformed status/headers.
 HttpResponse! http_parse_response(const str raw) {
     const usize hdr_end = http_find_sub(raw, "\r\n\r\n", 0)
     if (hdr_end >= raw.len) fail HttpError.InvalidResponse
@@ -190,6 +196,8 @@ HttpResponse! http_parse_response(const str raw) {
     return res
 }
 
+/// Parses an HTTP/1.1 request (supports chunked transfer); call `free()`.
+/// Fails with `HttpError.InvalidRequest` on malformed line/headers.
 HttpRequest! http_parse_request(const str raw) {
     const usize hdr_end = http_find_sub(raw, "\r\n\r\n", 0)
     if (hdr_end >= raw.len) fail HttpError.InvalidRequest
@@ -218,6 +226,7 @@ HttpRequest! http_parse_request(const str raw) {
     return rq
 }
 
+/// Builds a raw HTTP/1.1 request string with `Connection: close`.
 str http_build_request(const str method, const str host, const str path,
                        const str body = "", const str content_type = "") {
     str out = "${method} ${path} HTTP/1.1\r\nHost: ${host}\r\n"
@@ -233,6 +242,7 @@ str http_build_request(const str method, const str host, const str path,
     return out
 }
 
+/// Builds a raw HTTP/1.1 response string with `Content-Length`.
 str http_build_response(i32 status, const str reason,
                         const str content_type, const str body) {
     str out = "HTTP/1.1 ${status} ${reason}\r\n"
@@ -245,6 +255,8 @@ str http_build_response(i32 status, const str reason,
     return out
 }
 
+/// Sends a plaintext HTTP/1.1 request to `url` and parses the response.
+/// Note: TLS/HTTPS is not built in. Call `free()` on the returned response.
 HttpResponse! http_request(const str method, const str url,
                            const str body = "",
                            const str content_type = "") {
@@ -257,15 +269,18 @@ HttpResponse! http_request(const str method, const str url,
     return http_parse_response(raw)?
 }
 
+/// Performs an HTTP/1.1 GET request to `url`; call `free()` on the result.
 HttpResponse! http_get(const str url) {
     return http_request("GET", url)?
 }
 
+/// Performs an HTTP/1.1 POST request with `body` and `content_type`.
 HttpResponse! http_post(const str url, const str body,
                         const str content_type = "text/plain") {
     return http_request("POST", url, body, content_type)?
 }
 
+/// Reads until `\r\n\r\n` from `conn` and parses an HTTP/1.1 request.
 HttpRequest! http_read_request(TcpStream *conn) {
     str raw = ""
     u8[4096] buf
@@ -278,6 +293,7 @@ HttpRequest! http_read_request(TcpStream *conn) {
     return http_parse_request(raw)?
 }
 
+/// Serializes and writes an HTTP/1.1 response to `conn`.
 void! http_write_response(TcpStream *conn, i32 status, const str reason,
                           const str content_type, const str body) {
     str res = http_build_response(status, reason, content_type, body)

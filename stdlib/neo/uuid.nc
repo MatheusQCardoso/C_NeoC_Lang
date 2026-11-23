@@ -10,11 +10,13 @@ struct Uuid {
     u8[16] bytes
 }
 
+/// Returns the all-zero nil UUID (`00000000-0000-0000-0000-000000000000`).
 Uuid uuid_nil() {
     Uuid u = {0}
     return u
 }
 
+/// Generates a random RFC 9562 / RFC 4122 UUID v4 using `rng`.
 Uuid uuid_v4(Rng *rng) {
     Uuid u
     rng->fill_bytes(u.bytes[0..<16])
@@ -23,6 +25,7 @@ Uuid uuid_v4(Rng *rng) {
     return u
 }
 
+/// Generates a time-ordered RFC 9562 UUID v7 from `unix_ms` and `rng`.
 Uuid uuid_v7(Rng *rng, i64 unix_ms) {
     Uuid u
     rng->fill_bytes(u.bytes[0..<16])
@@ -38,6 +41,7 @@ Uuid uuid_v7(Rng *rng, i64 unix_ms) {
     return u
 }
 
+/// Returns true if all 16 bytes of the UUID are zero.
 bool Uuid.is_nil() {
     for (usize i = 0; i < 16; ++i) {
         if (self.bytes[i] != 0) return false
@@ -45,12 +49,15 @@ bool Uuid.is_nil() {
     return true
 }
 
+/// Returns true if two UUIDs contain identical 16-byte values.
 bool Uuid.eq(Uuid other) {
     return memcmp(self.bytes, other.bytes, 16) == 0
 }
 
+/// Returns the 4-bit version nibble (e.g., `4` for v4, `7` for v7).
 u8 Uuid.version() => (self.bytes[6] >> 4) & 0x0F
 
+/// Formats the UUID as a canonical 36-char lowercase hyphenated string.
 str Uuid.to_str() {
     const char *hex = "0123456789abcdef"
     str out = ""
@@ -69,6 +76,7 @@ static i32 uuid_hex_val(u8 c) {
     return -1
 }
 
+/// Parses a canonical 36-char hyphenated UUID; fails with `InvalidFormat`.
 Uuid! uuid_parse(const str s) {
     if (s.len != 36) fail UuidError.InvalidFormat
     if (s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-') {

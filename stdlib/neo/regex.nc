@@ -89,6 +89,7 @@ static void rec_add_builtin(ReClass *cl, u8 code) {
     for (usize i = 0; i < 4; ++i) cl->bits[i] |= tmp.bits[i]
 }
 
+/// Frees compiled NFA state and character-class buffers.
 void Regex.free() {
     if (self.states != nil) free(self.states)
     if (self.classes != nil) free(self.classes)
@@ -355,6 +356,7 @@ static ReFrag! rc_parse_alt(ReCompiler *c) {
     return acc
 }
 
+/// Compiles `pattern` into a linear-time Thompson NFA; call `free()`.
 Regex! regex_compile(const str pattern) {
     ReCompiler c = ReCompiler{
         .pat = pattern, .pos = 0,
@@ -469,6 +471,7 @@ static void rr_free(ReRunner *r) {
     if (r->vis != nil) free(r->vis)
 }
 
+/// Returns true if the regex matches anywhere inside `text` in O(n*m).
 bool Regex.is_match(const str text) {
     ReRunner r = {0}
     if (!rr_init(&r, self)) return false
@@ -505,6 +508,7 @@ bool Regex.is_match(const str text) {
     return false
 }
 
+/// Finds the earliest leftmost-longest match in `text` from byte `start`.
 RegexMatch Regex.find(const str text, usize start = 0) {
     RegexMatch none = RegexMatch{ .matched = false, .start = 0, .end = 0 }
     if (start > text.len) return none
@@ -531,6 +535,7 @@ RegexMatch Regex.find(const str text, usize start = 0) {
     return none
 }
 
+/// Returns a new string with every non-overlapping match replaced by `repl`.
 str Regex.replace_all(const str text, const str repl) {
     str out = ""
     usize pos = 0
@@ -552,12 +557,14 @@ str Regex.replace_all(const str text, const str repl) {
     return out
 }
 
+/// Compiles `pattern`, tests whether it matches `text`, and frees the NFA.
 bool! regex_match(const str pattern, const str text) {
     Regex re = regex_compile(pattern)?
     defer re.free()
     return re.is_match(text)
 }
 
+/// Compiles `pattern`, returns its first match in `text`, and frees the NFA.
 RegexMatch! regex_find(const str pattern, const str text) {
     Regex re = regex_compile(pattern)?
     defer re.free()

@@ -16,6 +16,8 @@ static void env_push_cstr(str *out, const char *s) {
     }
 }
 
+/// Reads environment variable `key`.
+/// Fails with `EnvError.InvalidArg` or `EnvError.NotFound`.
 str! env_get(const str key) {
     if (key.len == 0) fail EnvError.InvalidArg
     u8[512] kbuf
@@ -27,6 +29,7 @@ str! env_get(const str key) {
     return out
 }
 
+/// Returns environment variable `key`, or a copy of `fallback` if unset.
 str env_get_or(const str key, const str fallback) {
     str val = env_get(key) catch {
         str copy = ""
@@ -36,6 +39,7 @@ str env_get_or(const str key, const str fallback) {
     return val
 }
 
+/// Returns true if environment variable `key` is currently set.
 bool env_has(const str key) {
     if (key.len == 0) return false
     u8[512] kbuf
@@ -43,6 +47,8 @@ bool env_has(const str key) {
     return getenv(ck) != nil
 }
 
+/// Sets environment variable `key` to `val` (overwriting if present).
+/// Fails with `EnvError.InvalidArg` or `EnvError.Failed`.
 void! env_set(const str key, const str val) {
     if (key.len == 0) fail EnvError.InvalidArg
     u8[512] kbuf
@@ -56,6 +62,8 @@ void! env_set(const str key, const str val) {
 #endif
 }
 
+/// Removes environment variable `key` from the current process.
+/// Fails with `EnvError.InvalidArg` or `EnvError.Failed`.
 void! env_unset(const str key) {
     if (key.len == 0) fail EnvError.InvalidArg
     u8[512] kbuf

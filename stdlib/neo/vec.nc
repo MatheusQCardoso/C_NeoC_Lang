@@ -5,9 +5,13 @@ struct Vec2 {
     f64 y
 }
 
+/// Returns the component-wise sum `a + b`.
 Vec2 vec2_add(Vec2 a, Vec2 b) => Vec2{ .x = a.x + b.x, .y = a.y + b.y }
+/// Returns the component-wise difference `a - b`.
 Vec2 vec2_sub(Vec2 a, Vec2 b) => Vec2{ .x = a.x - b.x, .y = a.y - b.y }
+/// Returns `a` scaled by scalar `s`.
 Vec2 vec2_scale(Vec2 a, f64 s) => Vec2{ .x = a.x * s, .y = a.y * s }
+/// Returns the dot product `a.x * b.x + a.y * b.y`.
 f64 vec2_dot(Vec2 a, Vec2 b) => a.x * b.x + a.y * b.y
 
 struct Vec3 {
@@ -16,12 +20,14 @@ struct Vec3 {
     f64 z
 }
 
+/// Returns the component-wise sum `a + b`.
 Vec3 vec3_add(Vec3 a, Vec3 b) => Vec3{
     .x = a.x + b.x,
     .y = a.y + b.y,
     .z = a.z + b.z,
 }
 
+/// Returns the dot product `a.x * b.x + a.y * b.y + a.z * b.z`.
 f64 vec3_dot(Vec3 a, Vec3 b) => a.x * b.x + a.y * b.y + a.z * b.z
 
 test "vec2 and vec3 arithmetic" {
