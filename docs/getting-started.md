@@ -17,12 +17,22 @@ make
 ./build/neoc help
 ```
 
-You can also run the full line-limit and conformance suite:
+You can also install `neoc` and the bundled `stdlib/neo/` modules globally, or run the full line-limit and conformance suite:
 
 ```sh
+make install                # installs to PREFIX (default /usr/local)
+make install PREFIX=$HOME/.local
 make check-lines
 make test
 ```
+
+When resolving `include <neo::...>`, `neoc` searches in order:
+1. `$NEOC_HOME/stdlib/`
+2. `<neoc_exe_dir>/../share/neoc/stdlib/`
+3. `<neoc_exe_dir>/../stdlib/`
+4. `./stdlib/`
+
+See the [Standard Library Reference](stdlib/README.md) for all 30 bundled modules.
 
 ## CLI Commands
 
@@ -57,11 +67,13 @@ Run it directly:
 ./build/neoc hello.nc foo bar
 ```
 
-Or compile a standalone binary:
+Or compile a standalone binary or linkable object file:
 
 ```sh
 ./build/neoc build hello.nc -o hello -O2
 ./hello foo bar
+
+./build/neoc obj lib.nc -o lib.o -O2 -Wall -Wextra -Werror
 ```
 
 ## Shebang Scripts (POSIX)

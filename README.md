@@ -6,15 +6,16 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **Self-hosted NeoC compiler v0.52.0** — `src/` is now the primary self-hosted `.nc` compiler (bootstrapped from checked-in `bootstrap/neoc_seed.c`); the original C11 compiler is archived in `src_c/`.
+> Status: **Self-hosted NeoC compiler v0.53.0** — `src/` is the primary self-hosted `.nc` compiler (bootstrapped from checked-in `bootstrap/neoc_seed.c`); the original C11 compiler is archived in `src_c/`.
 
 ## Highlights
 
-- **Strict C11/C23 superset:** Existing C code and headers remain valid with identical ABI and zero runtime overhead.
-- **Zero STD includes:** All C STD headers are tracked and emitted strictly on-demand into the generated C11 output.
-- **Headerless `include` statements:** `include "utils"` / `include "utils.nc"` / `include <neo::list>` for NeoC files (automatic include-once); `.h`/`.c` for C interop.
+- **Strict C11/C23 superset:** Existing C code and headers remain valid with identical ABI and zero runtime overhead (`va_arg`, `alignas`, `_Atomic`, `double complex`, C string literal concat/init).
+- **Zero unused STD includes:** C standard library headers are tracked and emitted strictly on demand into the generated C11 output.
+- **Headerless `include` statements:** `include "utils"`, `include "utils.nc"`, or `include <neo::list>` for NeoC files (automatic include-once); `.h`/`.c` for C interop.
 - **Explicit static typing & optional semicolons:** C-style `Type name = value` everywhere (no `let`/`var`/`auto`), with `\n`, `\r\n`, or `;` as statement terminators.
-- **Practical safety & ergonomics:** `T[]` slices with implicit `T[N]` coercion, unified `str` (zero-alloc literals + auto-freed standalone `"${expr}"`) / native `wstr` (`L"..."`), `nil` + `??` (no optionals), `_` discard placeholder, `ReturnType!` + `EmptyError` + `catch {}` / `catch { ... }` + auto-trap, `guard (...) else { ... }`, `defer { ... }`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` vs `->`, including read-only primitive methods), `fn<...>` pointers (no closures), `malloc<T>`/`calloc<T>`, `map<K, V>`, `embed("path")`, `todo()`, and built-in `test "..." { ... }`.
+- **Practical safety & ergonomics:** `T[]` slices with full `T[N]`/`T[]` → `const T[]` coercion, unified `str` / native `wstr` (`L"..."`), `nil` + `??`, `_` discard placeholder, `ReturnType!` + `EmptyError` + `catch {}` / `catch { ... }`, `guard (...) else { ... }`, `defer { ... }`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` vs `->`, including primitive methods and contextual `.map`/`.any`), `fn<...>` pointers, lazy generics with `map<K,V>`/`fn<...>` inference, `malloc<T>`/`calloc<T>`, `map<K, V>`, `embed("path")`, `todo()`, and built-in `test "..." { ... }`.
+- **30-module bundled standard library (`neo::*`):** Data structures, functional `map`/`filter`/`reduce`, filesystem & I/O, process spawning, CLI parsing, CSV/JSON/Regex, networking/HTTP, datetime, crypto hashes, encoding, UUID, PRNG, math, SIMD, and threads/mutexes — all with inline `///` docstrings and dedicated docs.
 
 ## CLI Commands
 
@@ -30,13 +31,18 @@ neoc help                                         # print usage and flags
 
 ## Documentation
 
-- [Getting Started](docs/getting-started.md) — building, CLI commands, shebang scripts, C interop, and VSCode setup
+### User Documentation
+- [Getting Started](docs/getting-started.md) — building, installation, CLI commands, `neoc obj`, shebang scripts, C interop, and VSCode setup
 - [Language Guide](docs/language-guide.md) — complete feature tour with runnable examples
-- [Built-ins & Standard Library](docs/builtins-and-stdlib.md) — built-ins, on-demand C11 STD table, and `stdlib/neo/` modules
+- [Built-ins & Standard Library](docs/builtins-and-stdlib.md) — built-ins, built-in type methods, on-demand C11 STD table, and `neo::*` overview
+- [Standard Library Reference](docs/stdlib/README.md) — dedicated API docs for all 30 `neo::*` modules
+- [Changelog](CHANGELOG.md) — user-facing release notes
+- [neoc_ideation.nc](neoc_ideation.nc) — Full NeoC language showcase
+
+### Compiler Development & Specification
 - [SPEC.md](SPEC.md) — Frozen v1.0 language specification & exact C11 lowering contract
 - [PLAN.md](PLAN.md) — Phased implementation roadmap (Milestones 1–3)
-- [CHANGELOG.md](CHANGELOG.md) — Versioned commit history
-- [neoc_ideation.nc](neoc_ideation.nc) — Full NeoC language showcase
+- [Dev Changelog](docs/dev-changelog.md) — internal compiler architecture, optimizations, and self-hosting history
 
 ## Development Rules & Tooling
 

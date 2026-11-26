@@ -52,7 +52,7 @@ const i32[] half_open = fixed[0..<2]  // len = 2 (elements 0, 1)
 const i32[] inclusive = fixed[0...2]  // len = 3 (elements 0, 1, 2)
 ```
 
-- `T[N]` implicitly coerces to `T[]` / `const T[]` when expected, or decays to `T *` for C APIs.
+- `T[N]` implicitly coerces to `T[]` / `const T[]`, and `T[]` implicitly coerces to `const T[]`, across direct, generic, and method calls (or decays to `T *` for C APIs).
 - Slices carry `{ ptr, len }` and support bounds-checked `s[i]`, `.len`, `.ptr`, `.sort()`, `.sort_by()`, and `.binary_search()`.
 
 ## Strings, Wide Strings & Interpolation
@@ -86,7 +86,7 @@ println("${msg}")
 NeoC has **one** UTF-8 string type, `str` (`{ ptr, len, cap }`):
 
 - **Literals, `fmt_buf`, and borrowed views** set `cap = 0` — zero heap allocation, `free` is a no-op, and copying is just a 24-byte value copy.
-- **Standalone `"${expr}"`** (and mutating methods `push_str` / `push_char`) allocates an owned buffer (`cap > 0`) that auto-frees on scope exit via implicit `defer` (`return s` moves without cloning; `str b = a` deep-clones only if `a.cap > 0`; temporaries like `println("${p.full_name()}")` free at the end of the statement; `str *` pointers are never auto-freed).
+- **Standalone `"${expr}"`** (and mutating methods `push_str` / `push_char`) allocates an owned buffer (`cap > 0`) that auto-frees on scope exit via implicit `defer` (`return s` moves without cloning; `return cond ? self.s : ""` clones `self.s` safely instead of aliasing into the caller's temporary; `str b = a` deep-clones only if `a.cap > 0`; temporaries like `println("${p.full_name()}")` free at the end of the statement; `str *` pointers are never auto-freed).
 
 ```nc
 struct Person {
@@ -321,7 +321,7 @@ i32 sum_all(i32... xs) {
 const i32 s = sum_all(1, 2, 3, 4)  // stack compound literal, zero heap
 ```
 
-Default and named arguments also work on generic functions (for example, `list_new<i32>()` uses `Arena *arena = nil` by default).
+Default and named arguments also work on generic functions (for example, `list_new<i32>()` uses `Arena *arena = nil` by default). For C variadic interop, native `va_arg(ap, Type)` is supported directly; passing a non-literal `str` directly to `printf`-family or C variadic functions is rejected at compile time (use `println("${s}")` or `%.*s` with `(i32)s.len` and `s.ptr`).
 
 ## Unconstrained Lazy Generics & `comptime`
 
@@ -340,7 +340,7 @@ usize width<T>() => comptime switch (T) {
 }
 ```
 
-Compile-time helpers: `static_assert(cond, msg)`, `typeof(expr)`, `nameof(expr)`, `typeinfo(T)` (`.name`, `.size`, `.align`, `.kind`), `embed("path")`.
+Compile-time helpers: `static_assert(cond, msg)`, `typeof(expr)`, `nameof(expr)`, `typeinfo(T)` (`.name`, `.size`, `.align`, `.kind`), `embed("path")`. Generic type inference also handles `T[N]` → `const T[]`, `map<K, V>`, and `fn<...>` function-pointer arguments (including passing plain function names directly, such as `iter_map(nums, sq)`). The keywords `map` and `any` may also be used as contextual method/member names after `.` and `->` (e.g., `list.map(f)`, `list.any(pred)`).
 
 ## Native Maps (`map<K, V>`)
 
