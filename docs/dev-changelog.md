@@ -5,6 +5,11 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.54.0
+- Fixed uninitialized `malloc<T>` -> `calloc<T>` in `stdlib/neo/{cli,list,collections,sort}.nc` caught by ASan (`nc_str_assign` reading garbage `cap` on newly grown slots); added `Stack<str>`, `Queue<str>`, and `sort_merge<str>` test coverage.
+- Split `src/parser/parse_decl.nc` (`parse_decl_items.nc`) and `src/sema/sema_expr.nc` (`sema_expr_ext.nc`) for headroom under the 600-line limit.
+- Added `make test-san` target in `Makefile` and `.github/workflows/ci.yml` (`ubuntu-latest` GCC/Clang + `macos-latest` Clang).
+
 ## 0.53.0
 - Added 31 Markdown files under `docs/stdlib/` (`README.md` + 30 per-library API docs).
 - Separated user-facing release notes (`CHANGELOG.md`) from internal compiler development history (`docs/dev-changelog.md`).

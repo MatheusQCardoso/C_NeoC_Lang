@@ -5,6 +5,10 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 0.54.0
+- Fixed uninitialized `str` buffer allocations in [`neo::cli`](docs/stdlib/cli.md), [`neo::list`](docs/stdlib/list.md), [`neo::collections`](docs/stdlib/collections.md), and [`neo::sort`](docs/stdlib/sort.md) caught under AddressSanitizer.
+- Added `make test-san` (ASan + UBSan + `-Wall -Wextra -Werror`) and GitHub Actions CI matrix (Linux GCC, Linux Clang, macOS Clang).
+
 ## 0.53.0
 - Added dedicated per-library documentation for all 30 standard library modules under [`docs/stdlib/`](docs/stdlib/README.md).
 - Separated user-facing release notes (`CHANGELOG.md`) from internal compiler development history ([`docs/dev-changelog.md`](docs/dev-changelog.md)).

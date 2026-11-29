@@ -15,7 +15,7 @@ Stack<T> stack_new<T>() {
 void! Stack<T>.push(T val) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
-        T *nd = malloc<T>(ncap)?
+        T *nd = calloc<T>(ncap)?
         if (self.len > 0 && self.data != nil) {
             memcpy(nd, self.data, self.len * sizeof(T))
         }
@@ -64,7 +64,7 @@ Queue<T> queue_new<T>() {
 void! Queue<T>.push(T val) {
     if (self.len == self.cap) {
         const usize ncap = (self.cap > 0) ? self.cap * 2 : 8
-        T *nd = malloc<T>(ncap)?
+        T *nd = calloc<T>(ncap)?
         for (usize i = 0; i < self.len; ++i) {
             nd[i] = self.data[(self.head + i) % self.cap]
         }
@@ -172,4 +172,16 @@ test "collections stack queue and set" {
     ss.add("alpha"); ss.add("beta"); ss.add("alpha")
     assert(ss.len() == 2 && ss.has("beta"))
     assert(ss.remove("alpha") && !ss.has("alpha"))
+
+    Stack<str> st_s = stack_new<str>()
+    defer st_s.free()
+    st_s.push("one") catch return
+    st_s.push("two") catch return
+    assert(st_s.pop() == "two" && st_s.pop() == "one")
+
+    Queue<str> q_s = queue_new<str>()
+    defer q_s.free()
+    q_s.push("first") catch return
+    q_s.push("second") catch return
+    assert(q_s.pop() == "first" && q_s.pop() == "second")
 }

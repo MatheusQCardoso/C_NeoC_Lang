@@ -13,7 +13,7 @@ C_SRCS  := $(shell [ -d src_c ] && find src_c -type f -name '*.c' | sort)
 C_OBJS  := $(patsubst src_c/%.c,$(BUILD)/obj_c/%.o,$(C_SRCS))
 C_DEPS  := $(C_OBJS:.o=.d)
 
-.PHONY: all check-lines test bootstrap update-seed build-c test-c install clean
+.PHONY: all check-lines test test-san bootstrap update-seed build-c test-c install clean
 
 all: $(TARGET)
 
@@ -30,6 +30,20 @@ check-lines:
 
 test: check-lines $(TARGET)
 	SKIP_C_UNIT=1 sh tests/run_tests.sh
+
+test-san: check-lines $(TARGET)
+	@mkdir -p $(BUILD)
+	$(CC) -std=c11 -fwrapv -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -O1 $(SEED_C) -o $(BUILD)/neoc_san
+	./$(BUILD)/neoc_san gen src/main.nc -o $(BUILD)/neoc_san_stage2.c
+	./$(BUILD)/neoc_san test stdlib/neo/ -fsanitize=address,undefined -fno-omit-frame-pointer
+	./$(BUILD)/neoc_san test src/ -fsanitize=address,undefined -fno-omit-frame-pointer
+	./$(BUILD)/neoc_san build neoc_ideation.nc -o $(BUILD)/ideation_san -fsanitize=address,undefined -fno-omit-frame-pointer
+	./$(BUILD)/ideation_san
+	./$(BUILD)/neoc_san build tests/m3/extensive_suite.nc -o $(BUILD)/ext_san -fsanitize=address,undefined -fno-omit-frame-pointer
+	./$(BUILD)/ext_san
+	./$(BUILD)/neoc_san build tests/m3/owned_string.nc -o $(BUILD)/own_san -fsanitize=address,undefined -fno-omit-frame-pointer
+	./$(BUILD)/own_san
+	@echo "test-san: ALL PASSED"
 
 bootstrap: $(TARGET)
 	@mkdir -p $(BUILD)

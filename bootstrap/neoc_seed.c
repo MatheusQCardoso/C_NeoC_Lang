@@ -973,7 +973,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "0.53.0";
+const char *NC_CLI_VERSION = "0.54.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1230,48 +1230,48 @@ static AstStmt *__nc_f23__nc_parse_for_stmt(Parser *p, SourceLoc loc, const char
 AstStmt *nc_p_parse_block(Parser *p);
 AstStmt *nc_p_parse_stmt(Parser *p);
 static AstDecl *__nc_f24__nc_parse_include(Parser *p, SourceLoc loc);
-static const char * *__nc_f24__nc_parse_type_param_list(Parser *p, size_t *out_count);
 static size_t __nc_f24__nc_push_temp_type_params(Parser *p, size_t start_off);
-static AstDecl *__nc_f24__nc_parse_struct_or_union(Parser *p, SourceLoc loc, bool is_union, bool is_packed, AstExpr *align_expr);
-static AstDecl *__nc_f24__nc_parse_tagged_union(Parser *p, SourceLoc loc);
-static AstDecl *__nc_f24__nc_parse_enum(Parser *p, SourceLoc loc);
-static AstDecl *__nc_f24__nc_parse_typedef(Parser *p, SourceLoc loc);
-static Param *__nc_f24__nc_parse_params(Parser *p, size_t *out_count, bool *out_c_varargs);
 AstDecl *nc_p_parse_decl(Parser *p);
 bool nc_parse_file_with_types(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, const char *const  *known_types, size_t known_count, AstFile *out);
 bool nc_parse_file(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, AstFile *out);
+const char * *nc_p_parse_type_param_list(Parser *p, size_t *out_count);
+AstDecl *nc_p_parse_struct_or_union(Parser *p, SourceLoc loc, bool is_union, bool is_packed, AstExpr *align_expr);
+AstDecl *nc_p_parse_tagged_union(Parser *p, SourceLoc loc);
+AstDecl *nc_p_parse_enum(Parser *p, SourceLoc loc);
+AstDecl *nc_p_parse_typedef(Parser *p, SourceLoc loc);
+Param *nc_p_parse_params(Parser *p, size_t *out_count, bool *out_c_varargs);
 TypeKind nc_s_prim_owner_kind(const char *owner);
 const char *nc_s_prim_type_name(TypeKind k);
 bool nc_s_is_builtin_prim_member(TypeKind k, const char *name);
 AstType *nc_s_subst_type(Sema *s, const AstType *ty, const char *const  *tparams, AstType *const  *targs, size_t n);
-static SwitchArm *__nc_f26__nc_clone_arms(Sema *s, const SwitchArm *src, size_t cnt, const char *const  *tp, AstType *const  *ta, size_t n);
+static SwitchArm *__nc_f27__nc_clone_arms(Sema *s, const SwitchArm *src, size_t cnt, const char *const  *tp, AstType *const  *ta, size_t n);
 AstExpr *nc_s_clone_expr(Sema *s, const AstExpr *ex, const char *const  *tp, AstType *const  *ta, size_t n);
 AstStmt *nc_s_clone_stmt(Sema *s, const AstStmt *st, const char *const  *tp, AstType *const  *ta, size_t n);
-static const char *__nc_f27__nc_prim_pretty_name(TypeKind k);
+static const char *__nc_f28__nc_prim_pretty_name(TypeKind k);
 const char *nc_s_pretty_type_name(Sema *s, const AstType *ty);
 int32_t nc_s_typeinfo_kind(const AstType *ty);
 bool nc_s_type_eq(Sema *s, const AstType *a, const AstType *b);
-static const char *__nc_f27__nc_mangle_generic(Arena *a, const char *base, AstType *const  *targs, size_t n);
-static void __nc_f27__nc_push_mono(Arena *a, AstDecl * * *arr, size_t *cnt, size_t *cap, AstDecl *d);
-static uint32_t __nc_f27__nc_fn_hash_cstr(const char *s);
-static AstDecl *__nc_f27__nc_mono_fn_find(const Sema *s, const char *mname);
-static void __nc_f27__nc_mono_fn_put(Sema *s, AstDecl *d);
+static const char *__nc_f28__nc_mangle_generic(Arena *a, const char *base, AstType *const  *targs, size_t n);
+static void __nc_f28__nc_push_mono(Arena *a, AstDecl * * *arr, size_t *cnt, size_t *cap, AstDecl *d);
+static uint32_t __nc_f28__nc_fn_hash_cstr(const char *s);
+static AstDecl *__nc_f28__nc_mono_fn_find(const Sema *s, const char *mname);
+static void __nc_f28__nc_mono_fn_put(Sema *s, AstDecl *d);
 AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n);
 AstType *nc_s_resolve_type(Sema *s, AstType *ty);
-static void __nc_f27__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings);
+static void __nc_f28__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings);
 bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs);
 AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n, SourceLoc call_loc);
-static bool __nc_f28__nc_is_classic_c_prim(TypeKind k);
+static bool __nc_f29__nc_is_classic_c_prim(TypeKind k);
 AstType *nc_s_check_member(Sema *s, AstExpr *e, bool is_callee);
-static bool __nc_f29__nc_is_c_str_lit_expr(const AstExpr *a);
-static bool __nc_f29__nc_is_c_printf_api(const char *name);
-static bool __nc_f29__nc_is_interp_host(const Sema *s, const AstExpr *callee);
+static bool __nc_f30__nc_is_c_str_lit_expr(const AstExpr *a);
+static bool __nc_f30__nc_is_c_printf_api(const char *name);
+static bool __nc_f30__nc_is_interp_host(const Sema *s, const AstExpr *callee);
 AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected);
-static bool __nc_f30__nc_expr_is_exit_call(const AstExpr *e);
+static bool __nc_f31__nc_expr_is_exit_call(const AstExpr *e);
 bool nc_s_stmt_always_exits(const AstStmt *st);
-static bool __nc_f30__nc_member_eq_enum_lit(const AstExpr *mem, const AstExpr *lit, const AstType *st_ty);
-static bool __nc_f30__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const AstType *st_ty);
-static bool __nc_f30__nc_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b, const AstType *st_ty);
+static bool __nc_f31__nc_member_eq_enum_lit(const AstExpr *mem, const AstExpr *lit, const AstType *st_ty);
+static bool __nc_f31__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const AstType *st_ty);
+static bool __nc_f31__nc_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b, const AstType *st_ty);
 void nc_s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count, const AstType *st_ty, SourceLoc sw_loc);
 bool nc_ex_is_pure_str_interp(const AstExpr *ex);
 AstType *nc_s_check_interp(Sema *s, AstExpr *e, AstType *__nc_up_2);
@@ -1281,25 +1281,28 @@ void nc_s_check_const_mut(Sema *s, const AstExpr *lhs, SourceLoc loc);
 void nc_s_bind_switch_pat(Sema *s, const AstType *st_ty, const SwitchArmPat *pat);
 void nc_s_check_stmt(Sema *s, AstStmt *st);
 bool nc_s_expr_touches_self(const AstExpr *e);
-static bool __nc_f31__nc_is_assign_op(TokenKind op);
-static AstType *__nc_f31__nc_check_compound(Sema *s, AstExpr *e, AstType *expected);
+static bool __nc_f32__nc_is_assign_op(TokenKind op);
 AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected);
+AstType *nc_s_check_compound(Sema *s, AstExpr *e, AstType *expected);
+AstType *nc_s_check_map_lit(Sema *s, AstExpr *e, AstType *expected);
+AstType *nc_s_check_catch(Sema *s, AstExpr *e);
+AstType *nc_s_check_switch_expr(Sema *s, AstExpr *e, AstType *expected);
 const char *nc_em_slice_name(Emitter *e, const AstType *elem);
 const char *nc_em_res_name(Emitter *e, const AstType *val_ty);
-static void __nc_f32__nc_write_prim(StrBuf *sb, TypeKind k);
+static void __nc_f34__nc_write_prim(StrBuf *sb, TypeKind k);
 void nc_em_type_plain(Emitter *e, StrBuf *sb, const AstType *ty);
 void nc_em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name);
 void nc_em_zero_init(Emitter *__nc_up_0, StrBuf *sb, const AstType *ty);
-static void __nc_f32__nc_emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d);
-static void __nc_f32__nc_emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d);
-static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n);
-static void __nc_f32__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstDecl * *all, uint8_t *vis, size_t n);
-static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n);
+static void __nc_f34__nc_emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d);
+static void __nc_f34__nc_emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d);
+static void __nc_f34__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n);
+static void __nc_f34__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstDecl * *all, uint8_t *vis, size_t n);
+static void __nc_f34__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n);
 void nc_em_decl_bodies(Emitter *e);
 void nc_em_c_str_lit(StrBuf *sb, const char *s, size_t len, bool is_wide);
 void nc_em_raw_str_lit(StrBuf *sb, const char *s, size_t len);
 void nc_em_nc_str_lit(StrBuf *sb, const char *s, size_t len, bool is_raw, bool omit_cast);
-static const char *__nc_f33__nc_map_int_suffix(const char *suf, size_t slen, const char * *out_c_suf);
+static const char *__nc_f35__nc_map_int_suffix(const char *suf, size_t slen, const char * *out_c_suf);
 void nc_em_int_lit(StrBuf *sb, const char *s, size_t len);
 void nc_em_slice_or_arr(Emitter *e, StrBuf *sb, const AstExpr *arg, const AstType *elem_ty);
 void nc_em_arg_maybe_slice(Emitter *e, StrBuf *sb, const AstExpr *arg, const AstType *param_ty);
@@ -1307,8 +1310,8 @@ const char *nc_em_interp_fmt_spec(const AstType *ty, bool __nc_up_1);
 void nc_em_interp_arg(Emitter *e, StrBuf *args, const AstExpr *se);
 void nc_em_interp_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void nc_em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex);
-static void __nc_f34__nc_emit_heap_sift(Emitter *e, const AstType *elem, const char *pt, const char *cf, const char *kt, const char *root_v, const char *lim_v);
-static const char *__nc_f34__nc_sort_cmp_name(const AstType *elem);
+static void __nc_f36__nc_emit_heap_sift(Emitter *e, const AstType *elem, const char *pt, const char *cf, const char *kt, const char *root_v, const char *lim_v);
+static const char *__nc_f36__nc_sort_cmp_name(const AstType *elem);
 bool nc_em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 bool nc_em_bsearch_call(Emitter *e, StrBuf *sb, const AstExpr *call);
 void nc_em_str_runtime(Emitter *e);
@@ -1321,69 +1324,69 @@ bool nc_em_str_member(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void nc_em_str_index(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool nc_em_str_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void nc_em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
-static void __nc_f36__nc_emit_sat_signed(StrBuf *o, const char *suf, const char *ty, const char *min_m, const char *max_m);
-static void __nc_f36__nc_emit_sat_unsigned(StrBuf *o, const char *suf, const char *ty, const char *max_m);
-static void __nc_f36__nc_emit_sat_helpers(StrBuf *o, uint32_t mask);
-static const char *__nc_f36__nc_sat_suf(TypeKind k);
-static const char *__nc_f36__nc_wrap_types(TypeKind k, const char * *uty);
+static void __nc_f38__nc_emit_sat_signed(StrBuf *o, const char *suf, const char *ty, const char *min_m, const char *max_m);
+static void __nc_f38__nc_emit_sat_unsigned(StrBuf *o, const char *suf, const char *ty, const char *max_m);
+static void __nc_f38__nc_emit_sat_helpers(StrBuf *o, uint32_t mask);
+static const char *__nc_f38__nc_sat_suf(TypeKind k);
+static const char *__nc_f38__nc_wrap_types(TypeKind k, const char * *uty);
 bool nc_em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex);
-static void __nc_f36__nc_emit_utf8_helpers(StrBuf *o);
-static void __nc_f36__nc_emit_wstr_conv_helper(StrBuf *o);
-static void __nc_f36__nc_emit_sort_helpers(StrBuf *o);
+static void __nc_f38__nc_emit_utf8_helpers(StrBuf *o);
+static void __nc_f38__nc_emit_wstr_conv_helper(StrBuf *o);
+static void __nc_f38__nc_emit_sort_helpers(StrBuf *o);
 void nc_em_runtime_core(Emitter *e);
 void nc_em_runtime_post(Emitter *e);
 void nc_em_prepare_usage(Arena *arena, StdUsage *usage);
-static bool __nc_f37__nc_is_scalar_int_key(Emitter *e, const AstType *kt);
-static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname, const AstType *kt);
-static bool __nc_f37__nc_map_is_builtin_kv(const MapReq *req);
-static void __nc_f37__nc_emit_map_struct(Emitter *e, const MapReq *req);
+static bool __nc_f39__nc_is_scalar_int_key(Emitter *e, const AstType *kt);
+static void __nc_f39__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname, const AstType *kt);
+static bool __nc_f39__nc_map_is_builtin_kv(const MapReq *req);
+static void __nc_f39__nc_emit_map_struct(Emitter *e, const MapReq *req);
 void nc_em_map_typedefs(Emitter *e);
-static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req);
+static void __nc_f39__nc_emit_one_map(Emitter *e, const MapReq *req);
 void nc_em_maps(Emitter *e);
 const char *nc_em_map_name(Emitter *e, const AstType *mty);
 void nc_em_map_lit(Emitter *e, StrBuf *sb, const AstExpr *ex);
 bool nc_em_map_call(Emitter *e, StrBuf *sb, const AstExpr *ex);
 void nc_em_map_for(Emitter *e, const AstStmt *st);
-static bool __nc_f39__nc_is_c_str_api(const char *name);
-static bool __nc_f39__nc_is_c_wstr_api(const char *name);
+static bool __nc_f41__nc_is_c_str_api(const char *name);
+static bool __nc_f41__nc_is_c_wstr_api(const char *name);
 void nc_em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
-static const char *__nc_f40__nc_unary_op_str(TokenKind op);
-static const char *__nc_f40__nc_bin_op_str(TokenKind op);
-static void __nc_f40__nc_emit_alloc_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
-static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
+static const char *__nc_f42__nc_unary_op_str(TokenKind op);
+static const char *__nc_f42__nc_bin_op_str(TokenKind op);
+static void __nc_f42__nc_emit_alloc_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
+static void __nc_f42__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
 void nc_em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
-static bool __nc_f40__nc_exp_is_cstr(const AstType *exp);
-static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
-static void __nc_f41__nc_emit_switch_pat_cond(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArmPat *pt, bool is_tu, const AstDecl *tu);
-static void __nc_f41__nc_emit_tu_binds(Emitter *e, const char *st, const SwitchArmPat *pat);
-static bool __nc_f41__nc_is_const_case_expr(const AstExpr *ex);
-static bool __nc_f41__nc_stmt_has_free_break(const AstStmt *st);
-static bool __nc_f41__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *arms, size_t arm_count, bool is_tu);
-static void __nc_f41__nc_emit_arm_body(Emitter *e, const SwitchArm *arm, const char *res, const AstType *rty);
-static void __nc_f41__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc, bool is_tu, const AstDecl *tu);
-static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc);
+static bool __nc_f42__nc_exp_is_cstr(const AstType *exp);
+static void __nc_f42__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
+static void __nc_f43__nc_emit_switch_pat_cond(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArmPat *pt, bool is_tu, const AstDecl *tu);
+static void __nc_f43__nc_emit_tu_binds(Emitter *e, const char *st, const SwitchArmPat *pat);
+static bool __nc_f43__nc_is_const_case_expr(const AstExpr *ex);
+static bool __nc_f43__nc_stmt_has_free_break(const AstStmt *st);
+static bool __nc_f43__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *arms, size_t arm_count, bool is_tu);
+static void __nc_f43__nc_emit_arm_body(Emitter *e, const SwitchArm *arm, const char *res, const AstType *rty);
+static void __nc_f43__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc, bool is_tu, const AstDecl *tu);
+static void __nc_f43__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc);
 void nc_em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected);
 void nc_em_switch_stmt(Emitter *e, const AstStmt *st);
 void nc_em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex);
-static bool __nc_f42__nc_is_discard_name(const char *name);
+static bool __nc_f44__nc_is_discard_name(const char *name);
 void nc_em_loop_stmt(Emitter *e, const AstStmt *st);
-static void __nc_f43__nc_push_defer_item(Emitter *e, DeferItem item);
-static void __nc_f43__nc_push_defer(Emitter *e, const AstStmt *st);
-static void __nc_f43__nc_push_drop(Emitter *e, const char *dfn, const char *var);
+static void __nc_f45__nc_push_defer_item(Emitter *e, DeferItem item);
+static void __nc_f45__nc_push_defer(Emitter *e, const AstStmt *st);
+static void __nc_f45__nc_push_drop(Emitter *e, const char *dfn, const char *var);
 void nc_em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st);
-static void __nc_f43__nc_emit_defer_item(Emitter *e, StrBuf *dst, const DeferItem *it);
+static void __nc_f45__nc_emit_defer_item(Emitter *e, StrBuf *dst, const DeferItem *it);
 void nc_em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop, const char *label);
 void nc_em_defers(Emitter *e, bool stop_at_loop, const char *label);
 void nc_em_flush_pre(Emitter *e);
 void nc_em_flush_post(Emitter *e);
-static void __nc_f43__nc_emit_braced_stmt(Emitter *e, const AstStmt *st);
+static void __nc_f45__nc_emit_braced_stmt(Emitter *e, const AstStmt *st);
 void nc_em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label);
-static bool __nc_f43__nc_has_active_defers(const Emitter *e);
+static bool __nc_f45__nc_has_active_defers(const Emitter *e);
 void nc_em_stmt(Emitter *e, const AstStmt *st);
 void nc_em_emit_test_runner(Emitter *e);
-static void __nc_f45__nc_base_c_name(const char *path, StrBuf *out);
-static void __nc_f45__nc_emit_shared_header(Emitter *e, const char *out_dir);
-static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir);
+static void __nc_f47__nc_base_c_name(const char *path, StrBuf *out);
+static void __nc_f47__nc_emit_shared_header(Emitter *e, const char *out_dir);
+static bool __nc_f47__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir);
 bool nc_emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage, LoadedUnit *unit, Sema *sema, bool no_bounds_check, const char *out_dir);
 
 #line 5 "src/main.nc"
@@ -14093,1198 +14096,1197 @@ AstStmt *nc_p_parse_stmt(Parser *p)
     return s;
 }
 
-#line 5 "src/driver/../emit/../sema/../loader/../parser/parse_decl.nc"
+#line 6 "src/driver/../emit/../sema/../loader/../parser/parse_decl.nc"
 static AstDecl *__nc_f24__nc_parse_include(Parser *p, SourceLoc loc)
 {
-#line 6
-    AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_INCLUDE, loc);
 #line 7
+    AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_INCLUDE, loc);
+#line 8
     if (nc_p_check(p, TokenKind__TOK_STRING))
     {
-#line 8
-        const Token *t = nc_p_advance(p);
 #line 9
-        (d->text = t->text);
+        const Token *t = nc_p_advance(p);
 #line 10
+        (d->text = t->text);
+#line 11
         (d->is_angle = false);
     }
     else
-#line 11
+#line 12
     if (nc_p_match(p, TokenKind__TOK_LT))
     {
-#line 12
-        StrBuf sb = {0};
 #line 13
-        nc_sb_init((&sb));
+        StrBuf sb = {0};
 #line 14
+        nc_sb_init((&sb));
+#line 15
         while ((((!nc_p_check(p, TokenKind__TOK_GT)) && (!nc_p_check(p, TokenKind__TOK_EOF))) && (!nc_p_check(p, TokenKind__TOK_NEWLINE))))
         {
-#line 16
-            const Token *t = nc_p_advance(p);
 #line 17
+            const Token *t = nc_p_advance(p);
+#line 18
             if (t->text != NULL)
             {
                 nc_sb_append_n((&sb), t->text, t->len);
             }
             else
-#line 18
+#line 19
             if (t->kind == TokenKind__TOK_SLASH)
             {
                 nc_sb_append_c((&sb), '/');
             }
             else
-#line 19
+#line 20
             if (t->kind == TokenKind__TOK_DOT)
             {
                 nc_sb_append_c((&sb), '.');
             }
             else
-#line 20
+#line 21
             if (t->kind == TokenKind__TOK_COLON)
             {
                 nc_sb_append_c((&sb), ':');
             }
             else
-#line 21
+#line 22
             if (t->kind == TokenKind__TOK_MINUS)
             {
                 nc_sb_append_c((&sb), '-');
             }
         }
-#line 23
-        nc_p_expect(p, TokenKind__TOK_GT, "'>' in include");
 #line 24
-        (d->text = nc_arena_strdup(p->arena, nc_sb_cstr((&sb)), sb.len));
+        nc_p_expect(p, TokenKind__TOK_GT, "'>' in include");
 #line 25
-        (d->is_angle = true);
+        (d->text = nc_arena_strdup(p->arena, nc_sb_cstr((&sb)), sb.len));
 #line 26
-        nc_sb_free((&sb));
+        (d->is_angle = true);
 #line 27
-        nc_p_match(p, TokenKind__TOK_SEMI);
+        nc_sb_free((&sb));
 #line 28
-        nc_p_match(p, TokenKind__TOK_NEWLINE);
+        nc_p_match(p, TokenKind__TOK_SEMI);
 #line 29
+        nc_p_match(p, TokenKind__TOK_NEWLINE);
+#line 30
         return d;
     }
     else
-#line 30
-    {
 #line 31
+    {
+#line 32
         nc_diag_error(p->diag, nc_p_cur(p)->loc, "expected \"path\" or <path> after include");
     }
-#line 34
-    nc_p_expect_term(p);
 #line 35
+    nc_p_expect_term(p);
+#line 36
     return d;
 }
 
-#line 38
-static const char * *__nc_f24__nc_parse_type_param_list(Parser *p, size_t *out_count)
-{
 #line 39
-    ((*out_count) = 0);
+static size_t __nc_f24__nc_push_temp_type_params(Parser *p, size_t start_off)
+{
 #line 40
+    size_t saved = p->type_names.count;
+#line 41
+    size_t i = start_off;
+#line 42
+    while ((i < p->count))
+    {
+#line 43
+        TokenKind k = p->toks[i].kind;
+#line 44
+        if (((((((k == TokenKind__TOK_LBRACE) || (k == TokenKind__TOK_SEMI)) || (k == TokenKind__TOK_NEWLINE)) || (k == TokenKind__TOK_FATARROW)) || (k == TokenKind__TOK_EQ)) || (k == TokenKind__TOK_EOF)))
+#line 45
+        {
+#line 46
+            break;
+        }
+#line 48
+        if ((((k == TokenKind__TOK_LT) && ((i + 2) < p->count)) && (p->toks[(i + 1)].kind == TokenKind__TOK_IDENT)))
+#line 49
+        {
+#line 50
+            size_t j = (i + 1);
+#line 51
+            bool ok = true;
+#line 52
+            while ((j < p->count))
+            {
+#line 53
+                if (p->toks[j].kind != TokenKind__TOK_IDENT)
+                {
+                    (ok = false);
+                    break;
+                }
+#line 54
+                (j += 1);
+#line 55
+                if (((j < p->count) && (p->toks[j].kind == TokenKind__TOK_COMMA)))
+                {
+#line 56
+                    (j += 1);
+#line 57
+                    continue;
+                }
+#line 59
+                break;
+            }
+#line 61
+            if ((((ok && ((j + 1) < p->count)) && (p->toks[j].kind == TokenKind__TOK_GT)) && ((p->toks[(j + 1)].kind == TokenKind__TOK_LPAREN) || (p->toks[(j + 1)].kind == TokenKind__TOK_DOT))))
+#line 63
+            {
+#line 64
+                size_t m = (i + 1);
+#line 65
+                while ((m < j))
+                {
+#line 66
+                    if (p->toks[m].kind == TokenKind__TOK_IDENT)
+                    {
+#line 67
+                        nc_p_register_type(p, p->toks[m].text);
+                    }
+#line 69
+                    (m += 1);
+                }
+#line 71
+                break;
+            }
+        }
+#line 74
+        (i += 1);
+    }
+#line 76
+    return saved;
+}
+
+#line 79
+AstDecl *nc_p_parse_decl(Parser *p)
+{
+#line 80
+    nc_p_skip_nl(p);
+#line 81
+    const Token *t = nc_p_cur(p);
+#line 82
+    SourceLoc loc = t->loc;
+#line 84
+    if (t->kind == TokenKind__TOK_PREPROC)
+    {
+#line 85
+        nc_p_advance(p);
+#line 86
+        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_PREPROC, loc);
+#line 87
+        (d->text = t->text);
+#line 88
+        return d;
+    }
+#line 90
+    if (nc_p_match(p, TokenKind__TOK_KW_INCLUDE))
+    {
+#line 91
+        return __nc_f24__nc_parse_include(p, loc);
+    }
+#line 93
+    if (nc_p_match(p, TokenKind__TOK_KW_TEST))
+    {
+#line 94
+        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_TEST, loc);
+#line 95
+        (d->text = nc_p_expect(p, TokenKind__TOK_STRING, "test name string")->text);
+#line 96
+        nc_p_skip_nl(p);
+#line 97
+        (d->body = nc_p_parse_block(p));
+#line 98
+        return d;
+    }
+#line 100
+    if ((nc_p_match(p, TokenKind__TOK_KW_STATIC_ASSERT) || nc_p_match(p, TokenKind__TOK_KW_STATIC_ASSERT_C)))
+#line 101
+    {
+#line 102
+        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_STATIC_ASSERT, loc);
+#line 103
+        nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
+#line 104
+        (d->init_expr = nc_p_parse_expr(p, 0));
+#line 105
+        if (nc_p_match(p, TokenKind__TOK_COMMA))
+        {
+#line 106
+            (d->msg = nc_p_expect(p, TokenKind__TOK_STRING, "message string")->text);
+        }
+#line 108
+        nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
+#line 109
+        nc_p_expect_term(p);
+#line 110
+        return d;
+    }
+#line 113
+    bool is_static = false;
+#line 114
+    bool is_extern = false;
+#line 115
+    bool is_inline = false;
+#line 116
+    bool is_packed = false;
+#line 117
+    bool is_comptime = false;
+#line 118
+    bool is_tls = false;
+#line 119
+    AstExpr *align_expr = NULL;
+#line 120
+    for (; ; )
+    {
+#line 121
+        if (nc_p_match(p, TokenKind__TOK_KW_STATIC))
+        {
+            (is_static = true);
+        }
+        else
+#line 122
+        if (nc_p_match(p, TokenKind__TOK_KW_EXTERN))
+        {
+            (is_extern = true);
+        }
+        else
+#line 123
+        if (nc_p_match(p, TokenKind__TOK_KW_INLINE))
+        {
+            (is_inline = true);
+        }
+        else
+#line 124
+        if (nc_p_match(p, TokenKind__TOK_KW_PACKED))
+        {
+            (is_packed = true);
+        }
+        else
+#line 125
+        if (nc_p_match(p, TokenKind__TOK_KW_COMPTIME))
+        {
+            (is_comptime = true);
+        }
+        else
+#line 126
+        if ((nc_p_match(p, TokenKind__TOK_KW_THREAD_LOCAL) || nc_p_match(p, TokenKind__TOK_KW_THREAD_LOCAL_C)))
+#line 127
+        {
+#line 128
+            (is_tls = true);
+        }
+        else
+#line 129
+        if ((nc_p_match(p, TokenKind__TOK_KW_ALIGNAS) || nc_p_match(p, TokenKind__TOK_KW_ALIGNAS_C)))
+#line 130
+        {
+#line 131
+            nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
+#line 132
+            (align_expr = nc_p_parse_expr(p, 0));
+#line 133
+            nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
+        }
+        else
+#line 134
+        if (nc_p_match(p, TokenKind__TOK_KW_NORETURN))
+        {
+        }
+        else
+#line 136
+        {
+#line 137
+            break;
+        }
+    }
+#line 141
+    if (nc_p_match(p, TokenKind__TOK_KW_TAGGED))
+    {
+#line 142
+        nc_p_expect(p, TokenKind__TOK_KW_UNION, "'union' after tagged");
+#line 143
+        return nc_p_parse_tagged_union(p, loc);
+    }
+#line 145
+    if (nc_p_match(p, TokenKind__TOK_KW_STRUCT))
+    {
+#line 146
+        return nc_p_parse_struct_or_union(p, loc, false, is_packed, align_expr);
+    }
+#line 148
+    if (nc_p_match(p, TokenKind__TOK_KW_UNION))
+    {
+#line 149
+        return nc_p_parse_struct_or_union(p, loc, true, is_packed, align_expr);
+    }
+#line 151
+    if (nc_p_match(p, TokenKind__TOK_KW_ENUM))
+    {
+#line 152
+        return nc_p_parse_enum(p, loc);
+    }
+#line 154
+    if (nc_p_match(p, TokenKind__TOK_KW_TYPEDEF))
+    {
+#line 155
+        return nc_p_parse_typedef(p, loc);
+    }
+#line 158
+    size_t saved_tn = __nc_f24__nc_push_temp_type_params(p, p->pos);
+#line 159
+    AstType *ty = nc_p_parse_type(p);
+#line 160
+    const char *first = NULL;
+#line 161
+    if ((nc_p_is_prim_owner_kw(nc_p_cur(p)->kind) && (nc_p_peek(p, 1)->kind == TokenKind__TOK_DOT)))
+#line 162
+    {
+#line 163
+        (first = nc_p_advance(p)->text);
+    }
+    else
+#line 164
+    {
+#line 165
+        (first = nc_p_expect_name(p, "declaration name")->text);
+    }
+#line 167
+    const char *owner = NULL;
+#line 168
+    const char *name = first;
+#line 169
+    const char * *tparams = NULL;
+#line 170
+    size_t tpcount = 0;
+#line 171
+    if (nc_p_check(p, TokenKind__TOK_LT))
+    {
+#line 172
+        (tparams = nc_p_parse_type_param_list(p, (&tpcount)));
+    }
+#line 174
+    if (nc_p_match(p, TokenKind__TOK_DOT))
+    {
+#line 175
+        (owner = first);
+#line 176
+        (name = nc_p_expect_member_name(p, "method name")->text);
+#line 177
+        if (((tparams == NULL) && nc_p_check(p, TokenKind__TOK_LT)))
+        {
+#line 178
+            (tparams = nc_p_parse_type_param_list(p, (&tpcount)));
+        }
+    }
+#line 182
+    if (nc_p_check(p, TokenKind__TOK_LPAREN))
+    {
+#line 183
+        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_FUNC, loc);
+#line 184
+        (d->ty = ty);
+#line 185
+        (d->owner_type = owner);
+#line 186
+        (d->name = name);
+#line 187
+        (d->is_static = is_static);
+#line 188
+        (d->is_extern = is_extern);
+#line 189
+        (d->is_inline = is_inline);
+#line 190
+        (d->is_comptime = is_comptime);
+#line 191
+        (d->type_params = tparams);
+#line 192
+        (d->type_param_count = tpcount);
+#line 193
+        (d->params = nc_p_parse_params(p, (&d->param_count), (&d->is_c_varargs)));
+#line 194
+        if (((owner != NULL) && nc_p_match(p, TokenKind__TOK_KW_CONST)))
+        {
+#line 195
+            (d->is_method_const = true);
+        }
+#line 197
+        bool had_nl = nc_p_check(p, TokenKind__TOK_NEWLINE);
+#line 198
+        nc_p_skip_nl(p);
+#line 199
+        if (nc_p_match(p, TokenKind__TOK_FATARROW))
+        {
+#line 200
+            AstStmt *ret = nc_p_alloc_stmt(p, StmtKind__ST_RETURN, nc_p_cur(p)->loc);
+#line 201
+            (ret->expr = nc_p_parse_assign_expr(p));
+#line 202
+            nc_p_expect_term(p);
+#line 203
+            AstStmt *blk = nc_p_alloc_stmt(p, StmtKind__ST_BLOCK, ret->loc);
+#line 204
+            (blk->stmts = (AstStmt * *)(nc_arena_alloc(p->arena, sizeof(AstStmt *))));
+#line 206
+            (blk->stmts[0] = ret);
+#line 207
+            (blk->stmt_count = 1);
+#line 208
+            (d->body = blk);
+        }
+        else
+#line 209
+        if (nc_p_check(p, TokenKind__TOK_LBRACE))
+        {
+#line 210
+            (d->body = nc_p_parse_block(p));
+        }
+        else
+#line 211
+        if ((!had_nl))
+        {
+#line 212
+            nc_p_expect_term(p);
+        }
+#line 214
+        (p->type_names.count = saved_tn);
+#line 215
+        return d;
+    }
+#line 217
+    (p->type_names.count = saved_tn);
+#line 219
+    AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_VAR, loc);
+#line 220
+    (d->name = name);
+#line 221
+    (d->ty = nc_p_parse_type_suffixes(p, ty, (&d->name)));
+#line 222
+    (d->is_static = is_static);
+#line 223
+    (d->is_extern = is_extern);
+#line 224
+    (d->is_thread_local = is_tls);
+#line 225
+    (d->align_expr = align_expr);
+#line 226
+    if (nc_p_match(p, TokenKind__TOK_EQ))
+    {
+#line 227
+        if (nc_p_match(p, TokenKind__TOK_KW_UNINIT))
+        {
+#line 228
+            (d->is_uninit = true);
+        }
+        else
+#line 229
+        {
+#line 230
+            (d->init_expr = nc_p_parse_assign_expr(p));
+        }
+    }
+#line 233
+    nc_p_expect_term(p);
+#line 234
+    return d;
+}
+
+#line 237
+bool nc_parse_file_with_types(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, const char *const  *known_types, size_t known_count, AstFile *out)
+#line 241
+{
+#line 242
+    Parser p = {0};
+#line 243
+    memset((&p), 0, sizeof(p));
+#line 244
+    (p.arena = arena);
+#line 245
+    (p.intern = intern);
+#line 246
+    (p.diag = diag);
+#line 247
+    (p.toks = toks->items);
+#line 248
+    (p.count = toks->count);
+#line 249
+    (p.file_id = file_id);
+#line 250
+    (p.allow_brace_init = true);
+#line 252
+    size_t errs_before = diag->error_count;
+#line 253
+    for (size_t i = 0; (i < known_count); (++i))
+    {
+#line 254
+        nc_p_register_type((&p), known_types[i]);
+    }
+#line 256
+    nc_p_prescan_types((&p));
+#line 258
+    AstDecl * *decls = NULL;
+#line 259
+    size_t dc = 0;
+#line 260
+    size_t dcap = 0;
+#line 261
+    nc_p_skip_nl((&p));
+#line 262
+    while ((!nc_p_check((&p), TokenKind__TOK_EOF)))
+    {
+#line 263
+        if (nc_p_match((&p), TokenKind__TOK_SEMI))
+        {
+#line 264
+            nc_p_skip_nl((&p));
+#line 265
+            continue;
+        }
+#line 267
+        size_t before = p.pos;
+#line 268
+        AstDecl *d = nc_p_parse_decl((&p));
+#line 269
+        if (dc == dcap)
+        {
+#line 270
+            size_t nc = (dcap ? (dcap * 2) : 32);
+#line 271
+            AstDecl * *nd = (AstDecl * *)(nc_arena_alloc(arena, (nc * sizeof(AstDecl *))));
+#line 273
+            if ((dc > 0))
+            {
+                memcpy(nd, decls, (dc * sizeof(AstDecl *)));
+            }
+#line 274
+            (decls = nd);
+#line 275
+            (dcap = nc);
+        }
+#line 277
+        (decls[dc] = d);
+#line 278
+        (dc += 1);
+#line 279
+        if (p.pos == before)
+        {
+#line 280
+            nc_p_advance((&p));
+        }
+#line 282
+        nc_p_skip_nl((&p));
+    }
+#line 285
+    (out->file_id = file_id);
+#line 286
+    (out->path = path);
+#line 287
+    (out->decls = decls);
+#line 288
+    (out->decl_count = dc);
+#line 289
+    return (diag->error_count == errs_before);
+}
+
+#line 292
+bool nc_parse_file(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, AstFile *out)
+#line 294
+{
+#line 295
+    return nc_parse_file_with_types(arena, intern, diag, file_id, path, toks, NULL, 0, out);
+}
+
+#line 5 "src/driver/../emit/../sema/../loader/../parser/parse_decl_items.nc"
+const char * *nc_p_parse_type_param_list(Parser *p, size_t *out_count)
+{
+#line 6
+    ((*out_count) = 0);
+#line 7
     if ((!nc_p_match(p, TokenKind__TOK_LT)))
     {
         return NULL;
     }
-#line 41
+#line 8
     const char * *tps = NULL;
-#line 42
+#line 9
     size_t tc = 0;
-#line 43
+#line 10
     size_t tcap = 0;
-#line 44
+#line 11
     if ((!nc_p_check(p, TokenKind__TOK_GT)))
     {
-#line 45
+#line 12
         for (; ; )
         {
-#line 46
+#line 13
             const char *nm = nc_p_expect(p, TokenKind__TOK_IDENT, "type parameter")->text;
-#line 48
+#line 15
             if (tc == tcap)
             {
-#line 49
+#line 16
                 size_t nc = (tcap ? (tcap * 2) : 4);
-#line 50
+#line 17
                 const char * *nt = (const char * *)(nc_arena_alloc(p->arena, (nc * sizeof(const char *))));
-#line 52
+#line 19
                 if ((tc > 0))
                 {
                     memcpy(nt, tps, (tc * sizeof(const char *)));
                 }
-#line 53
+#line 20
                 (tps = nt);
-#line 54
+#line 21
                 (tcap = nc);
             }
-#line 56
+#line 23
             (tps[tc] = nm);
-#line 57
+#line 24
             (tc += 1);
-#line 58
+#line 25
             if ((!nc_p_match(p, TokenKind__TOK_COMMA)))
             {
                 break;
             }
         }
     }
-#line 61
+#line 28
     nc_p_expect(p, TokenKind__TOK_GT, "'>'");
-#line 62
+#line 29
     ((*out_count) = tc);
-#line 63
+#line 30
     return tps;
 }
 
-#line 66
-static size_t __nc_f24__nc_push_temp_type_params(Parser *p, size_t start_off)
+#line 33
+AstDecl *nc_p_parse_struct_or_union(Parser *p, SourceLoc loc, bool is_union, bool is_packed, AstExpr *align_expr)
+#line 35
 {
-#line 67
-    size_t saved = p->type_names.count;
-#line 68
-    size_t i = start_off;
-#line 69
-    while ((i < p->count))
-    {
-#line 70
-        TokenKind k = p->toks[i].kind;
-#line 71
-        if (((((((k == TokenKind__TOK_LBRACE) || (k == TokenKind__TOK_SEMI)) || (k == TokenKind__TOK_NEWLINE)) || (k == TokenKind__TOK_FATARROW)) || (k == TokenKind__TOK_EQ)) || (k == TokenKind__TOK_EOF)))
-#line 72
-        {
-#line 73
-            break;
-        }
-#line 75
-        if ((((k == TokenKind__TOK_LT) && ((i + 2) < p->count)) && (p->toks[(i + 1)].kind == TokenKind__TOK_IDENT)))
-#line 76
-        {
-#line 77
-            size_t j = (i + 1);
-#line 78
-            bool ok = true;
-#line 79
-            while ((j < p->count))
-            {
-#line 80
-                if (p->toks[j].kind != TokenKind__TOK_IDENT)
-                {
-                    (ok = false);
-                    break;
-                }
-#line 81
-                (j += 1);
-#line 82
-                if (((j < p->count) && (p->toks[j].kind == TokenKind__TOK_COMMA)))
-                {
-#line 83
-                    (j += 1);
-#line 84
-                    continue;
-                }
-#line 86
-                break;
-            }
-#line 88
-            if ((((ok && ((j + 1) < p->count)) && (p->toks[j].kind == TokenKind__TOK_GT)) && ((p->toks[(j + 1)].kind == TokenKind__TOK_LPAREN) || (p->toks[(j + 1)].kind == TokenKind__TOK_DOT))))
-#line 90
-            {
-#line 91
-                size_t m = (i + 1);
-#line 92
-                while ((m < j))
-                {
-#line 93
-                    if (p->toks[m].kind == TokenKind__TOK_IDENT)
-                    {
-#line 94
-                        nc_p_register_type(p, p->toks[m].text);
-                    }
-#line 96
-                    (m += 1);
-                }
-#line 98
-                break;
-            }
-        }
-#line 101
-        (i += 1);
-    }
-#line 103
-    return saved;
-}
-
-#line 106
-static AstDecl *__nc_f24__nc_parse_struct_or_union(Parser *p, SourceLoc loc, bool is_union, bool is_packed, AstExpr *align_expr)
-#line 108
-{
-#line 109
+#line 36
     DeclKind dk = (is_union ? DeclKind__DK_UNION : DeclKind__DK_STRUCT);
-#line 110
+#line 37
     AstDecl *d = nc_p_alloc_decl(p, dk, loc);
-#line 111
+#line 38
     (d->is_packed = is_packed);
-#line 112
+#line 39
     (d->align_expr = align_expr);
-#line 113
+#line 40
     const Token *nm = nc_p_expect(p, TokenKind__TOK_IDENT, "struct/union name");
-#line 114
+#line 41
     (d->name = nm->text);
-#line 115
+#line 42
     nc_p_register_type(p, d->name);
-#line 117
+#line 44
     size_t saved_tn = p->type_names.count;
-#line 118
-    (d->type_params = __nc_f24__nc_parse_type_param_list(p, (&d->type_param_count)));
-#line 119
+#line 45
+    (d->type_params = nc_p_parse_type_param_list(p, (&d->type_param_count)));
+#line 46
     for (size_t i = 0; (i < d->type_param_count); (++i))
     {
-#line 120
+#line 47
         nc_p_register_type(p, d->type_params[i]);
     }
-#line 123
+#line 50
     nc_p_skip_nl(p);
-#line 124
+#line 51
     if ((!nc_p_check(p, TokenKind__TOK_LBRACE)))
     {
-#line 125
+#line 52
         (d->is_opaque = true);
-#line 126
+#line 53
         (p->type_names.count = saved_tn);
-#line 127
+#line 54
         nc_p_match(p, TokenKind__TOK_SEMI);
-#line 128
+#line 55
         return d;
     }
-#line 131
+#line 58
     nc_p_advance(p);
-#line 132
+#line 59
     Field *fields = NULL;
-#line 133
+#line 60
     size_t fc = 0;
-#line 134
+#line 61
     size_t fcap = 0;
-#line 135
+#line 62
     nc_p_skip_nl(p);
-#line 136
+#line 63
     while (((!nc_p_check(p, TokenKind__TOK_RBRACE)) && (!nc_p_check(p, TokenKind__TOK_EOF))))
     {
-#line 137
+#line 64
         size_t before = p->pos;
-#line 138
+#line 65
         Field f = {0};
-#line 139
+#line 66
         memset((&f), 0, sizeof(f));
-#line 140
+#line 67
         (f.loc = nc_p_cur(p)->loc);
-#line 141
+#line 68
         if ((nc_p_match(p, TokenKind__TOK_KW_ALIGNAS) || nc_p_match(p, TokenKind__TOK_KW_ALIGNAS_C)))
-#line 142
+#line 69
         {
-#line 143
+#line 70
             nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
-#line 144
+#line 71
             if (nc_p_is_type_start(p, 0))
             {
-#line 145
+#line 72
                 (f.align_type = nc_p_parse_type(p));
             }
             else
-#line 146
+#line 73
             {
-#line 147
+#line 74
                 (f.align_expr = nc_p_parse_expr(p, 0));
             }
-#line 149
+#line 76
             nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
         }
-#line 151
+#line 78
         (f.ty = nc_p_parse_type(p));
-#line 152
+#line 79
         (f.name = nc_p_expect(p, TokenKind__TOK_IDENT, "field name")->text);
-#line 153
+#line 80
         (f.ty = nc_p_parse_type_suffixes(p, f.ty, (&f.name)));
-#line 154
+#line 81
         if (nc_p_match(p, TokenKind__TOK_COLON))
         {
-#line 155
+#line 82
             (f.bit_width = nc_p_parse_expr(p, 0));
         }
         else
-#line 156
+#line 83
         if (nc_p_match(p, TokenKind__TOK_EQ))
         {
-#line 157
+#line 84
             (f.def_val = nc_p_parse_assign_expr(p));
         }
-#line 159
+#line 86
         nc_p_expect_term(p);
-#line 160
+#line 87
         if (p->pos == before)
         {
             nc_p_advance(p);
         }
-#line 161
+#line 88
         nc_p_skip_nl(p);
-#line 163
+#line 90
         if (fc == fcap)
         {
-#line 164
+#line 91
             size_t nc = (fcap ? (fcap * 2) : 8);
-#line 165
+#line 92
             Field *nf = (Field *)(nc_arena_alloc(p->arena, (nc * sizeof(Field))));
-#line 166
+#line 93
             if ((fc > 0))
             {
                 memcpy(nf, fields, (fc * sizeof(Field)));
             }
-#line 167
+#line 94
             (fields = nf);
-#line 168
+#line 95
             (fcap = nc);
         }
-#line 170
+#line 97
         (fields[fc] = f);
-#line 171
+#line 98
         (fc += 1);
     }
-#line 173
+#line 100
     nc_p_expect(p, TokenKind__TOK_RBRACE, "'}'");
-#line 174
+#line 101
     (p->type_names.count = saved_tn);
-#line 175
+#line 102
     nc_p_match(p, TokenKind__TOK_SEMI);
-#line 176
+#line 103
     (d->fields = fields);
-#line 177
+#line 104
     (d->field_count = fc);
-#line 178
+#line 105
     return d;
 }
 
-#line 181
-static AstDecl *__nc_f24__nc_parse_tagged_union(Parser *p, SourceLoc loc)
+#line 108
+AstDecl *nc_p_parse_tagged_union(Parser *p, SourceLoc loc)
 {
-#line 182
+#line 109
     AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_TAGGED_UNION, loc);
-#line 183
+#line 110
     (d->name = nc_p_expect(p, TokenKind__TOK_IDENT, "tagged union name")->text);
-#line 184
+#line 111
     nc_p_register_type(p, d->name);
-#line 185
+#line 112
     nc_p_skip_nl(p);
-#line 186
+#line 113
     nc_p_expect(p, TokenKind__TOK_LBRACE, "'{'");
-#line 188
+#line 115
     EnumItem *items = NULL;
-#line 189
+#line 116
     size_t ic = 0;
-#line 190
+#line 117
     size_t icap = 0;
-#line 191
+#line 118
     nc_p_skip_nl(p);
-#line 192
+#line 119
     while (((!nc_p_check(p, TokenKind__TOK_RBRACE)) && (!nc_p_check(p, TokenKind__TOK_EOF))))
     {
-#line 193
+#line 120
         EnumItem it = {0};
-#line 194
+#line 121
         memset((&it), 0, sizeof(it));
-#line 195
+#line 122
         (it.loc = nc_p_cur(p)->loc);
-#line 196
+#line 123
         (it.name = nc_p_expect(p, TokenKind__TOK_IDENT, "variant name")->text);
-#line 197
+#line 124
         if (nc_p_match(p, TokenKind__TOK_LPAREN))
         {
-#line 198
+#line 125
             nc_p_parse_tu_payload(p, (&it));
         }
-#line 200
+#line 127
         if (ic == icap)
         {
-#line 201
+#line 128
             size_t nc = (icap ? (icap * 2) : 8);
-#line 202
+#line 129
             EnumItem *ni = (EnumItem *)(nc_arena_alloc(p->arena, (nc * sizeof(EnumItem))));
-#line 204
+#line 131
             if ((ic > 0))
             {
                 memcpy(ni, items, (ic * sizeof(EnumItem)));
             }
-#line 205
+#line 132
             (items = ni);
-#line 206
+#line 133
             (icap = nc);
         }
-#line 208
+#line 135
         (items[ic] = it);
-#line 209
+#line 136
         (ic += 1);
-#line 210
+#line 137
         nc_p_skip_nl(p);
-#line 211
+#line 138
         if ((!nc_p_match(p, TokenKind__TOK_COMMA)))
         {
             break;
         }
-#line 212
+#line 139
         nc_p_skip_nl(p);
     }
-#line 214
+#line 141
     nc_p_expect(p, TokenKind__TOK_RBRACE, "'}'");
-#line 215
+#line 142
     nc_p_match(p, TokenKind__TOK_SEMI);
-#line 216
+#line 143
     (d->items = items);
-#line 217
+#line 144
     (d->item_count = ic);
-#line 218
+#line 145
     return d;
 }
 
-#line 221
-static AstDecl *__nc_f24__nc_parse_enum(Parser *p, SourceLoc loc)
+#line 148
+AstDecl *nc_p_parse_enum(Parser *p, SourceLoc loc)
 {
-#line 222
+#line 149
     AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_ENUM, loc);
-#line 223
+#line 150
     (d->name = nc_p_expect(p, TokenKind__TOK_IDENT, "enum name")->text);
-#line 224
+#line 151
     nc_p_register_type(p, d->name);
-#line 225
+#line 152
     if (nc_p_match(p, TokenKind__TOK_COLON))
     {
-#line 226
+#line 153
         (d->ty = nc_p_parse_type(p));
-#line 227
+#line 154
         if (((d->ty != NULL) && (d->ty->kind == TypeKind__TY_ERROR)))
         {
-#line 228
+#line 155
             (d->kind = DeclKind__DK_ERROR);
-#line 229
+#line 156
             (d->ty = NULL);
         }
     }
-#line 232
+#line 159
     nc_p_skip_nl(p);
-#line 233
+#line 160
     nc_p_expect(p, TokenKind__TOK_LBRACE, "'{'");
-#line 235
+#line 162
     EnumItem *items = NULL;
-#line 236
+#line 163
     size_t ic = 0;
-#line 237
+#line 164
     size_t icap = 0;
-#line 238
+#line 165
     nc_p_skip_nl(p);
-#line 239
+#line 166
     while (((!nc_p_check(p, TokenKind__TOK_RBRACE)) && (!nc_p_check(p, TokenKind__TOK_EOF))))
     {
-#line 240
+#line 167
         EnumItem it = {0};
-#line 241
+#line 168
         memset((&it), 0, sizeof(it));
-#line 242
+#line 169
         (it.loc = nc_p_cur(p)->loc);
-#line 243
+#line 170
         (it.name = nc_p_expect(p, TokenKind__TOK_IDENT, "variant name")->text);
-#line 244
+#line 171
         if (nc_p_match(p, TokenKind__TOK_EQ))
         {
-#line 245
+#line 172
             if (d->kind == DeclKind__DK_ERROR)
             {
-#line 246
+#line 173
                 nc_diag_error(p->diag, it.loc, "error enum variant cannot have an explicit value");
             }
-#line 250
+#line 177
             (it.val = nc_p_parse_assign_expr(p));
         }
-#line 252
+#line 179
         if (ic == icap)
         {
-#line 253
+#line 180
             size_t nc = (icap ? (icap * 2) : 8);
-#line 254
+#line 181
             EnumItem *ni = (EnumItem *)(nc_arena_alloc(p->arena, (nc * sizeof(EnumItem))));
-#line 256
+#line 183
             if ((ic > 0))
             {
                 memcpy(ni, items, (ic * sizeof(EnumItem)));
             }
-#line 257
+#line 184
             (items = ni);
-#line 258
+#line 185
             (icap = nc);
         }
-#line 260
+#line 187
         (items[ic] = it);
-#line 261
+#line 188
         (ic += 1);
-#line 262
+#line 189
         nc_p_skip_nl(p);
-#line 263
+#line 190
         if ((!nc_p_match(p, TokenKind__TOK_COMMA)))
         {
-#line 264
+#line 191
             break;
         }
-#line 266
+#line 193
         nc_p_skip_nl(p);
     }
-#line 268
+#line 195
     nc_p_expect(p, TokenKind__TOK_RBRACE, "'}'");
-#line 269
+#line 196
     nc_p_match(p, TokenKind__TOK_SEMI);
-#line 270
+#line 197
     (d->items = items);
-#line 271
+#line 198
     (d->item_count = ic);
-#line 272
+#line 199
     return d;
 }
 
-#line 275
-static AstDecl *__nc_f24__nc_parse_typedef(Parser *p, SourceLoc loc)
+#line 202
+AstDecl *nc_p_parse_typedef(Parser *p, SourceLoc loc)
 {
-#line 276
+#line 203
     AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_TYPEDEF, loc);
-#line 277
+#line 204
     AstType *ty = nc_p_parse_type(p);
-#line 278
+#line 205
     if ((nc_p_check(p, TokenKind__TOK_LPAREN) && (nc_p_peek(p, 1)->kind == TokenKind__TOK_STAR)))
     {
-#line 279
+#line 206
         nc_p_advance(p);
-#line 280
+#line 207
         nc_p_advance(p);
-#line 281
+#line 208
         const char *nm = nc_p_expect(p, TokenKind__TOK_IDENT, "typedef name")->text;
-#line 282
+#line 209
         nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
-#line 283
+#line 210
         nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
-#line 284
+#line 211
         AstType *fnty = nc_p_alloc_type(p, TypeKind__TY_FN, loc);
-#line 285
+#line 212
         (fnty->base = ty);
-#line 286
+#line 213
         AstType * *ps = NULL;
-#line 287
+#line 214
         size_t pc = 0;
-#line 288
+#line 215
         size_t pcap = 0;
-#line 289
+#line 216
         if ((!nc_p_check(p, TokenKind__TOK_RPAREN)))
         {
-#line 290
+#line 217
             for (; ; )
             {
-#line 291
+#line 218
                 AstType *pt = nc_p_parse_type(p);
-#line 292
+#line 219
                 if (nc_p_check(p, TokenKind__TOK_IDENT))
                 {
                     nc_p_advance(p);
                 }
-#line 293
+#line 220
                 if (pc == pcap)
                 {
-#line 294
+#line 221
                     size_t nc = (pcap ? (pcap * 2) : 4);
-#line 295
+#line 222
                     AstType * *np = (AstType * *)(nc_arena_alloc(p->arena, (nc * sizeof(AstType *))));
-#line 297
+#line 224
                     if ((pc > 0))
                     {
                         memcpy(np, ps, (pc * sizeof(AstType *)));
                     }
-#line 298
+#line 225
                     (ps = np);
-#line 299
+#line 226
                     (pcap = nc);
                 }
-#line 301
+#line 228
                 (ps[pc] = pt);
-#line 302
+#line 229
                 (pc += 1);
-#line 303
+#line 230
                 if ((!nc_p_match(p, TokenKind__TOK_COMMA)))
                 {
                     break;
                 }
             }
         }
-#line 306
+#line 233
         nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
-#line 307
+#line 234
         (fnty->params = ps);
-#line 308
+#line 235
         (fnty->param_count = pc);
-#line 309
+#line 236
         (d->ty = fnty);
-#line 310
+#line 237
         (d->name = nm);
     }
     else
-#line 311
+#line 238
     {
-#line 312
+#line 239
         (d->name = nc_p_expect(p, TokenKind__TOK_IDENT, "typedef name")->text);
-#line 313
+#line 240
         (d->ty = nc_p_parse_type_suffixes(p, ty, (&d->name)));
     }
-#line 315
+#line 242
     nc_p_register_type(p, d->name);
-#line 316
+#line 243
     nc_p_expect_term(p);
-#line 317
+#line 244
     return d;
 }
 
-#line 320
-static Param *__nc_f24__nc_parse_params(Parser *p, size_t *out_count, bool *out_c_varargs)
-#line 321
+#line 247
+Param *nc_p_parse_params(Parser *p, size_t *out_count, bool *out_c_varargs)
 {
-#line 322
+#line 248
     nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
-#line 323
+#line 249
     Param *ps = NULL;
-#line 324
+#line 250
     size_t pc = 0;
-#line 325
+#line 251
     size_t pcap = 0;
-#line 326
+#line 252
     ((*out_c_varargs) = false);
-#line 328
+#line 254
     if ((!nc_p_check(p, TokenKind__TOK_RPAREN)))
     {
-#line 329
+#line 255
         if ((nc_p_check(p, TokenKind__TOK_KW_VOID) && (nc_p_peek(p, 1)->kind == TokenKind__TOK_RPAREN)))
-#line 330
+#line 256
         {
-#line 331
+#line 257
             nc_p_advance(p);
         }
         else
-#line 332
+#line 258
         {
-#line 333
+#line 259
             for (; ; )
             {
-#line 334
+#line 260
                 if (nc_p_match(p, TokenKind__TOK_ELLIPSIS))
                 {
-#line 335
+#line 261
                     ((*out_c_varargs) = true);
-#line 336
+#line 262
                     break;
                 }
-#line 338
+#line 264
                 Param pr = {0};
-#line 339
+#line 265
                 memset((&pr), 0, sizeof(pr));
-#line 340
+#line 266
                 (pr.loc = nc_p_cur(p)->loc);
-#line 341
+#line 267
                 (pr.ty = nc_p_parse_type(p));
-#line 342
+#line 268
                 if (nc_p_match(p, TokenKind__TOK_ELLIPSIS))
                 {
-#line 343
+#line 269
                     (pr.is_variadic = true);
                 }
-#line 345
+#line 271
                 if (nc_p_check(p, TokenKind__TOK_IDENT))
                 {
-#line 346
+#line 272
                     (pr.name = nc_p_advance(p)->text);
-#line 347
+#line 273
                     (pr.ty = nc_p_parse_type_suffixes(p, pr.ty, (&pr.name)));
                 }
-#line 349
+#line 275
                 if (nc_p_match(p, TokenKind__TOK_EQ))
                 {
-#line 350
+#line 276
                     (pr.def_val = nc_p_parse_assign_expr(p));
                 }
-#line 352
+#line 278
                 if (pc == pcap)
                 {
-#line 353
+#line 279
                     size_t nc = (pcap ? (pcap * 2) : 4);
-#line 354
+#line 280
                     Param *np = (Param *)(nc_arena_alloc(p->arena, (nc * sizeof(Param))));
-#line 356
+#line 282
                     if ((pc > 0))
                     {
                         memcpy(np, ps, (pc * sizeof(Param)));
                     }
-#line 357
+#line 283
                     (ps = np);
-#line 358
+#line 284
                     (pcap = nc);
                 }
-#line 360
+#line 286
                 (ps[pc] = pr);
-#line 361
+#line 287
                 (pc += 1);
-#line 362
+#line 288
                 if ((!nc_p_match(p, TokenKind__TOK_COMMA)))
                 {
-#line 363
+#line 289
                     break;
                 }
             }
         }
     }
-#line 368
+#line 294
     nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
-#line 369
+#line 295
     ((*out_count) = pc);
-#line 370
+#line 296
     return ps;
-}
-
-#line 373
-AstDecl *nc_p_parse_decl(Parser *p)
-{
-#line 374
-    nc_p_skip_nl(p);
-#line 375
-    const Token *t = nc_p_cur(p);
-#line 376
-    SourceLoc loc = t->loc;
-#line 378
-    if (t->kind == TokenKind__TOK_PREPROC)
-    {
-#line 379
-        nc_p_advance(p);
-#line 380
-        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_PREPROC, loc);
-#line 381
-        (d->text = t->text);
-#line 382
-        return d;
-    }
-#line 384
-    if (nc_p_match(p, TokenKind__TOK_KW_INCLUDE))
-    {
-#line 385
-        return __nc_f24__nc_parse_include(p, loc);
-    }
-#line 387
-    if (nc_p_match(p, TokenKind__TOK_KW_TEST))
-    {
-#line 388
-        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_TEST, loc);
-#line 389
-        (d->text = nc_p_expect(p, TokenKind__TOK_STRING, "test name string")->text);
-#line 390
-        nc_p_skip_nl(p);
-#line 391
-        (d->body = nc_p_parse_block(p));
-#line 392
-        return d;
-    }
-#line 394
-    if ((nc_p_match(p, TokenKind__TOK_KW_STATIC_ASSERT) || nc_p_match(p, TokenKind__TOK_KW_STATIC_ASSERT_C)))
-#line 395
-    {
-#line 396
-        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_STATIC_ASSERT, loc);
-#line 397
-        nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
-#line 398
-        (d->init_expr = nc_p_parse_expr(p, 0));
-#line 399
-        if (nc_p_match(p, TokenKind__TOK_COMMA))
-        {
-#line 400
-            (d->msg = nc_p_expect(p, TokenKind__TOK_STRING, "message string")->text);
-        }
-#line 402
-        nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
-#line 403
-        nc_p_expect_term(p);
-#line 404
-        return d;
-    }
-#line 407
-    bool is_static = false;
-#line 408
-    bool is_extern = false;
-#line 409
-    bool is_inline = false;
-#line 410
-    bool is_packed = false;
-#line 411
-    bool is_comptime = false;
-#line 412
-    bool is_tls = false;
-#line 413
-    AstExpr *align_expr = NULL;
-#line 414
-    for (; ; )
-    {
-#line 415
-        if (nc_p_match(p, TokenKind__TOK_KW_STATIC))
-        {
-            (is_static = true);
-        }
-        else
-#line 416
-        if (nc_p_match(p, TokenKind__TOK_KW_EXTERN))
-        {
-            (is_extern = true);
-        }
-        else
-#line 417
-        if (nc_p_match(p, TokenKind__TOK_KW_INLINE))
-        {
-            (is_inline = true);
-        }
-        else
-#line 418
-        if (nc_p_match(p, TokenKind__TOK_KW_PACKED))
-        {
-            (is_packed = true);
-        }
-        else
-#line 419
-        if (nc_p_match(p, TokenKind__TOK_KW_COMPTIME))
-        {
-            (is_comptime = true);
-        }
-        else
-#line 420
-        if ((nc_p_match(p, TokenKind__TOK_KW_THREAD_LOCAL) || nc_p_match(p, TokenKind__TOK_KW_THREAD_LOCAL_C)))
-#line 421
-        {
-#line 422
-            (is_tls = true);
-        }
-        else
-#line 423
-        if ((nc_p_match(p, TokenKind__TOK_KW_ALIGNAS) || nc_p_match(p, TokenKind__TOK_KW_ALIGNAS_C)))
-#line 424
-        {
-#line 425
-            nc_p_expect(p, TokenKind__TOK_LPAREN, "'('");
-#line 426
-            (align_expr = nc_p_parse_expr(p, 0));
-#line 427
-            nc_p_expect(p, TokenKind__TOK_RPAREN, "')'");
-        }
-        else
-#line 428
-        if (nc_p_match(p, TokenKind__TOK_KW_NORETURN))
-        {
-        }
-        else
-#line 430
-        {
-#line 431
-            break;
-        }
-    }
-#line 435
-    if (nc_p_match(p, TokenKind__TOK_KW_TAGGED))
-    {
-#line 436
-        nc_p_expect(p, TokenKind__TOK_KW_UNION, "'union' after tagged");
-#line 437
-        return __nc_f24__nc_parse_tagged_union(p, loc);
-    }
-#line 439
-    if (nc_p_match(p, TokenKind__TOK_KW_STRUCT))
-    {
-#line 440
-        return __nc_f24__nc_parse_struct_or_union(p, loc, false, is_packed, align_expr);
-    }
-#line 442
-    if (nc_p_match(p, TokenKind__TOK_KW_UNION))
-    {
-#line 443
-        return __nc_f24__nc_parse_struct_or_union(p, loc, true, is_packed, align_expr);
-    }
-#line 445
-    if (nc_p_match(p, TokenKind__TOK_KW_ENUM))
-    {
-#line 446
-        return __nc_f24__nc_parse_enum(p, loc);
-    }
-#line 448
-    if (nc_p_match(p, TokenKind__TOK_KW_TYPEDEF))
-    {
-#line 449
-        return __nc_f24__nc_parse_typedef(p, loc);
-    }
-#line 452
-    size_t saved_tn = __nc_f24__nc_push_temp_type_params(p, p->pos);
-#line 453
-    AstType *ty = nc_p_parse_type(p);
-#line 454
-    const char *first = NULL;
-#line 455
-    if ((nc_p_is_prim_owner_kw(nc_p_cur(p)->kind) && (nc_p_peek(p, 1)->kind == TokenKind__TOK_DOT)))
-#line 456
-    {
-#line 457
-        (first = nc_p_advance(p)->text);
-    }
-    else
-#line 458
-    {
-#line 459
-        (first = nc_p_expect_name(p, "declaration name")->text);
-    }
-#line 461
-    const char *owner = NULL;
-#line 462
-    const char *name = first;
-#line 463
-    const char * *tparams = NULL;
-#line 464
-    size_t tpcount = 0;
-#line 465
-    if (nc_p_check(p, TokenKind__TOK_LT))
-    {
-#line 466
-        (tparams = __nc_f24__nc_parse_type_param_list(p, (&tpcount)));
-    }
-#line 468
-    if (nc_p_match(p, TokenKind__TOK_DOT))
-    {
-#line 469
-        (owner = first);
-#line 470
-        (name = nc_p_expect_member_name(p, "method name")->text);
-#line 471
-        if (((tparams == NULL) && nc_p_check(p, TokenKind__TOK_LT)))
-        {
-#line 472
-            (tparams = __nc_f24__nc_parse_type_param_list(p, (&tpcount)));
-        }
-    }
-#line 476
-    if (nc_p_check(p, TokenKind__TOK_LPAREN))
-    {
-#line 477
-        AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_FUNC, loc);
-#line 478
-        (d->ty = ty);
-#line 479
-        (d->owner_type = owner);
-#line 480
-        (d->name = name);
-#line 481
-        (d->is_static = is_static);
-#line 482
-        (d->is_extern = is_extern);
-#line 483
-        (d->is_inline = is_inline);
-#line 484
-        (d->is_comptime = is_comptime);
-#line 485
-        (d->type_params = tparams);
-#line 486
-        (d->type_param_count = tpcount);
-#line 487
-        (d->params = __nc_f24__nc_parse_params(p, (&d->param_count), (&d->is_c_varargs)));
-#line 488
-        if (((owner != NULL) && nc_p_match(p, TokenKind__TOK_KW_CONST)))
-        {
-#line 489
-            (d->is_method_const = true);
-        }
-#line 491
-        bool had_nl = nc_p_check(p, TokenKind__TOK_NEWLINE);
-#line 492
-        nc_p_skip_nl(p);
-#line 493
-        if (nc_p_match(p, TokenKind__TOK_FATARROW))
-        {
-#line 494
-            AstStmt *ret = nc_p_alloc_stmt(p, StmtKind__ST_RETURN, nc_p_cur(p)->loc);
-#line 495
-            (ret->expr = nc_p_parse_assign_expr(p));
-#line 496
-            nc_p_expect_term(p);
-#line 497
-            AstStmt *blk = nc_p_alloc_stmt(p, StmtKind__ST_BLOCK, ret->loc);
-#line 498
-            (blk->stmts = (AstStmt * *)(nc_arena_alloc(p->arena, sizeof(AstStmt *))));
-#line 500
-            (blk->stmts[0] = ret);
-#line 501
-            (blk->stmt_count = 1);
-#line 502
-            (d->body = blk);
-        }
-        else
-#line 503
-        if (nc_p_check(p, TokenKind__TOK_LBRACE))
-        {
-#line 504
-            (d->body = nc_p_parse_block(p));
-        }
-        else
-#line 505
-        if ((!had_nl))
-        {
-#line 506
-            nc_p_expect_term(p);
-        }
-#line 508
-        (p->type_names.count = saved_tn);
-#line 509
-        return d;
-    }
-#line 511
-    (p->type_names.count = saved_tn);
-#line 513
-    AstDecl *d = nc_p_alloc_decl(p, DeclKind__DK_VAR, loc);
-#line 514
-    (d->name = name);
-#line 515
-    (d->ty = nc_p_parse_type_suffixes(p, ty, (&d->name)));
-#line 516
-    (d->is_static = is_static);
-#line 517
-    (d->is_extern = is_extern);
-#line 518
-    (d->is_thread_local = is_tls);
-#line 519
-    (d->align_expr = align_expr);
-#line 520
-    if (nc_p_match(p, TokenKind__TOK_EQ))
-    {
-#line 521
-        if (nc_p_match(p, TokenKind__TOK_KW_UNINIT))
-        {
-#line 522
-            (d->is_uninit = true);
-        }
-        else
-#line 523
-        {
-#line 524
-            (d->init_expr = nc_p_parse_assign_expr(p));
-        }
-    }
-#line 527
-    nc_p_expect_term(p);
-#line 528
-    return d;
-}
-
-#line 531
-bool nc_parse_file_with_types(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, const char *const  *known_types, size_t known_count, AstFile *out)
-#line 535
-{
-#line 536
-    Parser p = {0};
-#line 537
-    memset((&p), 0, sizeof(p));
-#line 538
-    (p.arena = arena);
-#line 539
-    (p.intern = intern);
-#line 540
-    (p.diag = diag);
-#line 541
-    (p.toks = toks->items);
-#line 542
-    (p.count = toks->count);
-#line 543
-    (p.file_id = file_id);
-#line 544
-    (p.allow_brace_init = true);
-#line 546
-    size_t errs_before = diag->error_count;
-#line 547
-    for (size_t i = 0; (i < known_count); (++i))
-    {
-#line 548
-        nc_p_register_type((&p), known_types[i]);
-    }
-#line 550
-    nc_p_prescan_types((&p));
-#line 552
-    AstDecl * *decls = NULL;
-#line 553
-    size_t dc = 0;
-#line 554
-    size_t dcap = 0;
-#line 555
-    nc_p_skip_nl((&p));
-#line 556
-    while ((!nc_p_check((&p), TokenKind__TOK_EOF)))
-    {
-#line 557
-        if (nc_p_match((&p), TokenKind__TOK_SEMI))
-        {
-#line 558
-            nc_p_skip_nl((&p));
-#line 559
-            continue;
-        }
-#line 561
-        size_t before = p.pos;
-#line 562
-        AstDecl *d = nc_p_parse_decl((&p));
-#line 563
-        if (dc == dcap)
-        {
-#line 564
-            size_t nc = (dcap ? (dcap * 2) : 32);
-#line 565
-            AstDecl * *nd = (AstDecl * *)(nc_arena_alloc(arena, (nc * sizeof(AstDecl *))));
-#line 567
-            if ((dc > 0))
-            {
-                memcpy(nd, decls, (dc * sizeof(AstDecl *)));
-            }
-#line 568
-            (decls = nd);
-#line 569
-            (dcap = nc);
-        }
-#line 571
-        (decls[dc] = d);
-#line 572
-        (dc += 1);
-#line 573
-        if (p.pos == before)
-        {
-#line 574
-            nc_p_advance((&p));
-        }
-#line 576
-        nc_p_skip_nl((&p));
-    }
-#line 579
-    (out->file_id = file_id);
-#line 580
-    (out->path = path);
-#line 581
-    (out->decls = decls);
-#line 582
-    (out->decl_count = dc);
-#line 583
-    return (diag->error_count == errs_before);
-}
-
-#line 586
-bool nc_parse_file(Arena *arena, InternTable *intern, DiagEngine *diag, uint32_t file_id, const char *path, const TokenList *toks, AstFile *out)
-#line 588
-{
-#line 589
-    return nc_parse_file_with_types(arena, intern, diag, file_id, path, toks, NULL, 0, out);
 }
 
 #line 5 "src/driver/../emit/../sema/sema_prim.nc"
@@ -15592,7 +15594,7 @@ AstType *nc_s_subst_type(Sema *s, const AstType *ty, const char *const  *tparams
 }
 
 #line 47
-static SwitchArm *__nc_f26__nc_clone_arms(Sema *s, const SwitchArm *src, size_t cnt, const char *const  *tp, AstType *const  *ta, size_t n)
+static SwitchArm *__nc_f27__nc_clone_arms(Sema *s, const SwitchArm *src, size_t cnt, const char *const  *tp, AstType *const  *ta, size_t n)
 #line 49
 {
 #line 50
@@ -15746,7 +15748,7 @@ AstExpr *nc_s_clone_expr(Sema *s, const AstExpr *ex, const char *const  *tp, Ast
             if ((ex->arm_count > 0))
             {
 #line 145
-                (out->arms = __nc_f26__nc_clone_arms(s, ex->arms, ex->arm_count, tp, ta, n));
+                (out->arms = __nc_f27__nc_clone_arms(s, ex->arms, ex->arm_count, tp, ta, n));
             }
 #line 148
             break;
@@ -15832,7 +15834,7 @@ AstStmt *nc_s_clone_stmt(Sema *s, const AstStmt *st, const char *const  *tp, Ast
             if ((st->arm_count > 0))
             {
 #line 199
-                (out->arms = __nc_f26__nc_clone_arms(s, st->arms, st->arm_count, tp, ta, n));
+                (out->arms = __nc_f27__nc_clone_arms(s, st->arms, st->arm_count, tp, ta, n));
             }
 #line 202
             break;
@@ -15876,7 +15878,7 @@ AstStmt *nc_s_clone_stmt(Sema *s, const AstStmt *st, const char *const  *tp, Ast
 }
 
 #line 5 "src/driver/../emit/../sema/sema_gen.nc"
-static const char *__nc_f27__nc_prim_pretty_name(TypeKind k)
+static const char *__nc_f28__nc_prim_pretty_name(TypeKind k)
 {
 #line 6
     switch (k) {
@@ -16031,7 +16033,7 @@ const char *nc_s_pretty_type_name(Sema *s, const AstType *ty)
 #line 59
     {
 #line 60
-        nc_sb_append((&sb), __nc_f27__nc_prim_pretty_name(ty->kind));
+        nc_sb_append((&sb), __nc_f28__nc_prim_pretty_name(ty->kind));
     }
 #line 62
     char *copy = nc_arena_strdup(s->arena, nc_sb_cstr((&sb)), sb.len);
@@ -16130,7 +16132,7 @@ bool nc_s_type_eq(Sema *s, const AstType *a, const AstType *b)
 }
 
 #line 102
-static const char *__nc_f27__nc_mangle_generic(Arena *a, const char *base, AstType *const  *targs, size_t n)
+static const char *__nc_f28__nc_mangle_generic(Arena *a, const char *base, AstType *const  *targs, size_t n)
 #line 103
 {
 #line 104
@@ -16156,7 +16158,7 @@ static const char *__nc_f27__nc_mangle_generic(Arena *a, const char *base, AstTy
 }
 
 #line 116
-static void __nc_f27__nc_push_mono(Arena *a, AstDecl * * *arr, size_t *cnt, size_t *cap, AstDecl *d)
+static void __nc_f28__nc_push_mono(Arena *a, AstDecl * * *arr, size_t *cnt, size_t *cap, AstDecl *d)
 #line 117
 {
 #line 118
@@ -16183,7 +16185,7 @@ static void __nc_f27__nc_push_mono(Arena *a, AstDecl * * *arr, size_t *cnt, size
 }
 
 #line 129
-static uint32_t __nc_f27__nc_fn_hash_cstr(const char *s)
+static uint32_t __nc_f28__nc_fn_hash_cstr(const char *s)
 {
 #line 130
     uint32_t h = 2166136261u;
@@ -16200,7 +16202,7 @@ static uint32_t __nc_f27__nc_fn_hash_cstr(const char *s)
 }
 
 #line 138
-static AstDecl *__nc_f27__nc_mono_fn_find(const Sema *s, const char *mname)
+static AstDecl *__nc_f28__nc_mono_fn_find(const Sema *s, const char *mname)
 {
 #line 139
     if (s->mono_fn_cap == 0)
@@ -16210,7 +16212,7 @@ static AstDecl *__nc_f27__nc_mono_fn_find(const Sema *s, const char *mname)
 #line 140
     size_t mask = (s->mono_fn_cap - 1);
 #line 141
-    size_t i = ((size_t)(__nc_f27__nc_fn_hash_cstr(mname)) & mask);
+    size_t i = ((size_t)(__nc_f28__nc_fn_hash_cstr(mname)) & mask);
 #line 142
     while ((s->mono_fn_slots[i] != NULL))
     {
@@ -16228,7 +16230,7 @@ static AstDecl *__nc_f27__nc_mono_fn_find(const Sema *s, const char *mname)
 }
 
 #line 151
-static void __nc_f27__nc_mono_fn_put(Sema *s, AstDecl *d)
+static void __nc_f28__nc_mono_fn_put(Sema *s, AstDecl *d)
 {
 #line 152
     if ((((s->mono_func_count + 1) * 2) >= s->mono_fn_cap))
@@ -16241,7 +16243,7 @@ static void __nc_f27__nc_mono_fn_put(Sema *s, AstDecl *d)
         for (size_t k = 0; (k < s->mono_func_count); (++k))
         {
 #line 157
-            size_t j = ((size_t)(__nc_f27__nc_fn_hash_cstr(s->mono_funcs[k]->c_name)) & (nc - 1));
+            size_t j = ((size_t)(__nc_f28__nc_fn_hash_cstr(s->mono_funcs[k]->c_name)) & (nc - 1));
 #line 159
             while ((ns[j] != NULL))
             (j = ((j + 1) & (nc - 1)));
@@ -16254,7 +16256,7 @@ static void __nc_f27__nc_mono_fn_put(Sema *s, AstDecl *d)
         (s->mono_fn_cap = nc);
     }
 #line 165
-    size_t i = ((size_t)(__nc_f27__nc_fn_hash_cstr(d->c_name)) & (s->mono_fn_cap - 1));
+    size_t i = ((size_t)(__nc_f28__nc_fn_hash_cstr(d->c_name)) & (s->mono_fn_cap - 1));
 #line 166
     while ((s->mono_fn_slots[i] != NULL))
     (i = ((i + 1) & (s->mono_fn_cap - 1)));
@@ -16267,7 +16269,7 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe, AstType *const  *targ
 #line 171
 {
 #line 172
-    const char *mname = __nc_f27__nc_mangle_generic(s->arena, recipe->name, targs, n);
+    const char *mname = __nc_f28__nc_mangle_generic(s->arena, recipe->name, targs, n);
 #line 173
     Symbol *existing = nc_s_lookup_type(s, mname);
 #line 174
@@ -16288,7 +16290,7 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe, AstType *const  *targ
 #line 180
     (inst->type_param_count = 0);
 #line 181
-    __nc_f27__nc_push_mono(s->arena, (&s->mono_structs), (&s->mono_struct_count), (&s->mono_struct_cap), inst);
+    __nc_f28__nc_push_mono(s->arena, (&s->mono_structs), (&s->mono_struct_count), (&s->mono_struct_cap), inst);
 #line 183
     nc_s_add_sym(s, s->global, SymKind__SYM_TYPE, mname, NULL, inst);
 #line 184
@@ -16436,9 +16438,9 @@ AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe, AstType *const  *targ
 #line 254
         (mi->body = nc_s_clone_stmt(s, mr->body, mtp, targs, n));
 #line 255
-        __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), mi);
+        __nc_f28__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), mi);
 #line 257
-        __nc_f27__nc_mono_fn_put(s, mi);
+        __nc_f28__nc_mono_fn_put(s, mi);
 #line 258
         nc_s_add_sym(s, s->global, SymKind__SYM_METHOD, mi->name, mi->ty, mi);
 #line 260
@@ -16578,7 +16580,7 @@ AstType *nc_s_resolve_type(Sema *s, AstType *ty)
 }
 
 #line 330
-static void __nc_f27__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings)
+static void __nc_f28__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings)
 #line 332
 {
 #line 333
@@ -16625,35 +16627,35 @@ static void __nc_f27__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const A
 #line 353
     {
 #line 354
-        __nc_f27__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
     }
     else
 #line 355
     if (((pty->kind == TypeKind__TY_SLICE) && (aty->kind == TypeKind__TY_ARRAY)))
     {
 #line 356
-        __nc_f27__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
     }
     else
 #line 357
     if (((pty->kind == TypeKind__TY_MAP) && (aty->kind == TypeKind__TY_MAP)))
     {
 #line 358
-        __nc_f27__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
 #line 359
-        __nc_f27__nc_infer_from_pair(s, recipe, pty->val_ty, aty->val_ty, bindings);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty->val_ty, aty->val_ty, bindings);
     }
     else
 #line 360
     if (((pty->kind == TypeKind__TY_FN) && (aty->kind == TypeKind__TY_FN)))
     {
 #line 361
-        __nc_f27__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty->base, aty->base, bindings);
 #line 362
         for (size_t k = 0; ((k < pty->param_count) && (k < aty->param_count)); (++k))
         {
 #line 363
-            __nc_f27__nc_infer_from_pair(s, recipe, pty->params[k], aty->params[k], bindings);
+            __nc_f28__nc_infer_from_pair(s, recipe, pty->params[k], aty->params[k], bindings);
         }
     }
 }
@@ -16680,12 +16682,12 @@ bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args,
             if ((((fs != NULL) && (fs->kind == SymKind__SYM_FUNC)) && (fs->decl != NULL)))
             {
 #line 380
-                __nc_f27__nc_infer_from_pair(s, recipe, pty->base, fs->decl->ty, binds);
+                __nc_f28__nc_infer_from_pair(s, recipe, pty->base, fs->decl->ty, binds);
 #line 381
                 for (size_t k = 0; ((k < pty->param_count) && (k < fs->decl->param_count)); (++k))
                 {
 #line 383
-                    __nc_f27__nc_infer_from_pair(s, recipe, pty->params[k], fs->decl->params[k].ty, binds);
+                    __nc_f28__nc_infer_from_pair(s, recipe, pty->params[k], fs->decl->params[k].ty, binds);
                 }
 #line 386
                 continue;
@@ -16699,7 +16701,7 @@ bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args,
             (at = nc_s_check_expr(s, args[i], NULL));
         }
 #line 391
-        __nc_f27__nc_infer_from_pair(s, recipe, pty, at, binds);
+        __nc_f28__nc_infer_from_pair(s, recipe, pty, at, binds);
     }
 #line 393
     for (size_t i = 0; (i < n); (++i))
@@ -16721,9 +16723,9 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, s
 #line 402
 {
 #line 403
-    const char *mname = __nc_f27__nc_mangle_generic(s->arena, recipe->name, targs, n);
+    const char *mname = __nc_f28__nc_mangle_generic(s->arena, recipe->name, targs, n);
 #line 404
-    AstDecl *found = __nc_f27__nc_mono_fn_find(s, mname);
+    AstDecl *found = __nc_f28__nc_mono_fn_find(s, mname);
 #line 405
     if (found != NULL)
     {
@@ -16835,9 +16837,9 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, s
 #line 462
     (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
 #line 464
-    __nc_f27__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
+    __nc_f28__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
 #line 466
-    __nc_f27__nc_mono_fn_put(s, inst);
+    __nc_f28__nc_mono_fn_put(s, inst);
 #line 468
     AstDecl *prev_fn = s->cur_fn;
 #line 469
@@ -16883,7 +16885,7 @@ AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, s
 }
 
 #line 5 "src/driver/../emit/../sema/sema_member.nc"
-static bool __nc_f28__nc_is_classic_c_prim(TypeKind k)
+static bool __nc_f29__nc_is_classic_c_prim(TypeKind k)
 {
 #line 6
     switch (k) {
@@ -17368,7 +17370,7 @@ AstType *nc_s_check_member(Sema *s, AstExpr *e, bool is_callee)
         }
         else
 #line 269
-        if ((is_callee && __nc_f28__nc_is_classic_c_prim(target->kind)))
+        if ((is_callee && __nc_f29__nc_is_classic_c_prim(target->kind)))
         {
 #line 270
             nc_diag_error_hint(s->diag, e->loc, "use a NeoC primitive type (i32, f64, char, ...)", "primitive methods are only supported on NeoC primitive types");
@@ -17411,7 +17413,7 @@ AstType *nc_s_check_member(Sema *s, AstExpr *e, bool is_callee)
 }
 
 #line 5 "src/driver/../emit/../sema/sema_call.nc"
-static bool __nc_f29__nc_is_c_str_lit_expr(const AstExpr *a)
+static bool __nc_f30__nc_is_c_str_lit_expr(const AstExpr *a)
 {
 #line 6
     if (a == NULL)
@@ -17429,14 +17431,14 @@ static bool __nc_f29__nc_is_c_str_lit_expr(const AstExpr *a)
     if (a->kind == ExprKind__EX_TERNARY)
     {
 #line 12
-        return (__nc_f29__nc_is_c_str_lit_expr(a->b) && __nc_f29__nc_is_c_str_lit_expr(a->c));
+        return (__nc_f30__nc_is_c_str_lit_expr(a->b) && __nc_f30__nc_is_c_str_lit_expr(a->c));
     }
 #line 14
     return false;
 }
 
 #line 17
-static bool __nc_f29__nc_is_c_printf_api(const char *name)
+static bool __nc_f30__nc_is_c_printf_api(const char *name)
 {
 #line 18
     if (name == NULL)
@@ -17448,7 +17450,7 @@ static bool __nc_f29__nc_is_c_printf_api(const char *name)
 }
 
 #line 23
-static bool __nc_f29__nc_is_interp_host(const Sema *s, const AstExpr *callee)
+static bool __nc_f30__nc_is_interp_host(const Sema *s, const AstExpr *callee)
 {
 #line 24
     if ((((callee == NULL) || (callee->kind != ExprKind__EX_IDENT)) || (callee->text == NULL)))
@@ -17468,7 +17470,7 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected)
 #line 33
     AstType *res = NULL;
 #line 34
-    bool host = __nc_f29__nc_is_interp_host(s, e->a);
+    bool host = __nc_f30__nc_is_interp_host(s, e->a);
 #line 35
     if (host)
     {
@@ -18003,9 +18005,9 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected)
 #line 296
         AstType *at = nc_s_check_expr(s, e->args[i], ep);
 #line 297
-        bool is_va = ((((fdecl != NULL) && fdecl->is_c_varargs) && (i >= fdecl->param_count)) || ((((fdecl == NULL) && (e->a != NULL)) && (e->a->kind == ExprKind__EX_IDENT)) && __nc_f29__nc_is_c_printf_api(e->a->text)));
+        bool is_va = ((((fdecl != NULL) && fdecl->is_c_varargs) && (i >= fdecl->param_count)) || ((((fdecl == NULL) && (e->a != NULL)) && (e->a->kind == ExprKind__EX_IDENT)) && __nc_f30__nc_is_c_printf_api(e->a->text)));
 #line 302
-        if ((((is_va && (at != NULL)) && (at->kind == TypeKind__TY_STR)) && (!__nc_f29__nc_is_c_str_lit_expr(e->args[i]))))
+        if ((((is_va && (at != NULL)) && (at->kind == TypeKind__TY_STR)) && (!__nc_f30__nc_is_c_str_lit_expr(e->args[i]))))
 #line 303
         {
 #line 304
@@ -18019,7 +18021,7 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected)
 }
 
 #line 5 "src/driver/../emit/../sema/sema_stmt.nc"
-static bool __nc_f30__nc_expr_is_exit_call(const AstExpr *e)
+static bool __nc_f31__nc_expr_is_exit_call(const AstExpr *e)
 {
 #line 6
     if (e == NULL)
@@ -18061,7 +18063,7 @@ bool nc_s_stmt_always_exits(const AstStmt *st)
             return true;
         case StmtKind__ST_EXPR:
 #line 26
-            return __nc_f30__nc_expr_is_exit_call(st->expr);
+            return __nc_f31__nc_expr_is_exit_call(st->expr);
         case StmtKind__ST_BLOCK:
 #line 28
             for (size_t i = 0; (i < st->stmt_count); (++i))
@@ -18084,7 +18086,7 @@ bool nc_s_stmt_always_exits(const AstStmt *st)
 }
 
 #line 41
-static bool __nc_f30__nc_member_eq_enum_lit(const AstExpr *mem, const AstExpr *lit, const AstType *st_ty)
+static bool __nc_f31__nc_member_eq_enum_lit(const AstExpr *mem, const AstExpr *lit, const AstType *st_ty)
 #line 42
 {
 #line 43
@@ -18110,7 +18112,7 @@ static bool __nc_f30__nc_member_eq_enum_lit(const AstExpr *mem, const AstExpr *l
 }
 
 #line 53
-static bool __nc_f30__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const AstType *st_ty)
+static bool __nc_f31__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const AstType *st_ty)
 #line 54
 {
 #line 55
@@ -18125,7 +18127,7 @@ static bool __nc_f30__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const A
         return (((a->text != NULL) && (b->text != NULL)) && (strcmp(a->text, b->text) == 0));
     }
 #line 60
-    if ((__nc_f30__nc_member_eq_enum_lit(a, b, st_ty) || __nc_f30__nc_member_eq_enum_lit(b, a, st_ty)))
+    if ((__nc_f31__nc_member_eq_enum_lit(a, b, st_ty) || __nc_f31__nc_member_eq_enum_lit(b, a, st_ty)))
     {
 #line 61
         return true;
@@ -18147,7 +18149,7 @@ static bool __nc_f30__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const A
     if ((((a->kind == ExprKind__EX_UNARY) && (b->kind == ExprKind__EX_UNARY)) && (a->op == b->op)))
     {
 #line 71
-        return __nc_f30__nc_pat_expr_eq(a->a, b->a, st_ty);
+        return __nc_f31__nc_pat_expr_eq(a->a, b->a, st_ty);
     }
 #line 73
     if (a->kind == b->kind)
@@ -18172,7 +18174,7 @@ static bool __nc_f30__nc_pat_expr_eq(const AstExpr *a, const AstExpr *b, const A
 }
 
 #line 85
-static bool __nc_f30__nc_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b, const AstType *st_ty)
+static bool __nc_f31__nc_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b, const AstType *st_ty)
 #line 86
 {
 #line 87
@@ -18196,13 +18198,13 @@ static bool __nc_f30__nc_pat_eq(const SwitchArmPat *a, const SwitchArmPat *b, co
 #line 91
         if (a->is_open_low)
         {
-            return __nc_f30__nc_pat_expr_eq(a->hi, b->hi, st_ty);
+            return __nc_f31__nc_pat_expr_eq(a->hi, b->hi, st_ty);
         }
 #line 92
-        return (__nc_f30__nc_pat_expr_eq(a->lo, b->lo, st_ty) && __nc_f30__nc_pat_expr_eq(a->hi, b->hi, st_ty));
+        return (__nc_f31__nc_pat_expr_eq(a->lo, b->lo, st_ty) && __nc_f31__nc_pat_expr_eq(a->hi, b->hi, st_ty));
     }
 #line 95
-    return __nc_f30__nc_pat_expr_eq(a->lo, b->lo, st_ty);
+    return __nc_f31__nc_pat_expr_eq(a->lo, b->lo, st_ty);
 }
 
 #line 98
@@ -18271,7 +18273,7 @@ void nc_s_check_switch_dups(Sema *s, const SwitchArm *arms, size_t arm_count, co
                 for (size_t pj = 0; (pj < pmax); (++pj))
                 {
 #line 124
-                    if (__nc_f30__nc_pat_eq((&prev->pats[pj]), pt, st_ty))
+                    if (__nc_f31__nc_pat_eq((&prev->pats[pj]), pt, st_ty))
                     {
 #line 125
                         SourceLoc loc = sw_loc;
@@ -19061,37 +19063,37 @@ void nc_s_check_stmt(Sema *s, AstStmt *st)
     }
 }
 
-#line 5 "src/driver/../emit/../sema/sema_expr.nc"
+#line 6 "src/driver/../emit/../sema/sema_expr.nc"
 bool nc_s_expr_touches_self(const AstExpr *e)
 {
-#line 6
+#line 7
     while ((e != NULL))
     {
-#line 7
+#line 8
         if ((((e->kind == ExprKind__EX_IDENT) && (e->text != NULL)) && (strcmp(e->text, "self") == 0)))
         {
-#line 8
+#line 9
             return true;
         }
-#line 9
+#line 10
         if (((e->kind == ExprKind__EX_MEMBER) || (e->kind == ExprKind__EX_INDEX)))
         {
-#line 10
-            (e = e->a);
 #line 11
+            (e = e->a);
+#line 12
             continue;
         }
-#line 13
+#line 14
         return false;
     }
-#line 15
+#line 16
     return false;
 }
 
-#line 18
-static bool __nc_f31__nc_is_assign_op(TokenKind op)
-{
 #line 19
+static bool __nc_f32__nc_is_assign_op(TokenKind op)
+{
+#line 20
     switch (op) {
         case TokenKind__TOK_EQ:
         case TokenKind__TOK_PLUSEQ:
@@ -19104,1123 +19106,1140 @@ static bool __nc_f31__nc_is_assign_op(TokenKind op)
         case TokenKind__TOK_CARETEQ:
         case TokenKind__TOK_LSHIFTEQ:
         case TokenKind__TOK_RSHIFTEQ:
-#line 24
+#line 25
             return true;
         default:
-#line 26
+#line 27
             return false;
     }
 }
 
-#line 30
-static AstType *__nc_f31__nc_check_compound(Sema *s, AstExpr *e, AstType *expected)
-{
 #line 31
-    if (e->target_type != NULL)
-    {
-#line 32
-        (e->target_type = nc_s_resolve_type(s, e->target_type));
-#line 33
-        nc_std_mark_type(s->usage, e->target_type);
-    }
-#line 35
-    AstType *res = ((e->target_type != NULL) ? e->target_type : expected);
-#line 36
-    AstDecl *sd = NULL;
-#line 37
-    if (((res != NULL) && (res->kind == TypeKind__TY_NAMED)))
-    {
-#line 38
-        (sd = nc_s_resolve_type_decl(s, res));
-    }
-#line 40
-    bool is_arr = (((res != NULL) && (res->kind == TypeKind__TY_ARRAY)) && (res->base != NULL));
-#line 41
-    for (size_t i = 0; (i < e->init_count); (++i))
-    {
-#line 42
-        AstType *fexp = NULL;
-#line 43
-        if (is_arr)
-        {
-#line 44
-            (fexp = res->base);
-        }
-        else
-#line 45
-        if (((sd != NULL) && (sd->kind == DeclKind__DK_STRUCT)))
-        {
-#line 46
-            if (e->inits[i].is_designator_field)
-            {
-#line 47
-                for (size_t fi = 0; (fi < sd->field_count); (++fi))
-                {
-#line 48
-                    if (strcmp(sd->fields[fi].name, e->inits[i].field_name) == 0)
-#line 49
-                    {
-#line 50
-                        (fexp = sd->fields[fi].ty);
-#line 51
-                        break;
-                    }
-                }
-            }
-            else
-#line 54
-            if ((i < sd->field_count))
-            {
-#line 55
-                (fexp = sd->fields[i].ty);
-            }
-        }
-#line 58
-        nc_s_check_expr(s, e->inits[i].value, fexp);
-    }
-#line 60
-    if ((((sd != NULL) && (sd->kind == DeclKind__DK_STRUCT)) && ((e->init_count == 0) || e->inits[0].is_designator_field)))
-#line 61
-    {
-#line 62
-        size_t add = 0;
-#line 63
-        for (size_t fi = 0; (fi < sd->field_count); (++fi))
-        {
-#line 64
-            if (sd->fields[fi].def_val == NULL)
-            {
-                continue;
-            }
-#line 65
-            bool present = false;
-#line 66
-            for (size_t i = 0; (i < e->init_count); (++i))
-            {
-#line 67
-                if ((e->inits[i].is_designator_field && (strcmp(e->inits[i].field_name, sd->fields[fi].name) == 0)))
-#line 69
-                {
-#line 70
-                    (present = true);
-#line 71
-                    break;
-                }
-            }
-#line 74
-            if ((!present))
-            {
-                (add += 1);
-            }
-        }
-#line 76
-        if ((add > 0))
-        {
-#line 77
-            size_t orig = e->init_count;
-#line 78
-            size_t nc = (orig + add);
-#line 79
-            InitItem *ni = (InitItem *)(nc_arena_alloc(s->arena, (nc * sizeof(InitItem))));
-#line 81
-            if ((orig > 0))
-            {
-                memcpy(ni, e->inits, (orig * sizeof(InitItem)));
-            }
-#line 82
-            size_t wi = orig;
-#line 83
-            for (size_t fi = 0; (fi < sd->field_count); (++fi))
-            {
-#line 84
-                if (sd->fields[fi].def_val == NULL)
-                {
-                    continue;
-                }
-#line 85
-                bool present = false;
-#line 86
-                for (size_t i = 0; (i < orig); (++i))
-                {
-#line 87
-                    if ((e->inits[i].is_designator_field && (strcmp(e->inits[i].field_name, sd->fields[fi].name) == 0)))
-#line 89
-                    {
-#line 90
-                        (present = true);
-#line 91
-                        break;
-                    }
-                }
-#line 94
-                if ((!present))
-                {
-#line 95
-                    memset((&ni[wi]), 0, sizeof(InitItem));
-#line 96
-                    (ni[wi].is_designator_field = true);
-#line 97
-                    (ni[wi].field_name = sd->fields[fi].name);
-#line 98
-                    (ni[wi].value = sd->fields[fi].def_val);
-#line 99
-                    (wi += 1);
-                }
-            }
-#line 102
-            (e->inits = ni);
-#line 103
-            (e->init_count = nc);
-        }
-    }
-#line 106
-    return res;
-}
-
-#line 109
 AstType *nc_s_check_expr(Sema *s, AstExpr *e, AstType *expected)
 {
-#line 110
+#line 32
     if (e == NULL)
     {
         return NULL;
     }
-#line 111
+#line 33
     AstType *res = NULL;
-#line 112
+#line 34
     switch (e->kind) {
         case ExprKind__EX_INT:
-#line 114
+#line 36
             (res = nc_s_prim_type(s, nc_s_int_lit_kind(e->text, e->text_len)));
-#line 115
+#line 37
             break;
         case ExprKind__EX_FLOAT:
-#line 116
+#line 38
             {
-#line 117
+#line 39
                 bool is_f32 = ((e->text_len > 0) && ((e->text[(e->text_len - 1)] == 'f') || (e->text[(e->text_len - 1)] == 'F')));
-#line 120
+#line 42
                 (res = nc_s_prim_type(s, (is_f32 ? TypeKind__TY_F32 : TypeKind__TY_F64)));
-#line 121
+#line 43
                 break;
             }
         case ExprKind__EX_BOOL:
-#line 124
+#line 46
             (s->usage->headers |= NC_STD_STDBOOL);
-#line 125
+#line 47
             (res = nc_s_prim_type(s, TypeKind__TY_BOOL));
-#line 126
+#line 48
             break;
         case ExprKind__EX_CHAR:
-#line 128
+#line 50
             (res = nc_s_prim_type(s, TypeKind__TY_CHAR));
-#line 129
+#line 51
             break;
         case ExprKind__EX_WCHAR:
-#line 131
+#line 53
             (s->usage->headers |= NC_STD_WCHAR);
-#line 132
+#line 54
             (res = nc_s_prim_type(s, TypeKind__TY_WCHAR));
-#line 133
+#line 55
             break;
         case ExprKind__EX_STRING:
         case ExprKind__EX_RAW_STRING:
-#line 136
+#line 58
             if (((((expected != NULL) && (expected->kind == TypeKind__TY_PTR)) && (expected->base != NULL)) && ((expected->base->kind == TypeKind__TY_CHAR) || (expected->base->kind == TypeKind__TY_VOID))))
-#line 139
+#line 61
             {
-#line 140
+#line 62
                 (res = expected);
             }
             else
-#line 141
+#line 63
             {
-#line 142
+#line 64
                 (s->usage->headers |= (NC_STD_STDINT | NC_STD_STDDEF));
-#line 143
+#line 65
                 (s->usage->rt_str = true);
-#line 144
+#line 66
                 (res = nc_s_prim_type(s, TypeKind__TY_STR));
             }
-#line 146
+#line 68
             break;
         case ExprKind__EX_WSTRING:
-#line 148
+#line 70
             (s->usage->headers |= (NC_STD_WCHAR | NC_STD_STDDEF));
-#line 149
+#line 71
             if (((((expected != NULL) && (expected->kind == TypeKind__TY_PTR)) && (expected->base != NULL)) && (expected->base->kind == TypeKind__TY_WCHAR)))
-#line 150
+#line 72
             {
-#line 151
+#line 73
                 (res = expected);
             }
             else
-#line 152
+#line 74
             {
-#line 153
+#line 75
                 (s->usage->rt_wstr = true);
-#line 154
+#line 76
                 (res = nc_s_prim_type(s, TypeKind__TY_WSTR));
             }
-#line 156
+#line 78
             break;
         case ExprKind__EX_INTERP:
-#line 158
+#line 80
             (res = nc_s_check_interp(s, e, expected));
-#line 159
+#line 81
             break;
         case ExprKind__EX_ENUM_LIT:
-#line 160
+#line 82
             {
-#line 161
+#line 83
                 AstDecl *ed = nc_s_resolve_type_decl(s, expected);
-#line 162
+#line 84
                 if (((ed == NULL) || (((ed->kind != DeclKind__DK_ENUM) && (ed->kind != DeclKind__DK_ERROR)) && (ed->kind != DeclKind__DK_TAGGED_UNION))))
-#line 163
+#line 85
                 {
-#line 164
+#line 86
                     nc_diag_error_hintf(s->diag, e->loc, "qualify explicitly as EnumType.Variant", "cannot infer enum type for '.%s'", e->text);
                 }
                 else
-#line 168
+#line 90
                 {
-#line 169
+#line 91
                     (e->target_type = expected);
-#line 170
+#line 92
                     if (ed->kind == DeclKind__DK_TAGGED_UNION)
                     {
-#line 171
+#line 93
                         StrBuf cb = {0};
-#line 172
+#line 94
                         nc_sb_init((&cb));
-#line 173
+#line 95
                         nc_sb_printf((&cb), "%s__%s", ed->name, e->text);
-#line 174
+#line 96
                         (e->tagged_ctor = nc_arena_strdup(s->arena, nc_sb_cstr((&cb)), cb.len));
-#line 176
+#line 98
                         nc_sb_free((&cb));
                     }
-#line 178
+#line 100
                     (res = expected);
                 }
-#line 180
+#line 102
                 break;
             }
         case ExprKind__EX_IDENT:
-#line 182
+#line 104
             {
-#line 183
+#line 105
                 if (e->text == s->id_nil)
                 {
-#line 184
+#line 106
                     (s->usage->headers |= NC_STD_STDDEF);
-#line 185
+#line 107
                     (res = nc_s_make_type(s, TypeKind__TY_PTR, e->loc));
-#line 186
+#line 108
                     (res->base = nc_s_prim_type(s, TypeKind__TY_VOID));
-#line 187
+#line 109
                     break;
                 }
-#line 189
+#line 111
                 if (e->text == s->id_EmptyError)
                 {
-#line 190
+#line 112
                     nc_std_req_error(s->usage, s->arena, "NC_ERR_EmptyError", "EmptyError");
-#line 192
+#line 114
                     (s->usage->rt_empty_err = true);
-#line 193
+#line 115
                     (res = nc_s_prim_type(s, TypeKind__TY_ERROR));
-#line 194
+#line 116
                     break;
                 }
-#line 196
+#line 118
                 Symbol *sym = nc_s_lookup(s, e->text);
-#line 197
+#line 119
                 if (sym != NULL)
                 {
-#line 198
+#line 120
                     (e->resolved_fn = sym->c_name);
-#line 199
+#line 121
                     (res = sym->ty);
                 }
                 else
-#line 200
+#line 122
                 if ((((e->text != NULL) && (e->text[0] == '_')) && (e->text[1] == '\0')))
-#line 201
+#line 123
                 {
-#line 202
+#line 124
                     nc_diag_error_hint(s->diag, e->loc, "give the variable or parameter a name to read it", "'_' is a discard placeholder and cannot be read");
                 }
                 else
-#line 206
+#line 128
                 if (nc_std_mark_symbol(s->usage, e->text))
                 {
-#line 207
+#line 129
                     (res = NULL);
                 }
-#line 209
+#line 131
                 break;
             }
         case ExprKind__EX_MEMBER:
-#line 212
+#line 134
             (res = nc_s_check_member(s, e, false));
-#line 213
+#line 135
             break;
         case ExprKind__EX_CALL:
-#line 215
+#line 137
             (res = nc_s_check_call(s, e, expected));
-#line 216
+#line 138
             break;
         case ExprKind__EX_ALLOC:
-#line 217
+#line 139
             {
-#line 218
+#line 140
                 (s->usage->headers |= NC_STD_STDLIB);
-#line 219
+#line 141
                 (s->usage->rt_oom_err = true);
-#line 220
+#line 142
                 nc_std_req_error(s->usage, s->arena, "NC_ERR_OutOfMemory", "OutOfMemory");
-#line 222
+#line 144
                 nc_std_mark_type(s->usage, e->target_type);
-#line 223
+#line 145
                 for (size_t i = 0; (i < e->arg_count); (++i))
                 {
-#line 224
+#line 146
                     nc_s_check_expr(s, e->args[i], NULL);
                 }
-#line 226
+#line 148
                 AstType *pt = nc_s_make_type(s, TypeKind__TY_PTR, e->loc);
-#line 227
+#line 149
                 (pt->base = e->target_type);
-#line 228
+#line 150
                 AstType *rt = nc_s_make_type(s, TypeKind__TY_RESULT, e->loc);
-#line 229
+#line 151
                 (rt->base = pt);
-#line 230
+#line 152
                 nc_std_req_result(s->usage, s->arena, pt);
-#line 231
+#line 153
                 (res = rt);
-#line 232
+#line 154
                 break;
             }
         case ExprKind__EX_EMBED:
-#line 234
+#line 156
             {
-#line 235
+#line 157
                 (s->usage->headers |= (NC_STD_STDINT | NC_STD_STDDEF));
-#line 236
+#line 158
                 AstType *u8t = nc_s_make_type(s, TypeKind__TY_U8, e->loc);
-#line 237
+#line 159
                 (u8t->is_const = true);
-#line 238
+#line 160
                 nc_std_req_slice(s->usage, s->arena, u8t);
-#line 239
+#line 161
                 (res = nc_s_make_type(s, TypeKind__TY_SLICE, e->loc));
-#line 240
+#line 162
                 (res->base = u8t);
-#line 241
+#line 163
                 break;
             }
         case ExprKind__EX_TODO:
-#line 244
+#line 166
             (s->usage->rt_trap = true);
-#line 245
+#line 167
             (res = nc_s_make_type(s, TypeKind__TY_VOID, e->loc));
-#line 246
+#line 168
             break;
         case ExprKind__EX_VA_ARG:
-#line 248
+#line 170
             (s->usage->headers |= NC_STD_STDARG);
-#line 249
+#line 171
             nc_s_check_expr(s, e->a, NULL);
-#line 250
+#line 172
             (e->target_type = nc_s_resolve_type(s, e->target_type));
-#line 251
+#line 173
             (res = e->target_type);
-#line 252
+#line 174
             break;
         case ExprKind__EX_NAMEOF:
-#line 254
+#line 176
             (s->usage->headers |= (NC_STD_STDINT | NC_STD_STDDEF));
-#line 255
+#line 177
             (s->usage->rt_str = true);
-#line 256
+#line 178
             (res = nc_s_make_type(s, TypeKind__TY_STR, e->loc));
-#line 257
+#line 179
             break;
         case ExprKind__EX_TYPEINFO:
-#line 259
+#line 181
             (e->target_type = nc_s_resolve_type(s, e->target_type));
-#line 260
+#line 182
             nc_std_mark_type(s->usage, e->target_type);
-#line 261
+#line 183
             (s->usage->rt_typeinfo = true);
-#line 262
+#line 184
             (s->usage->rt_str = true);
-#line 263
+#line 185
             (res = nc_s_make_type(s, TypeKind__TY_NAMED, e->loc));
-#line 264
+#line 186
             (res->name = nc_intern_cstr(s->intern, "nc_type_info"));
-#line 265
+#line 187
             break;
         case ExprKind__EX_COMPTIME_SWITCH:
-#line 266
+#line 188
             {
-#line 267
+#line 189
                 AstType *scrut = nc_s_resolve_type(s, e->target_type);
-#line 268
+#line 190
                 AstExpr *chosen = NULL;
-#line 269
+#line 191
                 AstExpr *def_ex = NULL;
-#line 270
+#line 192
                 for (size_t i = 0; (i < e->arm_count); (++i))
                 {
-#line 271
+#line 193
                     SwitchArm *arm = (&e->arms[i]);
-#line 272
+#line 194
                     if (arm->is_default)
                     {
                         (def_ex = arm->body_expr);
                         continue;
                     }
-#line 273
+#line 195
                     for (size_t j = 0; (j < arm->pat_count); (++j))
                     {
-#line 274
+#line 196
                         AstType *pt = nc_s_resolve_type(s, arm->pats[j].pat_type);
-#line 275
+#line 197
                         if (nc_s_type_eq(s, scrut, pt))
                         {
-#line 276
+#line 198
                             (chosen = arm->body_expr);
                             break;
                         }
                     }
-#line 279
+#line 201
                     if (chosen != NULL)
                     {
                         break;
                     }
                 }
-#line 281
+#line 203
                 if (chosen == NULL)
                 {
                     (chosen = def_ex);
                 }
-#line 282
+#line 204
                 if (chosen == NULL)
                 {
-#line 283
+#line 205
                     nc_diag_error(s->diag, e->loc, "no matching arm in comptime switch");
-#line 285
+#line 207
                     break;
                 }
-#line 287
+#line 209
                 (e->a = chosen);
-#line 288
+#line 210
                 (res = nc_s_check_expr(s, chosen, expected));
-#line 289
+#line 211
                 break;
             }
         case ExprKind__EX_IN_RANGE:
-#line 292
+#line 214
             nc_s_check_expr(s, e->a, NULL);
-#line 293
+#line 215
             nc_s_check_expr(s, e->b, e->a->ty);
-#line 294
+#line 216
             nc_s_check_expr(s, e->c, e->a->ty);
-#line 295
+#line 217
             (s->usage->headers |= NC_STD_STDBOOL);
-#line 296
+#line 218
             (res = nc_s_make_type(s, TypeKind__TY_BOOL, e->loc));
-#line 297
+#line 219
             break;
         case ExprKind__EX_BINARY:
-#line 298
+#line 220
             {
-#line 299
+#line 221
                 if ((((((((e->op == TokenKind__TOK_EQ) && (e->a != NULL)) && (e->a->kind == ExprKind__EX_IDENT)) && (e->a->text != NULL)) && (e->a->text[0] == '_')) && (e->a->text[1] == '\0')) && (nc_s_lookup(s, "_") == NULL)))
-#line 301
+#line 223
                 {
-#line 302
+#line 224
                     AstType *rt = nc_s_check_expr(s, e->b, NULL);
-#line 303
+#line 225
                     if (((((rt != NULL) && (rt->kind == TypeKind__TY_RESULT)) && (e->b->kind != ExprKind__EX_CATCH)) && (!((e->b->kind == ExprKind__EX_POSTFIX) && (e->b->op == TokenKind__TOK_QUESTION)))))
-#line 305
+#line 227
                     {
-#line 306
+#line 228
                         (e->b->auto_unwrap = true);
-#line 307
+#line 229
                         (s->usage->rt_trap = true);
-#line 308
+#line 230
                         (rt = rt->base);
                     }
-#line 310
+#line 232
                     (e->is_discard_assign = true);
-#line 311
+#line 233
                     (res = ((rt != NULL) ? rt : nc_s_make_type(s, TypeKind__TY_VOID, e->loc)));
-#line 312
+#line 234
                     break;
                 }
-#line 314
+#line 236
                 AstType *lt = nc_s_check_expr(s, e->a, NULL);
-#line 315
+#line 237
                 if (((((lt != NULL) && (lt->kind == TypeKind__TY_RESULT)) && (e->a->kind != ExprKind__EX_CATCH)) && (!((e->a->kind == ExprKind__EX_POSTFIX) && (e->a->op == TokenKind__TOK_QUESTION)))))
-#line 317
+#line 239
                 {
-#line 318
+#line 240
                     (e->a->auto_unwrap = true);
-#line 319
+#line 241
                     (s->usage->rt_trap = true);
-#line 320
+#line 242
                     (lt = lt->base);
                 }
-#line 322
+#line 244
                 AstType *rt = nc_s_check_expr(s, e->b, lt);
-#line 323
+#line 245
                 if (((((rt != NULL) && (rt->kind == TypeKind__TY_RESULT)) && (e->b->kind != ExprKind__EX_CATCH)) && (!((e->b->kind == ExprKind__EX_POSTFIX) && (e->b->op == TokenKind__TOK_QUESTION)))))
-#line 325
+#line 247
                 {
-#line 326
+#line 248
                     (e->b->auto_unwrap = true);
-#line 327
+#line 249
                     (s->usage->rt_trap = true);
-#line 328
+#line 250
                     (rt = rt->base);
                 }
-#line 330
-                if (__nc_f31__nc_is_assign_op(e->op))
+#line 252
+                if (__nc_f32__nc_is_assign_op(e->op))
                 {
-#line 331
+#line 253
                     nc_s_check_const_mut(s, e->a, e->loc);
-#line 332
+#line 254
                     if (nc_s_expr_touches_self(e->a))
                     {
                         (s->saw_self_mut = true);
                     }
                 }
-#line 334
+#line 256
                 if (((((((e->op == TokenKind__TOK_EQ) && (e->a != NULL)) && (e->a->kind == ExprKind__EX_INDEX)) && (e->a->a != NULL)) && (e->a->a->ty != NULL)) && (e->a->a->ty->kind == TypeKind__TY_MAP)))
-#line 336
+#line 258
                 {
-#line 337
+#line 259
                     AstType *mt = e->a->a->ty;
-#line 338
+#line 260
                     AstType *kt = e->a->b->ty;
-#line 339
+#line 261
                     if (((kt != NULL) && (!nc_s_type_eq(s, kt, mt->base))))
                     {
-#line 340
+#line 262
                         nc_diag_error_hint(s->diag, e->a->b->loc, "pass a key of exact map key type", "map key type mismatch");
                     }
-#line 344
+#line 266
                     (e->is_map_set = true);
-#line 345
+#line 267
                     (res = mt->val_ty);
-#line 346
+#line 268
                     break;
                 }
-#line 348
+#line 270
                 if ((((e->op == TokenKind__TOK_PLUSEQ) && (lt != NULL)) && (lt->kind == TypeKind__TY_STR)))
                 {
-#line 349
+#line 271
                     if (lt->is_const)
                     {
-#line 350
+#line 272
                         nc_diag_error_hint(s->diag, e->loc, "declare the variable as mutable 'str'", "cannot append with '+=' to 'const str'");
                     }
-#line 355
+#line 277
                     (s->usage->rt_str = true);
-#line 356
+#line 278
                     (s->usage->rt_str_own = true);
-#line 357
+#line 279
                     (s->usage->rt_trap = true);
-#line 358
+#line 280
                     (res = lt);
-#line 359
+#line 281
                     break;
                 }
-#line 361
+#line 283
                 if (((((e->op == TokenKind__TOK_EQEQ) || (e->op == TokenKind__TOK_BANGEQ)) && (lt != NULL)) && ((lt->kind == TypeKind__TY_STR) || (lt->kind == TypeKind__TY_WSTR))))
-#line 362
+#line 284
                 {
-#line 363
+#line 285
                     (s->usage->headers |= (NC_STD_STRING | NC_STD_STDBOOL));
-#line 364
+#line 286
                     if (lt->kind == TypeKind__TY_STR)
                     {
                         (s->usage->rt_str_eq = true);
                     }
                     else
                     {
-#line 365
+#line 287
                         (s->usage->rt_wstr_eq = true);
                     }
-#line 366
+#line 288
                     (res = nc_s_make_type(s, TypeKind__TY_BOOL, e->loc));
                 }
                 else
-#line 367
+#line 289
                 if (e->op == TokenKind__TOK_QQUESTION)
                 {
-#line 368
+#line 290
                     (res = ((lt != NULL) ? lt : rt));
                 }
                 else
-#line 369
+#line 291
                 if ((((e->op == TokenKind__TOK_PLUS_PIPE) || (e->op == TokenKind__TOK_MINUS_PIPE)) || (e->op == TokenKind__TOK_STAR_PIPE)))
-#line 370
+#line 292
                 {
-#line 371
+#line 293
                     TypeKind tk = ((lt != NULL) ? lt->kind : TypeKind__TY_I32);
-#line 372
+#line 294
                     (s->usage->rt_sat_mask |= nc_s_sat_bit(tk));
-#line 373
+#line 295
                     (s->usage->headers |= ((NC_STD_STDINT | NC_STD_STDDEF) | NC_STD_LIMITS));
-#line 375
+#line 297
                     (res = lt);
                 }
                 else
-#line 376
+#line 298
                 if ((((((((((e->op == TokenKind__TOK_EQEQ) || (e->op == TokenKind__TOK_BANGEQ)) || (e->op == TokenKind__TOK_LT)) || (e->op == TokenKind__TOK_LTEQ)) || (e->op == TokenKind__TOK_GT)) || (e->op == TokenKind__TOK_GTEQ)) || (e->op == TokenKind__TOK_AMPAMP)) || (e->op == TokenKind__TOK_PIPEPIPE)) || (e->op == TokenKind__TOK_KW_IN)))
-#line 380
+#line 302
                 {
-#line 381
+#line 303
                     (s->usage->headers |= NC_STD_STDBOOL);
-#line 382
+#line 304
                     (res = nc_s_make_type(s, TypeKind__TY_BOOL, e->loc));
                 }
                 else
-#line 383
+#line 305
                 {
-#line 384
+#line 306
                     (res = ((lt != NULL) ? lt : rt));
                 }
-#line 386
+#line 308
                 break;
             }
         case ExprKind__EX_UNARY:
-#line 388
+#line 310
             {
-#line 389
+#line 311
                 AstType *ot = nc_s_check_expr(s, e->a, NULL);
-#line 390
+#line 312
                 if (((e->op == TokenKind__TOK_PLUSPLUS) || (e->op == TokenKind__TOK_MINUSMINUS)))
                 {
-#line 391
+#line 313
                     nc_s_check_const_mut(s, e->a, e->loc);
-#line 392
+#line 314
                     if (nc_s_expr_touches_self(e->a))
                     {
                         (s->saw_self_mut = true);
                     }
                 }
-#line 394
+#line 316
                 if (((e->op == TokenKind__TOK_AMP) && (ot != NULL)))
                 {
-#line 395
+#line 317
                     if (nc_s_expr_touches_self(e->a))
                     {
                         (s->saw_self_mut = true);
                     }
-#line 396
+#line 318
                     AstType *pt = nc_s_make_type(s, TypeKind__TY_PTR, e->loc);
-#line 397
+#line 319
                     (pt->base = ot);
-#line 398
+#line 320
                     (res = pt);
                 }
                 else
-#line 399
+#line 321
                 if ((((e->op == TokenKind__TOK_STAR) && (ot != NULL)) && (ot->kind == TypeKind__TY_PTR)))
-#line 400
+#line 322
                 {
-#line 401
+#line 323
                     (res = ot->base);
                 }
                 else
-#line 402
+#line 324
                 {
-#line 403
+#line 325
                     (res = ot);
                 }
-#line 405
+#line 327
                 break;
             }
         case ExprKind__EX_POSTFIX:
-#line 407
+#line 329
             {
-#line 408
+#line 330
                 AstType *bt = nc_s_check_expr(s, e->a, NULL);
-#line 409
+#line 331
                 if (((e->op == TokenKind__TOK_PLUSPLUS) || (e->op == TokenKind__TOK_MINUSMINUS)))
                 {
-#line 410
+#line 332
                     nc_s_check_const_mut(s, e->a, e->loc);
-#line 411
+#line 333
                     if (nc_s_expr_touches_self(e->a))
                     {
                         (s->saw_self_mut = true);
                     }
                 }
-#line 413
+#line 335
                 if ((((e->op == TokenKind__TOK_QUESTION) && (bt != NULL)) && (bt->kind == TypeKind__TY_RESULT)))
                 {
-#line 414
+#line 336
                     if ((((s->cur_fn == NULL) || (s->cur_fn->ty == NULL)) || (s->cur_fn->ty->kind != TypeKind__TY_RESULT)))
-#line 415
+#line 337
                     {
-#line 416
+#line 338
                         nc_diag_error_hint(s->diag, e->loc, "handle with 'catch' or change return type to T!", "'?' requires enclosing T! function");
                     }
-#line 421
+#line 343
                     (res = bt->base);
                 }
                 else
-#line 422
+#line 344
                 {
-#line 423
+#line 345
                     (res = bt);
                 }
-#line 425
+#line 347
                 break;
             }
         case ExprKind__EX_TERNARY:
-#line 428
+#line 350
             nc_s_check_expr(s, e->a, NULL);
-#line 429
+#line 351
             (res = nc_s_check_expr(s, e->b, expected));
-#line 430
+#line 352
             nc_s_check_expr(s, e->c, ((res != NULL) ? res : expected));
-#line 431
+#line 353
             break;
         case ExprKind__EX_CAST:
         case ExprKind__EX_BITCAST:
-#line 434
+#line 356
             nc_std_mark_type(s->usage, e->target_type);
-#line 435
+#line 357
             nc_s_check_expr(s, e->a, NULL);
-#line 436
+#line 358
             if (e->kind == ExprKind__EX_BITCAST)
             {
                 (s->usage->headers |= NC_STD_STRING);
             }
-#line 437
+#line 359
             (res = e->target_type);
-#line 438
+#line 360
             break;
         case ExprKind__EX_SIZEOF_TYPE:
         case ExprKind__EX_ALIGNOF_TYPE:
-#line 441
+#line 363
             nc_std_mark_type(s->usage, e->target_type);
-#line 442
+#line 364
             (res = nc_s_make_type(s, TypeKind__TY_USIZE, e->loc));
-#line 443
+#line 365
             break;
         case ExprKind__EX_SIZEOF_EXPR:
-#line 445
+#line 367
             nc_s_check_expr(s, e->a, NULL);
-#line 446
+#line 368
             (res = nc_s_make_type(s, TypeKind__TY_USIZE, e->loc));
-#line 447
+#line 369
             break;
         case ExprKind__EX_INDEX:
-#line 448
+#line 370
             {
-#line 449
+#line 371
                 AstType *bt = nc_s_check_expr(s, e->a, NULL);
-#line 450
+#line 372
                 nc_s_check_expr(s, e->b, NULL);
-#line 451
+#line 373
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_SLICE)))
                 {
-#line 452
+#line 374
                     (s->usage->rt_bounds = true);
-#line 453
+#line 375
                     (res = bt->base);
                 }
                 else
-#line 454
+#line 376
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_MAP)))
                 {
-#line 455
+#line 377
                     AstType *kt = e->b->ty;
-#line 456
+#line 378
                     if (((kt != NULL) && (!nc_s_type_eq(s, kt, bt->base))))
                     {
-#line 457
+#line 379
                         nc_diag_error_hint(s->diag, e->b->loc, "pass a key of exact map key type", "map key type mismatch");
                     }
-#line 461
+#line 383
                     (s->usage->rt_trap = true);
-#line 462
+#line 384
                     (res = bt->val_ty);
                 }
                 else
-#line 463
+#line 385
                 if (((bt != NULL) && ((bt->kind == TypeKind__TY_ARRAY) || (bt->kind == TypeKind__TY_PTR))))
-#line 464
+#line 386
                 {
-#line 465
+#line 387
                     (res = bt->base);
                 }
                 else
-#line 466
+#line 388
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_STR)))
                 {
-#line 467
+#line 389
                     (s->usage->rt_bounds = true);
-#line 468
+#line 390
                     (res = nc_s_make_type(s, TypeKind__TY_U8, e->loc));
                 }
                 else
-#line 469
+#line 391
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_WSTR)))
                 {
-#line 470
+#line 392
                     (s->usage->rt_bounds = true);
-#line 471
+#line 393
                     (res = nc_s_make_type(s, TypeKind__TY_WCHAR, e->loc));
                 }
-#line 473
+#line 395
                 break;
             }
         case ExprKind__EX_SLICE:
-#line 475
+#line 397
             {
-#line 476
+#line 398
                 AstType *bt = nc_s_check_expr(s, e->a, NULL);
-#line 477
+#line 399
                 nc_s_check_expr(s, e->b, NULL);
-#line 478
+#line 400
                 nc_s_check_expr(s, e->c, NULL);
-#line 479
+#line 401
                 (s->usage->rt_bounds = true);
-#line 480
+#line 402
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_STR)))
                 {
-#line 481
+#line 403
                     (s->usage->rt_str = true);
-#line 482
+#line 404
                     (res = nc_s_make_type(s, TypeKind__TY_STR, e->loc));
                 }
                 else
-#line 483
+#line 405
                 if (((bt != NULL) && (bt->kind == TypeKind__TY_WSTR)))
                 {
-#line 484
+#line 406
                     (s->usage->rt_wstr = true);
-#line 485
+#line 407
                     (res = nc_s_make_type(s, TypeKind__TY_WSTR, e->loc));
                 }
                 else
-#line 486
+#line 408
                 if (((bt != NULL) && (bt->base != NULL)))
                 {
-#line 487
+#line 409
                     nc_std_req_slice(s->usage, s->arena, bt->base);
-#line 488
+#line 410
                     (res = nc_s_make_type(s, TypeKind__TY_SLICE, e->loc));
-#line 489
+#line 411
                     (res->base = bt->base);
                 }
-#line 491
+#line 413
                 break;
             }
         case ExprKind__EX_MAP_LIT:
-#line 494
-            if (((expected != NULL) && (expected->kind == TypeKind__TY_MAP)))
-            {
-#line 495
-                nc_std_req_map(s->usage, s->arena, expected->base, expected->val_ty);
-#line 497
-                for (size_t i = 0; (i < e->init_count); (++i))
-                {
-#line 498
-                    AstType *kt = nc_s_check_expr(s, e->inits[i].index_expr, expected->base);
-#line 500
-                    if (((kt != NULL) && (!nc_s_type_eq(s, kt, expected->base))))
-                    {
-#line 501
-                        nc_diag_error_hint(s->diag, e->inits[i].index_expr->loc, "pass a key of exact map key type", "map key type mismatch");
-                    }
-#line 505
-                    nc_s_check_expr(s, e->inits[i].value, expected->val_ty);
-                }
-#line 507
-                (e->target_type = expected);
-#line 508
-                (res = expected);
-            }
-            else
-#line 509
-            {
-#line 510
-                nc_diag_error(s->diag, e->loc, "cannot infer map type for map literal");
-            }
-#line 513
+#line 416
+            (res = nc_s_check_map_lit(s, e, expected));
+#line 417
             break;
         case ExprKind__EX_COMPOUND:
-#line 515
-            (res = __nc_f31__nc_check_compound(s, e, expected));
-#line 516
+#line 419
+            (res = nc_s_check_compound(s, e, expected));
+#line 420
             break;
         case ExprKind__EX_CATCH:
-#line 517
-            {
-#line 518
-                AstType *bt = nc_s_check_expr(s, e->a, NULL);
-#line 519
-                AstType *ok_ty = bt;
-#line 520
-                if (((bt != NULL) && (bt->kind == TypeKind__TY_RESULT)))
-                {
-                    (ok_ty = bt->base);
-                }
-#line 521
-                if (e->catch_clause.fallback_expr != NULL)
-                {
-#line 522
-                    nc_s_check_expr(s, e->catch_clause.fallback_expr, ok_ty);
-                }
-#line 524
-                if (e->catch_clause.handler_stmt != NULL)
-                {
-#line 525
-                    nc_s_push_scope(s);
-#line 526
-                    if (e->catch_clause.err_name != NULL)
-                    {
-#line 527
-                        AstType *et = nc_s_make_type(s, TypeKind__TY_ERROR, e->loc);
-#line 528
-                        nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, e->catch_clause.err_name, et, NULL);
-                    }
-#line 531
-                    nc_s_check_stmt(s, e->catch_clause.handler_stmt);
-#line 532
-                    nc_s_pop_scope(s);
-                }
-#line 534
-                (res = ok_ty);
-#line 535
-                break;
-            }
+#line 422
+            (res = nc_s_check_catch(s, e));
+#line 423
+            break;
         case ExprKind__EX_SWITCH:
-#line 537
-            {
-#line 538
-                AstType *st_ty = nc_s_check_expr(s, e->a, NULL);
-#line 539
-                if (((st_ty != NULL) && (st_ty->kind == TypeKind__TY_STR)))
-                {
-#line 540
-                    (s->usage->rt_str = true);
-#line 541
-                    (s->usage->rt_str_eq = true);
-#line 542
-                    (s->usage->headers |= (NC_STD_STRING | NC_STD_STDBOOL));
-                }
-                else
-#line 543
-                if (((st_ty != NULL) && (st_ty->kind == TypeKind__TY_WSTR)))
-                {
-#line 544
-                    (s->usage->rt_wstr = true);
-#line 545
-                    (s->usage->rt_wstr_eq = true);
-#line 546
-                    (s->usage->headers |= (NC_STD_STRING | NC_STD_STDBOOL));
-                }
-#line 548
-                bool has_def = false;
-#line 549
-                for (size_t i = 0; (i < e->arm_count); (++i))
-                {
-#line 550
-                    SwitchArm *arm = (&e->arms[i]);
-#line 551
-                    if (arm->is_default)
-                    {
-                        (has_def = true);
-                    }
-#line 552
-                    nc_s_push_scope(s);
-#line 553
-                    for (size_t j = 0; (j < arm->pat_count); (++j))
-                    {
-#line 554
-                        if (arm->pats[j].lo != NULL)
-                        {
-#line 555
-                            nc_s_check_expr(s, arm->pats[j].lo, st_ty);
-                        }
-#line 557
-                        if (arm->pats[j].hi != NULL)
-                        {
-#line 558
-                            nc_s_check_expr(s, arm->pats[j].hi, st_ty);
-                        }
-#line 560
-                        nc_s_bind_switch_pat(s, st_ty, (&arm->pats[j]));
-                    }
-#line 562
-                    if (arm->guard_expr != NULL)
-                    {
-#line 563
-                        nc_s_check_expr(s, arm->guard_expr, NULL);
-                    }
-#line 565
-                    AstType *bt = NULL;
-#line 566
-                    if (arm->body_expr != NULL)
-                    {
-#line 567
-                        (bt = nc_s_check_expr(s, arm->body_expr, expected));
-                    }
-#line 569
-                    if ((((((bt != NULL) && (bt->kind == TypeKind__TY_RESULT)) && (expected != NULL)) && (expected->kind != TypeKind__TY_RESULT)) && (arm->body_expr->kind != ExprKind__EX_CATCH)))
-#line 571
-                    {
-#line 572
-                        (arm->body_expr->auto_unwrap = true);
-#line 573
-                        (s->usage->rt_trap = true);
-#line 574
-                        (bt = bt->base);
-                    }
-#line 576
-                    if (((res == NULL) && (bt != NULL)))
-                    {
-                        (res = bt);
-                    }
-#line 577
-                    if (arm->body_stmt != NULL)
-                    {
-                        nc_s_check_stmt(s, arm->body_stmt);
-                    }
-#line 578
-                    nc_s_pop_scope(s);
-                }
-#line 580
-                nc_s_check_switch_dups(s, e->arms, e->arm_count, st_ty, e->loc);
-#line 581
-                if ((!has_def))
-                {
-                    (s->usage->rt_trap = true);
-                }
-#line 582
-                if (res == NULL)
-                {
-                    (res = expected);
-                }
-#line 583
-                break;
-            }
+#line 425
+            (res = nc_s_check_switch_expr(s, e, expected));
+#line 426
+            break;
     }
-#line 586
+#line 428
     (e->ty = res);
-#line 587
+#line 429
+    return res;
+}
+
+#line 5 "src/driver/../emit/../sema/sema_expr_ext.nc"
+AstType *nc_s_check_compound(Sema *s, AstExpr *e, AstType *expected)
+{
+#line 6
+    if (e->target_type != NULL)
+    {
+#line 7
+        (e->target_type = nc_s_resolve_type(s, e->target_type));
+#line 8
+        nc_std_mark_type(s->usage, e->target_type);
+    }
+#line 10
+    AstType *res = ((e->target_type != NULL) ? e->target_type : expected);
+#line 11
+    AstDecl *sd = NULL;
+#line 12
+    if (((res != NULL) && (res->kind == TypeKind__TY_NAMED)))
+    {
+#line 13
+        (sd = nc_s_resolve_type_decl(s, res));
+    }
+#line 15
+    bool is_arr = (((res != NULL) && (res->kind == TypeKind__TY_ARRAY)) && (res->base != NULL));
+#line 16
+    for (size_t i = 0; (i < e->init_count); (++i))
+    {
+#line 17
+        AstType *fexp = NULL;
+#line 18
+        if (is_arr)
+        {
+#line 19
+            (fexp = res->base);
+        }
+        else
+#line 20
+        if (((sd != NULL) && (sd->kind == DeclKind__DK_STRUCT)))
+        {
+#line 21
+            if (e->inits[i].is_designator_field)
+            {
+#line 22
+                for (size_t fi = 0; (fi < sd->field_count); (++fi))
+                {
+#line 23
+                    if (strcmp(sd->fields[fi].name, e->inits[i].field_name) == 0)
+#line 24
+                    {
+#line 25
+                        (fexp = sd->fields[fi].ty);
+#line 26
+                        break;
+                    }
+                }
+            }
+            else
+#line 29
+            if ((i < sd->field_count))
+            {
+#line 30
+                (fexp = sd->fields[i].ty);
+            }
+        }
+#line 33
+        nc_s_check_expr(s, e->inits[i].value, fexp);
+    }
+#line 35
+    if ((((sd != NULL) && (sd->kind == DeclKind__DK_STRUCT)) && ((e->init_count == 0) || e->inits[0].is_designator_field)))
+#line 36
+    {
+#line 37
+        size_t add = 0;
+#line 38
+        for (size_t fi = 0; (fi < sd->field_count); (++fi))
+        {
+#line 39
+            if (sd->fields[fi].def_val == NULL)
+            {
+                continue;
+            }
+#line 40
+            bool present = false;
+#line 41
+            for (size_t i = 0; (i < e->init_count); (++i))
+            {
+#line 42
+                if ((e->inits[i].is_designator_field && (strcmp(e->inits[i].field_name, sd->fields[fi].name) == 0)))
+#line 44
+                {
+#line 45
+                    (present = true);
+#line 46
+                    break;
+                }
+            }
+#line 49
+            if ((!present))
+            {
+                (add += 1);
+            }
+        }
+#line 51
+        if ((add > 0))
+        {
+#line 52
+            size_t orig = e->init_count;
+#line 53
+            size_t nc = (orig + add);
+#line 54
+            InitItem *ni = (InitItem *)(nc_arena_alloc(s->arena, (nc * sizeof(InitItem))));
+#line 56
+            if ((orig > 0))
+            {
+                memcpy(ni, e->inits, (orig * sizeof(InitItem)));
+            }
+#line 57
+            size_t wi = orig;
+#line 58
+            for (size_t fi = 0; (fi < sd->field_count); (++fi))
+            {
+#line 59
+                if (sd->fields[fi].def_val == NULL)
+                {
+                    continue;
+                }
+#line 60
+                bool present = false;
+#line 61
+                for (size_t i = 0; (i < orig); (++i))
+                {
+#line 62
+                    if ((e->inits[i].is_designator_field && (strcmp(e->inits[i].field_name, sd->fields[fi].name) == 0)))
+#line 64
+                    {
+#line 65
+                        (present = true);
+#line 66
+                        break;
+                    }
+                }
+#line 69
+                if ((!present))
+                {
+#line 70
+                    memset((&ni[wi]), 0, sizeof(InitItem));
+#line 71
+                    (ni[wi].is_designator_field = true);
+#line 72
+                    (ni[wi].field_name = sd->fields[fi].name);
+#line 73
+                    (ni[wi].value = sd->fields[fi].def_val);
+#line 74
+                    (wi += 1);
+                }
+            }
+#line 77
+            (e->inits = ni);
+#line 78
+            (e->init_count = nc);
+        }
+    }
+#line 81
+    return res;
+}
+
+#line 84
+AstType *nc_s_check_map_lit(Sema *s, AstExpr *e, AstType *expected)
+{
+#line 85
+    if (((expected != NULL) && (expected->kind == TypeKind__TY_MAP)))
+    {
+#line 86
+        nc_std_req_map(s->usage, s->arena, expected->base, expected->val_ty);
+#line 87
+        for (size_t i = 0; (i < e->init_count); (++i))
+        {
+#line 88
+            AstType *kt = nc_s_check_expr(s, e->inits[i].index_expr, expected->base);
+#line 90
+            if (((kt != NULL) && (!nc_s_type_eq(s, kt, expected->base))))
+            {
+#line 91
+                nc_diag_error_hint(s->diag, e->inits[i].index_expr->loc, "pass a key of exact map key type", "map key type mismatch");
+            }
+#line 95
+            nc_s_check_expr(s, e->inits[i].value, expected->val_ty);
+        }
+#line 97
+        (e->target_type = expected);
+#line 98
+        return expected;
+    }
+#line 100
+    nc_diag_error(s->diag, e->loc, "cannot infer map type for map literal");
+#line 101
+    return NULL;
+}
+
+#line 104
+AstType *nc_s_check_catch(Sema *s, AstExpr *e)
+{
+#line 105
+    AstType *bt = nc_s_check_expr(s, e->a, NULL);
+#line 106
+    AstType *ok_ty = bt;
+#line 107
+    if (((bt != NULL) && (bt->kind == TypeKind__TY_RESULT)))
+    {
+        (ok_ty = bt->base);
+    }
+#line 108
+    if (e->catch_clause.fallback_expr != NULL)
+    {
+#line 109
+        nc_s_check_expr(s, e->catch_clause.fallback_expr, ok_ty);
+    }
+#line 111
+    if (e->catch_clause.handler_stmt != NULL)
+    {
+#line 112
+        nc_s_push_scope(s);
+#line 113
+        if (e->catch_clause.err_name != NULL)
+        {
+#line 114
+            AstType *et = nc_s_make_type(s, TypeKind__TY_ERROR, e->loc);
+#line 115
+            nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, e->catch_clause.err_name, et, NULL);
+        }
+#line 118
+        nc_s_check_stmt(s, e->catch_clause.handler_stmt);
+#line 119
+        nc_s_pop_scope(s);
+    }
+#line 121
+    return ok_ty;
+}
+
+#line 124
+AstType *nc_s_check_switch_expr(Sema *s, AstExpr *e, AstType *expected)
+{
+#line 125
+    AstType *res = NULL;
+#line 126
+    AstType *st_ty = nc_s_check_expr(s, e->a, NULL);
+#line 127
+    if (((st_ty != NULL) && (st_ty->kind == TypeKind__TY_STR)))
+    {
+#line 128
+        (s->usage->rt_str = true);
+#line 129
+        (s->usage->rt_str_eq = true);
+#line 130
+        (s->usage->headers |= (NC_STD_STRING | NC_STD_STDBOOL));
+    }
+    else
+#line 131
+    if (((st_ty != NULL) && (st_ty->kind == TypeKind__TY_WSTR)))
+    {
+#line 132
+        (s->usage->rt_wstr = true);
+#line 133
+        (s->usage->rt_wstr_eq = true);
+#line 134
+        (s->usage->headers |= (NC_STD_STRING | NC_STD_STDBOOL));
+    }
+#line 136
+    bool has_def = false;
+#line 137
+    for (size_t i = 0; (i < e->arm_count); (++i))
+    {
+#line 138
+        SwitchArm *arm = (&e->arms[i]);
+#line 139
+        if (arm->is_default)
+        {
+            (has_def = true);
+        }
+#line 140
+        nc_s_push_scope(s);
+#line 141
+        for (size_t j = 0; (j < arm->pat_count); (++j))
+        {
+#line 142
+            if (arm->pats[j].lo != NULL)
+            {
+#line 143
+                nc_s_check_expr(s, arm->pats[j].lo, st_ty);
+            }
+#line 145
+            if (arm->pats[j].hi != NULL)
+            {
+#line 146
+                nc_s_check_expr(s, arm->pats[j].hi, st_ty);
+            }
+#line 148
+            nc_s_bind_switch_pat(s, st_ty, (&arm->pats[j]));
+        }
+#line 150
+        if (arm->guard_expr != NULL)
+        {
+#line 151
+            nc_s_check_expr(s, arm->guard_expr, NULL);
+        }
+#line 153
+        AstType *bt = NULL;
+#line 154
+        if (arm->body_expr != NULL)
+        {
+#line 155
+            (bt = nc_s_check_expr(s, arm->body_expr, expected));
+        }
+#line 157
+        if ((((((bt != NULL) && (bt->kind == TypeKind__TY_RESULT)) && (expected != NULL)) && (expected->kind != TypeKind__TY_RESULT)) && (arm->body_expr->kind != ExprKind__EX_CATCH)))
+#line 159
+        {
+#line 160
+            (arm->body_expr->auto_unwrap = true);
+#line 161
+            (s->usage->rt_trap = true);
+#line 162
+            (bt = bt->base);
+        }
+#line 164
+        if (((res == NULL) && (bt != NULL)))
+        {
+            (res = bt);
+        }
+#line 165
+        if (arm->body_stmt != NULL)
+        {
+            nc_s_check_stmt(s, arm->body_stmt);
+        }
+#line 166
+        nc_s_pop_scope(s);
+    }
+#line 168
+    nc_s_check_switch_dups(s, e->arms, e->arm_count, st_ty, e->loc);
+#line 169
+    if ((!has_def))
+    {
+        (s->usage->rt_trap = true);
+    }
+#line 170
+    if (res == NULL)
+    {
+        (res = expected);
+    }
+#line 171
     return res;
 }
 
@@ -20239,7 +20258,7 @@ const char *nc_em_res_name(Emitter *e, const AstType *val_ty)
 }
 
 #line 13
-static void __nc_f32__nc_write_prim(StrBuf *sb, TypeKind k)
+static void __nc_f34__nc_write_prim(StrBuf *sb, TypeKind k)
 {
 #line 14
     switch (k) {
@@ -20608,7 +20627,7 @@ void nc_em_type(Emitter *e, StrBuf *sb, const AstType *ty, const char *name)
 #line 135
     {
 #line 136
-        __nc_f32__nc_write_prim(sb, ty->kind);
+        __nc_f34__nc_write_prim(sb, ty->kind);
     }
 #line 138
     if (ty->is_complex)
@@ -20659,7 +20678,7 @@ void nc_em_zero_init(Emitter *__nc_up_0, StrBuf *sb, const AstType *ty)
 }
 
 #line 155
-static void __nc_f32__nc_emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d)
+static void __nc_f34__nc_emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *d)
 {
 #line 156
     if (d->is_opaque)
@@ -20727,7 +20746,7 @@ static void __nc_f32__nc_emit_struct_decl(Emitter *e, StrBuf *o, const AstDecl *
 }
 
 #line 185
-static void __nc_f32__nc_emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d)
+static void __nc_f34__nc_emit_tagged_union_decl(Emitter *e, StrBuf *o, const AstDecl *d)
 #line 186
 {
 #line 187
@@ -20870,7 +20889,7 @@ static void __nc_f32__nc_emit_tagged_union_decl(Emitter *e, StrBuf *o, const Ast
 }
 
 #line 258
-static void __nc_f32__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstDecl * *all, uint8_t *vis, size_t n)
+static void __nc_f34__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstDecl * *all, uint8_t *vis, size_t n)
 #line 259
 {
 #line 260
@@ -20890,7 +20909,7 @@ static void __nc_f32__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstD
 #line 264
             if (vis[j] == 0)
             {
-                __nc_f32__nc_visit_body_decl(e, j, all, vis, n);
+                __nc_f34__nc_visit_body_decl(e, j, all, vis, n);
             }
 #line 265
             break;
@@ -20899,7 +20918,7 @@ static void __nc_f32__nc_visit_body_ty(Emitter *e, const AstType *ty, const AstD
 }
 
 #line 270
-static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n)
+static void __nc_f34__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl * *all, uint8_t *vis, size_t n)
 #line 271
 {
 #line 272
@@ -20918,10 +20937,10 @@ static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl *
         for (size_t k = 0; (k < d->field_count); (++k))
         {
 #line 277
-            __nc_f32__nc_visit_body_ty(e, d->fields[k].ty, all, vis, n);
+            __nc_f34__nc_visit_body_ty(e, d->fields[k].ty, all, vis, n);
         }
 #line 279
-        __nc_f32__nc_emit_struct_decl(e, (&e->out), d);
+        __nc_f34__nc_emit_struct_decl(e, (&e->out), d);
     }
     else
 #line 280
@@ -20939,7 +20958,7 @@ static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl *
                 for (size_t p = 0; (p < it->payload_count); (++p))
                 {
 #line 285
-                    __nc_f32__nc_visit_body_ty(e, it->payload_tys[p], all, vis, n);
+                    __nc_f34__nc_visit_body_ty(e, it->payload_tys[p], all, vis, n);
                 }
             }
             else
@@ -20947,11 +20966,11 @@ static void __nc_f32__nc_visit_body_decl(Emitter *e, size_t idx, const AstDecl *
             if (it->payload_ty != NULL)
             {
 #line 288
-                __nc_f32__nc_visit_body_ty(e, it->payload_ty, all, vis, n);
+                __nc_f34__nc_visit_body_ty(e, it->payload_ty, all, vis, n);
             }
         }
 #line 291
-        __nc_f32__nc_emit_tagged_union_decl(e, (&e->out), d);
+        __nc_f34__nc_emit_tagged_union_decl(e, (&e->out), d);
     }
 #line 293
     (vis[idx] = 2);
@@ -21062,7 +21081,7 @@ void nc_em_decl_bodies(Emitter *e)
     for (size_t i = 0; (i < n); (++i))
     {
 #line 343
-        __nc_f32__nc_visit_body_decl(e, i, all, vis, n);
+        __nc_f34__nc_visit_body_decl(e, i, all, vis, n);
     }
 }
 
@@ -21177,7 +21196,7 @@ void nc_em_nc_str_lit(StrBuf *sb, const char *s, size_t len, bool is_raw, bool o
 }
 
 #line 48
-static const char *__nc_f33__nc_map_int_suffix(const char *suf, size_t slen, const char * *out_c_suf)
+static const char *__nc_f35__nc_map_int_suffix(const char *suf, size_t slen, const char * *out_c_suf)
 #line 49
 {
 #line 50
@@ -21247,7 +21266,7 @@ void nc_em_int_lit(StrBuf *sb, const char *s, size_t len)
 #line 85
     const char *c_suf = "";
 #line 86
-    const char *cast_ty = __nc_f33__nc_map_int_suffix(suf, slen, (&c_suf));
+    const char *cast_ty = __nc_f35__nc_map_int_suffix(suf, slen, (&c_suf));
 #line 87
     if (cast_ty != NULL)
     {
@@ -21846,7 +21865,7 @@ void nc_em_embed_data(Emitter *e, StrBuf *sb, const AstExpr *ex)
 }
 
 #line 5 "src/driver/../emit/emit_sort.nc"
-static void __nc_f34__nc_emit_heap_sift(Emitter *e, const AstType *elem, const char *pt, const char *cf, const char *kt, const char *root_v, const char *lim_v)
+static void __nc_f36__nc_emit_heap_sift(Emitter *e, const AstType *elem, const char *pt, const char *cf, const char *kt, const char *root_v, const char *lim_v)
 #line 7
 {
 #line 8
@@ -21896,7 +21915,7 @@ static void __nc_f34__nc_emit_heap_sift(Emitter *e, const AstType *elem, const c
 }
 
 #line 38
-static const char *__nc_f34__nc_sort_cmp_name(const AstType *elem)
+static const char *__nc_f36__nc_sort_cmp_name(const AstType *elem)
 {
 #line 39
     if (elem == NULL)
@@ -21992,7 +22011,7 @@ bool nc_em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call)
 #line 78
         nc_em_type_plain(e, sb, elem);
 #line 79
-        nc_sb_printf(sb, "), %s)", __nc_f34__nc_sort_cmp_name(elem));
+        nc_sb_printf(sb, "), %s)", __nc_f36__nc_sort_cmp_name(elem));
 #line 80
         return true;
     }
@@ -22094,7 +22113,7 @@ bool nc_em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call)
 #line 128
     snprintf(rv, 32, "%s - 1", ci);
 #line 129
-    __nc_f34__nc_emit_heap_sift(e, elem, pt, cf, kt, rv, ln);
+    __nc_f36__nc_emit_heap_sift(e, elem, pt, cf, kt, rv, ln);
 #line 130
     (e->indent -= 1);
 #line 131
@@ -22118,7 +22137,7 @@ bool nc_em_sort_call(Emitter *e, StrBuf *sb, const AstExpr *call)
 #line 143
     nc_sb_printf((&e->pre), "size_t %s = %s - 1;\n", cj, ce);
 #line 144
-    __nc_f34__nc_emit_heap_sift(e, elem, pt, cf, kt, "0", cj);
+    __nc_f36__nc_emit_heap_sift(e, elem, pt, cf, kt, "0", cj);
 #line 145
     (e->indent -= 1);
 #line 146
@@ -23098,7 +23117,7 @@ void nc_em_slice_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *
 }
 
 #line 5 "src/driver/../emit/emit_rt.nc"
-static void __nc_f36__nc_emit_sat_signed(StrBuf *o, const char *suf, const char *ty, const char *min_m, const char *max_m)
+static void __nc_f38__nc_emit_sat_signed(StrBuf *o, const char *suf, const char *ty, const char *min_m, const char *max_m)
 #line 6
 {
 #line 7
@@ -23134,7 +23153,7 @@ static void __nc_f36__nc_emit_sat_signed(StrBuf *o, const char *suf, const char 
 }
 
 #line 35
-static void __nc_f36__nc_emit_sat_unsigned(StrBuf *o, const char *suf, const char *ty, const char *max_m)
+static void __nc_f38__nc_emit_sat_unsigned(StrBuf *o, const char *suf, const char *ty, const char *max_m)
 #line 36
 {
 #line 37
@@ -23154,64 +23173,64 @@ static void __nc_f36__nc_emit_sat_unsigned(StrBuf *o, const char *suf, const cha
 }
 
 #line 51
-static void __nc_f36__nc_emit_sat_helpers(StrBuf *o, uint32_t mask)
+static void __nc_f38__nc_emit_sat_helpers(StrBuf *o, uint32_t mask)
 {
 #line 52
     if ((mask & (1u << 0)))
     {
-        __nc_f36__nc_emit_sat_signed(o, "i8", "int8_t", "INT8_MIN", "INT8_MAX");
+        __nc_f38__nc_emit_sat_signed(o, "i8", "int8_t", "INT8_MIN", "INT8_MAX");
     }
 #line 54
     if ((mask & (1u << 1)))
     {
-        __nc_f36__nc_emit_sat_signed(o, "i16", "int16_t", "INT16_MIN", "INT16_MAX");
+        __nc_f38__nc_emit_sat_signed(o, "i16", "int16_t", "INT16_MIN", "INT16_MAX");
     }
 #line 56
     if ((mask & (1u << 2)))
     {
-        __nc_f36__nc_emit_sat_signed(o, "i32", "int32_t", "INT32_MIN", "INT32_MAX");
+        __nc_f38__nc_emit_sat_signed(o, "i32", "int32_t", "INT32_MIN", "INT32_MAX");
     }
 #line 58
     if ((mask & (1u << 3)))
     {
-        __nc_f36__nc_emit_sat_signed(o, "i64", "int64_t", "INT64_MIN", "INT64_MAX");
+        __nc_f38__nc_emit_sat_signed(o, "i64", "int64_t", "INT64_MIN", "INT64_MAX");
     }
 #line 60
     if ((mask & (1u << 4)))
     {
-        __nc_f36__nc_emit_sat_signed(o, "isize", "ptrdiff_t", "PTRDIFF_MIN", "PTRDIFF_MAX");
+        __nc_f38__nc_emit_sat_signed(o, "isize", "ptrdiff_t", "PTRDIFF_MIN", "PTRDIFF_MAX");
     }
 #line 62
     if ((mask & (1u << 5)))
     {
-        __nc_f36__nc_emit_sat_unsigned(o, "u8", "uint8_t", "UINT8_MAX");
+        __nc_f38__nc_emit_sat_unsigned(o, "u8", "uint8_t", "UINT8_MAX");
     }
 #line 63
     if ((mask & (1u << 6)))
     {
-        __nc_f36__nc_emit_sat_unsigned(o, "u16", "uint16_t", "UINT16_MAX");
+        __nc_f38__nc_emit_sat_unsigned(o, "u16", "uint16_t", "UINT16_MAX");
     }
 #line 65
     if ((mask & (1u << 7)))
     {
-        __nc_f36__nc_emit_sat_unsigned(o, "u32", "uint32_t", "UINT32_MAX");
+        __nc_f38__nc_emit_sat_unsigned(o, "u32", "uint32_t", "UINT32_MAX");
     }
 #line 67
     if ((mask & (1u << 8)))
     {
-        __nc_f36__nc_emit_sat_unsigned(o, "u64", "uint64_t", "UINT64_MAX");
+        __nc_f38__nc_emit_sat_unsigned(o, "u64", "uint64_t", "UINT64_MAX");
     }
 #line 69
     if ((mask & (1u << 9)))
     {
-        __nc_f36__nc_emit_sat_unsigned(o, "usize", "size_t", "SIZE_MAX");
+        __nc_f38__nc_emit_sat_unsigned(o, "usize", "size_t", "SIZE_MAX");
     }
 #line 71
     nc_sb_append_c(o, '\n');
 }
 
 #line 74
-static const char *__nc_f36__nc_sat_suf(TypeKind k)
+static const char *__nc_f38__nc_sat_suf(TypeKind k)
 {
 #line 75
     switch (k) {
@@ -23247,7 +23266,7 @@ static const char *__nc_f36__nc_sat_suf(TypeKind k)
 }
 
 #line 85
-static const char *__nc_f36__nc_wrap_types(TypeKind k, const char * *uty)
+static const char *__nc_f38__nc_wrap_types(TypeKind k, const char * *uty)
 {
 #line 86
     switch (k) {
@@ -23319,7 +23338,7 @@ bool nc_em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
 #line 107
         TypeKind tk = ((ex->a->ty != NULL) ? ex->a->ty->kind : TypeKind__TY_I32);
 #line 108
-        const char *rt = __nc_f36__nc_wrap_types(tk, (&ut));
+        const char *rt = __nc_f38__nc_wrap_types(tk, (&ut));
 #line 109
         nc_sb_printf(sb, "(%s)((%s)(", rt, ut);
 #line 110
@@ -23353,7 +23372,7 @@ bool nc_em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
 #line 121
         TypeKind tk = ((ex->a->ty != NULL) ? ex->a->ty->kind : TypeKind__TY_I32);
 #line 122
-        nc_sb_printf(sb, "nc_sat_%s_%s(", op, __nc_f36__nc_sat_suf(tk));
+        nc_sb_printf(sb, "nc_sat_%s_%s(", op, __nc_f38__nc_sat_suf(tk));
 #line 123
         nc_em_expr(e, sb, ex->a, NULL);
 #line 124
@@ -23370,7 +23389,7 @@ bool nc_em_wrap_sat_binop(Emitter *e, StrBuf *sb, const AstExpr *ex)
 }
 
 #line 132
-static void __nc_f36__nc_emit_utf8_helpers(StrBuf *o)
+static void __nc_f38__nc_emit_utf8_helpers(StrBuf *o)
 {
 #line 133
     nc_sb_append(o, "static inline nc_res_str nc_wstr_to_utf8(");
@@ -23451,7 +23470,7 @@ static void __nc_f36__nc_emit_utf8_helpers(StrBuf *o)
 }
 
 #line 176
-static void __nc_f36__nc_emit_wstr_conv_helper(StrBuf *o)
+static void __nc_f38__nc_emit_wstr_conv_helper(StrBuf *o)
 {
 #line 177
     nc_sb_append(o, "static inline nc_res_wstr nc_str_to_wstr(");
@@ -23522,7 +23541,7 @@ static void __nc_f36__nc_emit_wstr_conv_helper(StrBuf *o)
 }
 
 #line 215
-static void __nc_f36__nc_emit_sort_helpers(StrBuf *o)
+static void __nc_f38__nc_emit_sort_helpers(StrBuf *o)
 {
 #line 216
     nc_sb_append(o, "static inline int nc_cmp_i32(");
@@ -23807,20 +23826,20 @@ void nc_em_runtime_post(Emitter *e)
 #line 357
     if (u->rt_sat_mask != 0)
     {
-        __nc_f36__nc_emit_sat_helpers(o, u->rt_sat_mask);
+        __nc_f38__nc_emit_sat_helpers(o, u->rt_sat_mask);
     }
 #line 358
     if (u->rt_sort)
     {
-        __nc_f36__nc_emit_sort_helpers(o);
+        __nc_f38__nc_emit_sort_helpers(o);
     }
 #line 359
     if (u->rt_utf8)
     {
 #line 360
-        __nc_f36__nc_emit_utf8_helpers(o);
+        __nc_f38__nc_emit_utf8_helpers(o);
 #line 361
-        __nc_f36__nc_emit_wstr_conv_helper(o);
+        __nc_f38__nc_emit_wstr_conv_helper(o);
     }
 #line 363
     if (u->rt_to_cstr)
@@ -24005,7 +24024,7 @@ void nc_em_prepare_usage(Arena *arena, StdUsage *usage)
 }
 
 #line 5 "src/driver/../emit/emit_map_rt.nc"
-static bool __nc_f37__nc_is_scalar_int_key(Emitter *e, const AstType *kt)
+static bool __nc_f39__nc_is_scalar_int_key(Emitter *e, const AstType *kt)
 {
 #line 6
     if (kt == NULL)
@@ -24035,7 +24054,7 @@ static bool __nc_f37__nc_is_scalar_int_key(Emitter *e, const AstType *kt)
 }
 
 #line 16
-static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname, const AstType *kt)
+static void __nc_f39__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mname, const AstType *kt)
 #line 17
 {
 #line 18
@@ -24056,7 +24075,7 @@ static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mna
     }
     else
 #line 25
-    if (__nc_f37__nc_is_scalar_int_key(e, kt))
+    if (__nc_f39__nc_is_scalar_int_key(e, kt))
     {
 #line 26
         nc_sb_append(o, "    uint64_t x = (uint64_t)k;\n");
@@ -24149,14 +24168,14 @@ static void __nc_f37__nc_emit_key_hash_eq(Emitter *e, StrBuf *o, const char *mna
 }
 
 #line 65
-static bool __nc_f37__nc_map_is_builtin_kv(const MapReq *req)
+static bool __nc_f39__nc_map_is_builtin_kv(const MapReq *req)
 {
 #line 66
     return ((req->k_ty->kind != TypeKind__TY_NAMED) && (req->v_ty->kind != TypeKind__TY_NAMED));
 }
 
 #line 69
-static void __nc_f37__nc_emit_map_struct(Emitter *e, const MapReq *req)
+static void __nc_f39__nc_emit_map_struct(Emitter *e, const MapReq *req)
 {
 #line 70
     StrBuf *o = (&e->out);
@@ -24195,16 +24214,16 @@ void nc_em_map_typedefs(Emitter *e)
     for (size_t i = 0; (i < e->usage->map_count); (++i))
     {
 #line 89
-        if (__nc_f37__nc_map_is_builtin_kv((&e->usage->maps[i])))
+        if (__nc_f39__nc_map_is_builtin_kv((&e->usage->maps[i])))
         {
 #line 90
-            __nc_f37__nc_emit_map_struct(e, (&e->usage->maps[i]));
+            __nc_f39__nc_emit_map_struct(e, (&e->usage->maps[i]));
         }
     }
 }
 
 #line 95
-static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req)
+static void __nc_f39__nc_emit_one_map(Emitter *e, const MapReq *req)
 {
 #line 96
     StrBuf *o = (&e->out);
@@ -24221,13 +24240,13 @@ static void __nc_f37__nc_emit_one_map(Emitter *e, const MapReq *req)
 #line 104
     size_t sbo_n = (fat ? 4 : 8);
 #line 106
-    if ((!__nc_f37__nc_map_is_builtin_kv(req)))
+    if ((!__nc_f39__nc_map_is_builtin_kv(req)))
     {
 #line 107
-        __nc_f37__nc_emit_map_struct(e, req);
+        __nc_f39__nc_emit_map_struct(e, req);
     }
 #line 109
-    __nc_f37__nc_emit_key_hash_eq(e, o, m, req->k_ty);
+    __nc_f39__nc_emit_key_hash_eq(e, o, m, req->k_ty);
 #line 111
     nc_sb_printf(o, "static inline size_t %s_cap(const %s *m) {\n", m, m);
 #line 112
@@ -24649,7 +24668,7 @@ void nc_em_maps(Emitter *e)
     for (size_t i = 0; (i < e->usage->map_count); (++i))
     {
 #line 309
-        __nc_f37__nc_emit_one_map(e, (&e->usage->maps[i]));
+        __nc_f39__nc_emit_one_map(e, (&e->usage->maps[i]));
     }
 }
 
@@ -24928,7 +24947,7 @@ void nc_em_map_for(Emitter *e, const AstStmt *st)
 }
 
 #line 5 "src/driver/../emit/emit_call.nc"
-static bool __nc_f39__nc_is_c_str_api(const char *name)
+static bool __nc_f41__nc_is_c_str_api(const char *name)
 {
 #line 6
     static const char *const APIS[30] = { "_popen", "fopen", "fprintf", "fputs", "getenv", "memchr", "memcmp", "memcpy", "memmove", "mkdir", "opendir", "popen", "printf", "puts", "remove", "snprintf", "sprintf", "stat", "strcat", "strchr", "strcmp", "strcpy", "strlen", "strncat", "strncmp", "strncpy", "strrchr", "strstr", "vfprintf", "vsnprintf" };
@@ -24969,7 +24988,7 @@ static bool __nc_f39__nc_is_c_str_api(const char *name)
 }
 
 #line 26
-static bool __nc_f39__nc_is_c_wstr_api(const char *name)
+static bool __nc_f41__nc_is_c_wstr_api(const char *name)
 {
 #line 27
     if (name == NULL)
@@ -25319,9 +25338,9 @@ void nc_em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
 #line 192
     (cwstr_ty.base = (&wch_ty));
 #line 193
-    bool c_str_api = ((fdecl == NULL) && __nc_f39__nc_is_c_str_api(cname));
+    bool c_str_api = ((fdecl == NULL) && __nc_f41__nc_is_c_str_api(cname));
 #line 194
-    bool c_wstr_api = (((fdecl == NULL) && (!c_str_api)) && __nc_f39__nc_is_c_wstr_api(cname));
+    bool c_wstr_api = (((fdecl == NULL) && (!c_str_api)) && __nc_f41__nc_is_c_wstr_api(cname));
 #line 195
     for (size_t i = 0; (i < ex->arg_count); (++i))
     {
@@ -25357,7 +25376,7 @@ void nc_em_call_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
 }
 
 #line 5 "src/driver/../emit/emit_expr.nc"
-static const char *__nc_f40__nc_unary_op_str(TokenKind op)
+static const char *__nc_f42__nc_unary_op_str(TokenKind op)
 {
 #line 6
     switch (op) {
@@ -25392,7 +25411,7 @@ static const char *__nc_f40__nc_unary_op_str(TokenKind op)
 }
 
 #line 19
-static const char *__nc_f40__nc_bin_op_str(TokenKind op)
+static const char *__nc_f42__nc_bin_op_str(TokenKind op)
 {
 #line 20
     switch (op) {
@@ -25490,7 +25509,7 @@ static const char *__nc_f40__nc_bin_op_str(TokenKind op)
 }
 
 #line 54
-static void __nc_f40__nc_emit_alloc_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
+static void __nc_f42__nc_emit_alloc_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
 {
 #line 55
     const char *res_t = nc_em_tmp(e, "al");
@@ -25597,7 +25616,7 @@ void nc_em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expect
 #line 107
         nc_sb_init((&ibuf));
 #line 108
-        __nc_f40__nc_emit_expr_inner(e, (&ibuf), ex, NULL);
+        __nc_f42__nc_emit_expr_inner(e, (&ibuf), ex, NULL);
 #line 109
         nc_em_indent(e, (&e->pre));
 #line 110
@@ -25620,11 +25639,11 @@ void nc_em_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expect
         return;
     }
 #line 121
-    __nc_f40__nc_emit_expr_inner(e, sb, ex, expected);
+    __nc_f42__nc_emit_expr_inner(e, sb, ex, expected);
 }
 
 #line 124
-static bool __nc_f40__nc_exp_is_cstr(const AstType *exp)
+static bool __nc_f42__nc_exp_is_cstr(const AstType *exp)
 {
 #line 125
     if (((exp == NULL) || (exp->base == NULL)))
@@ -25642,7 +25661,7 @@ static bool __nc_f40__nc_exp_is_cstr(const AstType *exp)
 }
 
 #line 132
-static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected)
+static void __nc_f42__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType *expected)
 #line 133
 {
 #line 134
@@ -25677,7 +25696,7 @@ static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *
             break;
         case ExprKind__EX_STRING:
 #line 152
-            if (__nc_f40__nc_exp_is_cstr(expected))
+            if (__nc_f42__nc_exp_is_cstr(expected))
             {
 #line 153
                 nc_em_c_str_lit(sb, ex->text, ex->text_len, false);
@@ -25692,7 +25711,7 @@ static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *
             break;
         case ExprKind__EX_RAW_STRING:
 #line 159
-            if (__nc_f40__nc_exp_is_cstr(expected))
+            if (__nc_f42__nc_exp_is_cstr(expected))
             {
 #line 160
                 nc_em_raw_str_lit(sb, ex->text, ex->text_len);
@@ -25811,14 +25830,14 @@ static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *
             break;
         case ExprKind__EX_ALLOC:
 #line 221
-            __nc_f40__nc_emit_alloc_expr(e, sb, ex);
+            __nc_f42__nc_emit_alloc_expr(e, sb, ex);
 #line 222
             break;
         case ExprKind__EX_UNARY:
 #line 224
             nc_sb_append_c(sb, '(');
 #line 225
-            nc_sb_append(sb, __nc_f40__nc_unary_op_str(ex->op));
+            nc_sb_append(sb, __nc_f42__nc_unary_op_str(ex->op));
 #line 226
             nc_em_expr(e, sb, ex->a, NULL);
 #line 227
@@ -26082,7 +26101,7 @@ static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *
 #line 340
                 nc_em_expr(e, sb, ex->a, NULL);
 #line 341
-                nc_sb_printf(sb, " %s ", __nc_f40__nc_bin_op_str(ex->op));
+                nc_sb_printf(sb, " %s ", __nc_f42__nc_bin_op_str(ex->op));
 #line 342
                 nc_em_expr(e, sb, ex->b, ex->a->ty);
 #line 343
@@ -26552,7 +26571,7 @@ static void __nc_f40__nc_emit_expr_inner(Emitter *e, StrBuf *sb, const AstExpr *
 }
 
 #line 5 "src/driver/../emit/emit_ctrl.nc"
-static void __nc_f41__nc_emit_switch_pat_cond(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArmPat *pt, bool is_tu, const AstDecl *tu)
+static void __nc_f43__nc_emit_switch_pat_cond(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArmPat *pt, bool is_tu, const AstDecl *tu)
 #line 7
 {
 #line 8
@@ -26622,7 +26641,7 @@ static void __nc_f41__nc_emit_switch_pat_cond(Emitter *e, const AstExpr *scrut, 
 }
 
 #line 36
-static void __nc_f41__nc_emit_tu_binds(Emitter *e, const char *st, const SwitchArmPat *pat)
+static void __nc_f43__nc_emit_tu_binds(Emitter *e, const char *st, const SwitchArmPat *pat)
 #line 37
 {
 #line 38
@@ -26665,7 +26684,7 @@ static void __nc_f41__nc_emit_tu_binds(Emitter *e, const char *st, const SwitchA
 }
 
 #line 57
-static bool __nc_f41__nc_is_const_case_expr(const AstExpr *ex)
+static bool __nc_f43__nc_is_const_case_expr(const AstExpr *ex)
 {
 #line 58
     if (ex == NULL)
@@ -26691,7 +26710,7 @@ static bool __nc_f41__nc_is_const_case_expr(const AstExpr *ex)
 }
 
 #line 75
-static bool __nc_f41__nc_stmt_has_free_break(const AstStmt *st)
+static bool __nc_f43__nc_stmt_has_free_break(const AstStmt *st)
 {
 #line 76
     if (st == NULL)
@@ -26708,7 +26727,7 @@ static bool __nc_f41__nc_stmt_has_free_break(const AstStmt *st)
             for (size_t i = 0; (i < st->stmt_count); (++i))
             {
 #line 82
-                if (__nc_f41__nc_stmt_has_free_break(st->stmts[i]))
+                if (__nc_f43__nc_stmt_has_free_break(st->stmts[i]))
                 {
                     return true;
                 }
@@ -26717,16 +26736,16 @@ static bool __nc_f41__nc_stmt_has_free_break(const AstStmt *st)
             return false;
         case StmtKind__ST_IF:
 #line 86
-            return (__nc_f41__nc_stmt_has_free_break(st->then_stmt) || __nc_f41__nc_stmt_has_free_break(st->else_stmt));
+            return (__nc_f43__nc_stmt_has_free_break(st->then_stmt) || __nc_f43__nc_stmt_has_free_break(st->else_stmt));
         case StmtKind__ST_DEFER:
 #line 89
-            return __nc_f41__nc_stmt_has_free_break(st->then_stmt);
+            return __nc_f43__nc_stmt_has_free_break(st->then_stmt);
         case StmtKind__ST_SWITCH_PAT:
 #line 91
             for (size_t i = 0; (i < st->arm_count); (++i))
             {
 #line 92
-                if (__nc_f41__nc_stmt_has_free_break(st->arms[i].body_stmt))
+                if (__nc_f43__nc_stmt_has_free_break(st->arms[i].body_stmt))
                 {
                     return true;
                 }
@@ -26740,7 +26759,7 @@ static bool __nc_f41__nc_stmt_has_free_break(const AstStmt *st)
 }
 
 #line 100
-static bool __nc_f41__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *arms, size_t arm_count, bool is_tu)
+static bool __nc_f43__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *arms, size_t arm_count, bool is_tu)
 #line 101
 {
 #line 102
@@ -26795,7 +26814,7 @@ static bool __nc_f41__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *
             return false;
         }
 #line 120
-        if (((arm->body_stmt != NULL) && __nc_f41__nc_stmt_has_free_break(arm->body_stmt)))
+        if (((arm->body_stmt != NULL) && __nc_f43__nc_stmt_has_free_break(arm->body_stmt)))
         {
 #line 121
             return false;
@@ -26826,7 +26845,7 @@ static bool __nc_f41__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *
             }
             else
 #line 129
-            if ((!__nc_f41__nc_is_const_case_expr(pt->lo)))
+            if ((!__nc_f43__nc_is_const_case_expr(pt->lo)))
             {
 #line 130
                 return false;
@@ -26838,7 +26857,7 @@ static bool __nc_f41__nc_can_emit_c_switch(const AstType *sty, const SwitchArm *
 }
 
 #line 137
-static void __nc_f41__nc_emit_arm_body(Emitter *e, const SwitchArm *arm, const char *res, const AstType *rty)
+static void __nc_f43__nc_emit_arm_body(Emitter *e, const SwitchArm *arm, const char *res, const AstType *rty)
 #line 138
 {
 #line 139
@@ -26885,7 +26904,7 @@ static void __nc_f41__nc_emit_arm_body(Emitter *e, const SwitchArm *arm, const c
 }
 
 #line 159
-static void __nc_f41__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc, bool is_tu, const AstDecl *tu)
+static void __nc_f43__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc, bool is_tu, const AstDecl *tu)
 #line 164
 {
 #line 165
@@ -26954,10 +26973,10 @@ static void __nc_f41__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, co
 #line 195
         {
 #line 196
-            __nc_f41__nc_emit_tu_binds(e, st, (&arm->pats[0]));
+            __nc_f43__nc_emit_tu_binds(e, st, (&arm->pats[0]));
         }
 #line 198
-        __nc_f41__nc_emit_arm_body(e, arm, res, rty);
+        __nc_f43__nc_emit_arm_body(e, arm, res, rty);
 #line 199
         nc_em_indent(e, (&e->pre));
 #line 200
@@ -26988,7 +27007,7 @@ static void __nc_f41__nc_emit_c_switch_arms(Emitter *e, const AstExpr *scrut, co
 }
 
 #line 216
-static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc)
+static void __nc_f43__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, const char *st, const SwitchArm *arms, size_t arm_count, const char *res, const AstType *rty, bool trap_unmatched, SourceLoc loc)
 #line 220
 {
 #line 221
@@ -27000,11 +27019,11 @@ static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, 
 #line 224
     const char *fp = ((e->cur_file_path != NULL) ? e->cur_file_path : "");
 #line 225
-    if ((((is_tu || is_enum) || ((scrut->ty != NULL) && (scrut->ty->kind != TypeKind__TY_NAMED))) && __nc_f41__nc_can_emit_c_switch(scrut->ty, arms, arm_count, is_tu)))
+    if ((((is_tu || is_enum) || ((scrut->ty != NULL) && (scrut->ty->kind != TypeKind__TY_NAMED))) && __nc_f43__nc_can_emit_c_switch(scrut->ty, arms, arm_count, is_tu)))
 #line 227
     {
 #line 228
-        __nc_f41__nc_emit_c_switch_arms(e, scrut, st, arms, arm_count, res, rty, trap_unmatched, loc, is_tu, tu);
+        __nc_f43__nc_emit_c_switch_arms(e, scrut, st, arms, arm_count, res, rty, trap_unmatched, loc, is_tu, tu);
 #line 230
         return;
     }
@@ -27076,7 +27095,7 @@ static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, 
                 if (tu_bind)
                 {
 #line 264
-                    __nc_f41__nc_emit_tu_binds(e, st, (&arm->pats[0]));
+                    __nc_f43__nc_emit_tu_binds(e, st, (&arm->pats[0]));
                 }
                 else
 #line 265
@@ -27180,7 +27199,7 @@ static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, 
                         nc_sb_append((&e->pre), " || ");
                     }
 #line 313
-                    __nc_f41__nc_emit_switch_pat_cond(e, scrut, st, (&arm->pats[j]), is_tu, tu);
+                    __nc_f43__nc_emit_switch_pat_cond(e, scrut, st, (&arm->pats[j]), is_tu, tu);
                 }
 #line 316
                 if (arm->guard_expr != NULL)
@@ -27224,7 +27243,7 @@ static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, 
                         nc_sb_append((&e->pre), " || ");
                     }
 #line 331
-                    __nc_f41__nc_emit_switch_pat_cond(e, scrut, st, (&arm->pats[j]), is_tu, tu);
+                    __nc_f43__nc_emit_switch_pat_cond(e, scrut, st, (&arm->pats[j]), is_tu, tu);
                 }
 #line 334
                 nc_sb_append((&e->pre), ") {\n");
@@ -27245,10 +27264,10 @@ static void __nc_f41__nc_emit_switch_arms_pre(Emitter *e, const AstExpr *scrut, 
 #line 343
         {
 #line 344
-            __nc_f41__nc_emit_tu_binds(e, st, (&arm->pats[0]));
+            __nc_f43__nc_emit_tu_binds(e, st, (&arm->pats[0]));
         }
 #line 346
-        __nc_f41__nc_emit_arm_body(e, arm, res, rty);
+        __nc_f43__nc_emit_arm_body(e, arm, res, rty);
 #line 347
         e->indent--;
 #line 348
@@ -27323,7 +27342,7 @@ void nc_em_switch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex, const AstType 
 #line 385
     nc_sb_append((&e->pre), ";\n");
 #line 387
-    __nc_f41__nc_emit_switch_arms_pre(e, ex->a, st, ex->arms, ex->arm_count, res, rty, true, ex->loc);
+    __nc_f43__nc_emit_switch_arms_pre(e, ex->a, st, ex->arms, ex->arm_count, res, rty, true, ex->loc);
 #line 389
     nc_sb_append(sb, res);
 }
@@ -27360,7 +27379,7 @@ void nc_em_switch_stmt(Emitter *e, const AstStmt *st)
 #line 407
     nc_sb_init((&e->post));
 #line 408
-    __nc_f41__nc_emit_switch_arms_pre(e, st->expr, sw, st->arms, st->arm_count, NULL, NULL, false, st->loc);
+    __nc_f43__nc_emit_switch_arms_pre(e, st->expr, sw, st->arms, st->arm_count, NULL, NULL, false, st->loc);
 #line 410
     if ((e->pre.len > 0))
     {
@@ -27550,7 +27569,7 @@ void nc_em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
 #line 501
             nc_sb_free((&ebuf));
 #line 502
-            __nc_f41__nc_emit_switch_arms_pre(e, cc->handler_stmt->expr, sw, cc->handler_stmt->arms, cc->handler_stmt->arm_count, res, ex->ty, false, cc->handler_stmt->loc);
+            __nc_f43__nc_emit_switch_arms_pre(e, cc->handler_stmt->expr, sw, cc->handler_stmt->arms, cc->handler_stmt->arm_count, res, ex->ty, false, cc->handler_stmt->loc);
         }
         else
 #line 506
@@ -27603,7 +27622,7 @@ void nc_em_catch_expr(Emitter *e, StrBuf *sb, const AstExpr *ex)
 }
 
 #line 5 "src/driver/../emit/emit_loop.nc"
-static bool __nc_f42__nc_is_discard_name(const char *name)
+static bool __nc_f44__nc_is_discard_name(const char *name)
 {
 #line 6
     return (((name != NULL) && (name[0] == '_')) && (name[1] == '\0'));
@@ -27780,7 +27799,7 @@ void nc_em_loop_stmt(Emitter *e, const AstStmt *st)
 #line 87
                 const char *lv = st->name;
 #line 88
-                if (__nc_f42__nc_is_discard_name(st->name))
+                if (__nc_f44__nc_is_discard_name(st->name))
                 {
                     (lv = nc_em_tmp(e, "u"));
                 }
@@ -27841,18 +27860,18 @@ void nc_em_loop_stmt(Emitter *e, const AstStmt *st)
                     break;
                 }
 #line 116
-                bool disc_idx = ((st->name2 != NULL) && __nc_f42__nc_is_discard_name(st->name));
+                bool disc_idx = ((st->name2 != NULL) && __nc_f44__nc_is_discard_name(st->name));
 #line 117
                 bool disc_val = false;
 #line 118
                 if (st->name2 != NULL)
                 {
-                    (disc_val = __nc_f42__nc_is_discard_name(st->name2));
+                    (disc_val = __nc_f44__nc_is_discard_name(st->name2));
                 }
                 else
                 {
 #line 119
-                    (disc_val = __nc_f42__nc_is_discard_name(st->name));
+                    (disc_val = __nc_f44__nc_is_discard_name(st->name));
                 }
 #line 120
                 const char *idx = NULL;
@@ -28022,7 +28041,7 @@ void nc_em_loop_stmt(Emitter *e, const AstStmt *st)
 }
 
 #line 5 "src/driver/../emit/emit_stmt.nc"
-static void __nc_f43__nc_push_defer_item(Emitter *e, DeferItem item)
+static void __nc_f45__nc_push_defer_item(Emitter *e, DeferItem item)
 {
 #line 6
     DeferScope *sc = e->defer_top;
@@ -28054,21 +28073,21 @@ static void __nc_f43__nc_push_defer_item(Emitter *e, DeferItem item)
 }
 
 #line 21
-static void __nc_f43__nc_push_defer(Emitter *e, const AstStmt *st)
+static void __nc_f45__nc_push_defer(Emitter *e, const AstStmt *st)
 {
 #line 22
     DeferItem it = { st, NULL, NULL };
 #line 23
-    __nc_f43__nc_push_defer_item(e, it);
+    __nc_f45__nc_push_defer_item(e, it);
 }
 
 #line 26
-static void __nc_f43__nc_push_drop(Emitter *e, const char *dfn, const char *var)
+static void __nc_f45__nc_push_drop(Emitter *e, const char *dfn, const char *var)
 {
 #line 27
     DeferItem it = { NULL, dfn, var };
 #line 28
-    __nc_f43__nc_push_defer_item(e, it);
+    __nc_f45__nc_push_defer_item(e, it);
 }
 
 #line 31
@@ -28139,7 +28158,7 @@ void nc_em_stmt_into(Emitter *e, StrBuf *dst, const AstStmt *st)
 }
 
 #line 65
-static void __nc_f43__nc_emit_defer_item(Emitter *e, StrBuf *dst, const DeferItem *it)
+static void __nc_f45__nc_emit_defer_item(Emitter *e, StrBuf *dst, const DeferItem *it)
 {
 #line 66
     if (it->drop_fn != NULL)
@@ -28181,7 +28200,7 @@ void nc_em_defers_into(Emitter *e, StrBuf *dst, bool stop_at_loop, const char *l
         for (size_t i = sc->count; (i > 0); (--i))
         {
 #line 85
-            __nc_f43__nc_emit_defer_item(e, dst, (&sc->items[(i - 1)]));
+            __nc_f45__nc_emit_defer_item(e, dst, (&sc->items[(i - 1)]));
         }
 #line 87
         if ((stop_at_loop && sc->is_loop))
@@ -28231,7 +28250,7 @@ void nc_em_flush_post(Emitter *e)
 }
 
 #line 114
-static void __nc_f43__nc_emit_braced_stmt(Emitter *e, const AstStmt *st)
+static void __nc_f45__nc_emit_braced_stmt(Emitter *e, const AstStmt *st)
 {
 #line 115
     if (((st == NULL) || (st->kind == StmtKind__ST_BLOCK)))
@@ -28305,7 +28324,7 @@ void nc_em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label)
     for (size_t i = sc.count; (i > 0); (--i))
     {
 #line 152
-        __nc_f43__nc_emit_defer_item(e, (&e->out), (&sc.items[(i - 1)]));
+        __nc_f45__nc_emit_defer_item(e, (&e->out), (&sc.items[(i - 1)]));
     }
 #line 154
     if ((is_loop && (label != NULL)))
@@ -28335,7 +28354,7 @@ void nc_em_block(Emitter *e, const AstStmt *st, bool is_loop, const char *label)
 }
 
 #line 170
-static bool __nc_f43__nc_has_active_defers(const Emitter *e)
+static bool __nc_f45__nc_has_active_defers(const Emitter *e)
 {
 #line 171
     for (const DeferScope *d = e->defer_top; (d != NULL); (d = d->parent))
@@ -28378,7 +28397,7 @@ void nc_em_stmt(Emitter *e, const AstStmt *st)
             break;
         case StmtKind__ST_DEFER:
 #line 191
-            __nc_f43__nc_push_defer(e, st->then_stmt);
+            __nc_f45__nc_push_defer(e, st->then_stmt);
 #line 192
             break;
         case StmtKind__ST_VAR:
@@ -28546,7 +28565,7 @@ void nc_em_stmt(Emitter *e, const AstStmt *st)
                         (drop_fn = (is_c ? "nc_str_drop" : "nc_str_free"));
                     }
 #line 274
-                    __nc_f43__nc_push_drop(e, drop_fn, vname);
+                    __nc_f45__nc_push_drop(e, drop_fn, vname);
                 }
 #line 276
                 nc_sb_free((&ex));
@@ -28661,7 +28680,7 @@ void nc_em_stmt(Emitter *e, const AstStmt *st)
 #line 333
                 nc_sb_free((&ex));
 #line 334
-                __nc_f43__nc_emit_braced_stmt(e, st->then_stmt);
+                __nc_f45__nc_emit_braced_stmt(e, st->then_stmt);
 #line 335
                 if (st->else_stmt != NULL)
                 {
@@ -28677,7 +28696,7 @@ void nc_em_stmt(Emitter *e, const AstStmt *st)
                     else
                     {
 #line 339
-                        __nc_f43__nc_emit_braced_stmt(e, st->else_stmt);
+                        __nc_f45__nc_emit_braced_stmt(e, st->else_stmt);
                     }
                 }
 #line 341
@@ -28823,7 +28842,7 @@ void nc_em_stmt(Emitter *e, const AstStmt *st)
 #line 417
                     bool bare_lit = ((st->expr->kind == ExprKind__EX_COMPOUND) && (st->expr->target_type == NULL));
 #line 419
-                    if ((((!__nc_f43__nc_has_active_defers(e)) && (e->post.len == 0)) && ((!bare_lit) || is_res)))
+                    if ((((!__nc_f45__nc_has_active_defers(e)) && (e->post.len == 0)) && ((!bare_lit) || is_res)))
 #line 420
                     {
 #line 421
@@ -29201,7 +29220,7 @@ void nc_em_emit_test_runner(Emitter *e)
 }
 
 #line 5 "src/driver/../emit/emit_each.nc"
-static void __nc_f45__nc_base_c_name(const char *path, StrBuf *out)
+static void __nc_f47__nc_base_c_name(const char *path, StrBuf *out)
 {
 #line 6
     nc_sb_clear(out);
@@ -29227,7 +29246,7 @@ static void __nc_f45__nc_base_c_name(const char *path, StrBuf *out)
 }
 
 #line 17
-static void __nc_f45__nc_emit_shared_header(Emitter *e, const char *out_dir)
+static void __nc_f47__nc_emit_shared_header(Emitter *e, const char *out_dir)
 {
 #line 18
     StrBuf *o = (&e->out);
@@ -29371,7 +29390,7 @@ static void __nc_f45__nc_emit_shared_header(Emitter *e, const char *out_dir)
 }
 
 #line 94
-static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir)
+static bool __nc_f47__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi, const char *out_dir)
 #line 95
 {
 #line 96
@@ -29542,7 +29561,7 @@ static bool __nc_f45__nc_emit_single_nc(Emitter *e, const AstFile *af, size_t fi
 #line 184
     nc_sb_init((&full));
 #line 185
-    __nc_f45__nc_base_c_name(af->path, (&fname));
+    __nc_f47__nc_base_c_name(af->path, (&fname));
 #line 186
     nc_sb_printf((&full), "%s/%s", out_dir, nc_sb_cstr((&fname)));
 #line 187
@@ -29594,14 +29613,14 @@ bool nc_emit_unit_each(Arena *arena, DiagEngine *diag, StdUsage *usage, LoadedUn
 #line 214
     nc_em_prepare_usage(arena, usage);
 #line 215
-    __nc_f45__nc_emit_shared_header((&e), out_dir);
+    __nc_f47__nc_emit_shared_header((&e), out_dir);
 #line 217
     bool ok = true;
 #line 218
     for (size_t fi = 0; (fi < unit->file_count); (++fi))
     {
 #line 219
-        if ((!__nc_f45__nc_emit_single_nc((&e), (&unit->files[fi]), fi, out_dir)))
+        if ((!__nc_f47__nc_emit_single_nc((&e), (&unit->files[fi]), fi, out_dir)))
         {
 #line 220
             (ok = false);

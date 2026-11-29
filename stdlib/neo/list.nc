@@ -23,7 +23,7 @@ void! List<T>.push_back(T value) {
             u8 *raw = self.arena->alloc(ncap * sizeof(T))?
             nd = (T *)raw
         } else {
-            nd = malloc<T>(ncap)?
+            nd = calloc<T>(ncap)?
         }
         if (self.len > 0 && self.data != nil) {
             memcpy(nd, self.data, self.len * sizeof(T))
@@ -47,7 +47,7 @@ void! List<T>.push_front(T value) {
             u8 *raw = self.arena->alloc(ncap * sizeof(T))?
             nd = (T *)raw
         } else {
-            nd = malloc<T>(ncap)?
+            nd = calloc<T>(ncap)?
         }
         if (self.len > 0 && self.data != nil) {
             memcpy(nd + 1, self.data, self.len * sizeof(T))

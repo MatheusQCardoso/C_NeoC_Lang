@@ -105,7 +105,7 @@ void sort_quick<T>(T[] a, fn<T, T>bool less) {
 /// Allocates one temporary buffer of `a.len` elements (freed before return).
 void! sort_merge<T>(T[] a, fn<T, T>bool less) {
     if (a.len <= 1) return
-    T *buf = malloc<T>(a.len)?
+    T *buf = calloc<T>(a.len)?
     defer free(buf)
     T *src = a.ptr
     T *dst = buf
@@ -251,6 +251,11 @@ test "sort insertion quick merge heap bounds unique" {
     str[] words = wb
     sort_quick<str>(words, cmp_str_asc)
     assert(words[0] == "apple" && words[1] == "orange" && words[2] == "pear")
+
+    str[3] wm = { "zebra", "mango", "banana" }
+    str[] wms = wm
+    sort_merge<str>(wms, cmp_str_asc) catch { assert(false); return }
+    assert(wms[0] == "banana" && wms[1] == "mango" && wms[2] == "zebra")
 
     SortPair[4] pb = {
         SortPair{ 2, 1 }, SortPair{ 1, 1 },

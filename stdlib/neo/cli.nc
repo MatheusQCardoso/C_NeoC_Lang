@@ -23,7 +23,7 @@ static bool cli_is_value_opt(const str name, const str[] value_opts) {
 static void! cli_push_pos(CliArgs *out, const str val) {
     if (out->pos_len == out->pos_cap) {
         const usize ncap = (out->pos_cap > 0) ? out->pos_cap * 2 : 8
-        str *np = malloc<str>(ncap)?
+        str *np = calloc<str>(ncap)?
         if (out->pos_len > 0 && out->pos != nil) {
             memcpy(np, out->pos, out->pos_len * sizeof(str))
         }
