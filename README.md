@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **Self-hosted NeoC compiler v0.54.0** — `src/` is the primary self-hosted `.nc` compiler (bootstrapped from checked-in `bootstrap/neoc_seed.c`); the original C11 compiler is archived in `src_c/`.
+> Status: **NeoC v1.0.0** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
 
 ## Highlights
 

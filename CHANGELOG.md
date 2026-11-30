@@ -5,6 +5,12 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.0.0
+- First complete release of **NeoC** (`neoc 1.0.0`):
+  - Self-hosted ISO C11/C23 superset compiler with strictly on-demand STD `#include` emission, `neoc` (`run`/`build`/`obj`/`gen`/`gen --each`/`test`), and `make install`.
+  - 30-module pure-NeoC standard library (`stdlib/neo/`) with inline `///` docstrings and dedicated per-library docs under [`docs/stdlib/`](docs/stdlib/README.md).
+  - Verified with zero compiler warnings, full test suite, ASan/UBSan hardening (`make test-san`), and cross-compiler CI (GCC & Clang).
+
 ## 0.54.0
 - Fixed uninitialized `str` buffer allocations in [`neo::cli`](docs/stdlib/cli.md), [`neo::list`](docs/stdlib/list.md), [`neo::collections`](docs/stdlib/collections.md), and [`neo::sort`](docs/stdlib/sort.md) caught under AddressSanitizer.
 - Added `make test-san` (ASan + UBSan + `-Wall -Wextra -Werror`) and GitHub Actions CI matrix (Linux GCC, Linux Clang, macOS Clang).

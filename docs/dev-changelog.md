@@ -5,6 +5,10 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.0.0
+- Tagged **NeoC 1.0.0** release after completing Milestones 1–3, full self-hosting fixpoint (`seed == stage2 == stage3`), `stdlib/neo/` `30/30` (0 warnings, docstrings + `docs/stdlib/`), ASan/UBSan hardening (`make test-san`), and `.github/workflows/ci.yml`.
+- Updated `src/cli.nc`, `tests/run_tests.sh`, `README.md`, `PLAN.md`, `CHANGELOG.md`, and `bootstrap/neoc_seed.c`.
+
 ## 0.54.0
 - Fixed uninitialized `malloc<T>` -> `calloc<T>` in `stdlib/neo/{cli,list,collections,sort}.nc` caught by ASan (`nc_str_assign` reading garbage `cap` on newly grown slots); added `Stack<str>`, `Queue<str>`, and `sort_merge<str>` test coverage.
 - Split `src/parser/parse_decl.nc` (`parse_decl_items.nc`) and `src/sema/sema_expr.nc` (`sema_expr_ext.nc`) for headroom under the 600-line limit.
