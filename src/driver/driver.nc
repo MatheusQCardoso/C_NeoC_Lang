@@ -6,6 +6,7 @@
 
 include "../cli"
 include "../emit/emit_unit"
+include "../tools/doc_gen"
 
 static bool nc_compile_to_c(const CliOptions *opts,
                             const char *const *entries, usize entry_count,

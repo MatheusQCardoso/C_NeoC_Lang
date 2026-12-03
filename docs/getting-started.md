@@ -44,6 +44,7 @@ See the [Standard Library Reference](stdlib/README.md) for all 30 bundled module
 | `neoc gen <file.nc> [-o <out.c>] [-fno-bounds-check]` | Emits a single self-contained unity C11 file with `#line` directives pointing back to the original `.nc` files. |
 | `neoc gen --each <file.nc> [-o <out_dir>]` | Emits one `.c` file per referenced `.nc` file plus a shared `neoc_shared.h` header. |
 | `neoc test [<file.nc> \| <dir/>] [-f <substr>] [--exact]` | Discovers and runs `test "..."` blocks with live `[PASS]`/`[FAIL]` output and elapsed timing. |
+| `neoc doc <file.nc \| dir/> [-o <out.md \| dir/>]` | Generates Markdown API docs from `///` / `//!` comments and `@tag` metadata (`@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, `@example`). |
 | `neoc --version` | Prints the compiler version. |
 | `neoc help` (`-h`, `--help`) | Prints usage and flags. |
 
@@ -112,6 +113,29 @@ Compile together with C sources and flags:
 ```sh
 ./build/neoc build app.nc -o app ext_c_lib.c -Iinclude -O2
 ```
+
+## Documentation Comments (`neoc doc`)
+
+Use `//!` for module docs (or a leading `/* ... */` comment on line 1) and `///` above public declarations:
+
+```nc
+//! Math helpers.
+
+/// Divides two integers.
+/// @param a Numerator
+/// @param b Denominator
+/// @return Integer quotient
+/// @error EmptyError when `b == 0`
+/// @note Truncates toward zero.
+/// @example
+/// i32 q = div_i32(6, 2) catch 0
+i32! div_i32(i32 a, i32 b) {
+    if (b == 0) fail EmptyError
+    return a / b
+}
+```
+
+Supported tags: `@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, `@example`.
 
 ## Bounds Checks
 

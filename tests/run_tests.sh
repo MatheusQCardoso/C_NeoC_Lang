@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 1\.0\.0$"
+"$NEOC" --version | grep -q "^neoc 1\.1\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -298,7 +298,15 @@ grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideat
 
 # Phase 3.2: self-hosted NeoC compiler modules
 "$NEOC" test src/ > tests/tmp/src_nc_test.out
-grep -q "Summary: 10 passed, 0 failed, 10 total" tests/tmp/src_nc_test.out
+grep -q "Summary: 11 passed, 0 failed, 11 total" tests/tmp/src_nc_test.out
+
+# Phase 4.1: neoc doc generator (single file @tags + directory index)
+"$NEOC" doc stdlib/neo/ -o tests/tmp/doc_out
+test -f tests/tmp/doc_out/README.md
+test -f tests/tmp/doc_out/json.md
+test -f tests/tmp/doc_out/iter.md
+grep -q "# \`json\`" tests/tmp/doc_out/json.md
+grep -q "iter_map" tests/tmp/doc_out/iter.md
 
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
 "$NEOC" tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"

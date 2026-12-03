@@ -179,7 +179,8 @@ static i32 nc_plat_cmp_str(const void *a, const void *b) {
     return strcmp(sa, sb)
 }
 
-static bool nc_plat_find_rec(const char *dir, PlatFileList *out) {
+static bool nc_plat_find_rec(const char *dir, PlatFileList *out,
+                             bool tests_only) {
 #ifdef _WIN32
     StrBuf pat
     nc_sb_init(&pat)
@@ -195,9 +196,10 @@ static bool nc_plat_find_rec(const char *dir, PlatFileList *out) {
         nc_sb_init(&full)
         nc_sb_printf(&full, "%s/%s", dir, name)
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            nc_plat_find_rec(nc_sb_cstr(&full), out)
+            nc_plat_find_rec(nc_sb_cstr(&full), out, tests_only)
         } else if (nc_plat_has_suffix(name, ".nc") &&
-                   nc_plat_looks_like_test(nc_sb_cstr(&full))) {
+                   (!tests_only ||
+                    nc_plat_looks_like_test(nc_sb_cstr(&full)))) {
             nc_plat_push_file(out, nc_sb_cstr(&full))
         }
         nc_sb_free(&full)
@@ -220,9 +222,10 @@ static bool nc_plat_find_rec(const char *dir, PlatFileList *out) {
             nc_sb_printf(&full, "%s/%s", dir, name)
         }
         if (nc_plat_is_dir(nc_sb_cstr(&full))) {
-            nc_plat_find_rec(nc_sb_cstr(&full), out)
+            nc_plat_find_rec(nc_sb_cstr(&full), out, tests_only)
         } else if (nc_plat_has_suffix(name, ".nc") &&
-                   nc_plat_looks_like_test(nc_sb_cstr(&full))) {
+                   (!tests_only ||
+                    nc_plat_looks_like_test(nc_sb_cstr(&full)))) {
             nc_plat_push_file(out, nc_sb_cstr(&full))
         }
         nc_sb_free(&full)
@@ -234,7 +237,16 @@ static bool nc_plat_find_rec(const char *dir, PlatFileList *out) {
 
 bool nc_plat_find_nc_tests(const char *dir, PlatFileList *out) {
     memset(out, 0, sizeof(PlatFileList))
-    if (!nc_plat_find_rec(dir, out)) return false
+    if (!nc_plat_find_rec(dir, out, true)) return false
+    if (out->count > 1) {
+        qsort(out->items, out->count, sizeof(char *), nc_plat_cmp_str)
+    }
+    return true
+}
+
+bool nc_plat_find_nc_files(const char *dir, PlatFileList *out) {
+    memset(out, 0, sizeof(PlatFileList))
+    if (!nc_plat_find_rec(dir, out, false)) return false
     if (out->count > 1) {
         qsort(out->items, out->count, sizeof(char *), nc_plat_cmp_str)
     }

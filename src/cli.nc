@@ -1,6 +1,6 @@
 /* NeoC self-hosted CLI parser */
 
-const char *NC_CLI_VERSION = "1.0.0"
+const char *NC_CLI_VERSION = "1.1.0"
 const usize NC_CLI_MAX_EXTRA = 256
 
 enum CliCmd : u8 {
@@ -10,6 +10,7 @@ enum CliCmd : u8 {
     CMD_OBJ,
     CMD_GEN,
     CMD_TEST,
+    CMD_DOC,
     CMD_HELP,
     CMD_VERSION,
 }
@@ -146,6 +147,32 @@ bool nc_cli_parse_err(i32 argc, const char **argv, CliOptions *out,
         }
         return true
     }
+    if (strcmp(cmd, "doc") == 0) {
+        out->cmd = .CMD_DOC
+        for (i32 i = 2; i < argc; ++i) {
+            const char *a = argv[i]
+            if (strcmp(a, "-o") == 0) {
+                if (!nc_cli_need_val(argc, &i, a, err)) return false
+                out->output_path = argv[i]
+            } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
+                out->cmd = .CMD_HELP
+                return true
+            } else if (a[0] == '-') {
+                fprintf(err, "neoc: error: unknown 'doc' flag '%s'\n", a)
+                return false
+            } else if (out->input_path == nil) {
+                out->input_path = a
+            } else {
+                fprintf(err, "neoc: error: unexpected argument '%s'\n", a)
+                return false
+            }
+        }
+        if (out->input_path == nil) {
+            fprintf(err, "neoc: error: 'doc' requires a .nc file or dir\n")
+            return false
+        }
+        return true
+    }
     if (strcmp(cmd, "test") == 0) {
         out->cmd = .CMD_TEST
         for (i32 i = 2; i < argc; ++i) {
@@ -197,6 +224,7 @@ void nc_cli_print_help(FILE *out) {
     fprintf(out, "  neoc obj <file.nc> [-o <out.o>]   Compile to object file\n")
     fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n")
     fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n")
+    fprintf(out, "  neoc doc <file|dir> [-o <out>]    Generate Markdown docs\n")
     fprintf(out, "  neoc version                      Print version\n")
     fprintf(out, "  neoc help                         Show help\n\n")
     fprintf(out, "Options:\n")
@@ -235,6 +263,11 @@ test "nc cli parse" {
     assert(nc_cli_parse(7, a5, &o))
     assert(o.cmd == .CMD_OBJ && strcmp(o.input_path, "mod.nc") == 0)
     assert(strcmp(o.output_path, "mod.o") == 0 && o.extra_count == 2)
+
+    const char *a6[5] = { "neoc", "doc", "stdlib/neo/", "-o", "docs/out" }
+    assert(nc_cli_parse(5, a6, &o))
+    assert(o.cmd == .CMD_DOC && strcmp(o.input_path, "stdlib/neo/") == 0)
+    assert(strcmp(o.output_path, "docs/out") == 0)
 
     FILE *sink = fopen("/tmp/nc_cli_err.tmp", "wb")
     assert(sink != nil)

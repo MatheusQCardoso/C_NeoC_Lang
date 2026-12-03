@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.1.0
+- Added `neoc doc <file.nc | dir/> [-o <out.md | dir/>]` Markdown documentation generator supporting `//!` module comments, `///` docstrings, and `@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, and `@example` metadata tags.
+
 ## 1.0.0
 - First complete release of **NeoC** (`neoc 1.0.0`):
   - Self-hosted ISO C11/C23 superset compiler with strictly on-demand STD `#include` emission, `neoc` (`run`/`build`/`obj`/`gen`/`gen --each`/`test`), and `make install`.

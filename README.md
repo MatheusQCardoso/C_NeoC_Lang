@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **NeoC v1.0.0** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
+> Status: **NeoC v1.1.0** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc` generator, verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
 
 ## Highlights
 
@@ -26,6 +26,7 @@ neoc obj <file.nc> [-o <out.o>] [cc flags...]     # generate C11 and compile to 
 neoc gen <file.nc> [-o <out.c>]                   # emit single self-contained C11 file
 neoc gen --each <file.nc> [-o <out_dir>]          # emit one .c per .nc
 neoc test [<file.nc> | <dir/>] [-f <s>] [--exact] # run tests with live elapsed timing
+neoc doc <file.nc | dir/> [-o <out.md | dir/>]    # generate Markdown API docs
 neoc help                                         # print usage and flags
 ```
 

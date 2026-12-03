@@ -5,6 +5,10 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.1.0
+- Added `nc_plat_find_nc_files` (`src/platform.nc`), `CMD_DOC` (`src/cli.nc`, `src/main.nc`), `src/tools/doc_parse.nc`, and `src/tools/doc_gen.nc` (wired in `src/driver/driver.nc`).
+- Added unit test `nc doc tags and markdown` and end-to-end `neoc doc stdlib/neo/ -o tests/tmp/doc_out` check in `tests/run_tests.sh`.
+
 ## 1.0.0
 - Tagged **NeoC 1.0.0** release after completing Milestones 1–3, full self-hosting fixpoint (`seed == stage2 == stage3`), `stdlib/neo/` `30/30` (0 warnings, docstrings + `docs/stdlib/`), ASan/UBSan hardening (`make test-san`), and `.github/workflows/ci.yml`.
 - Updated `src/cli.nc`, `tests/run_tests.sh`, `README.md`, `PLAN.md`, `CHANGELOG.md`, and `bootstrap/neoc_seed.c`.
