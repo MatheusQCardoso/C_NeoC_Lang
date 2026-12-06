@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.2.0
+- Added `neoc fmt <file.nc | dir/> [--check] [--stdout] [--config <path>]` canonical source formatter with optional `.ncfmt` config (`indent_width`, `use_tabs`, `max_width`, `semicolons`, `brace_style`, `final_newline`).
+
 ## 1.1.0
 - Added `neoc doc <file.nc | dir/> [-o <out.md | dir/>]` Markdown documentation generator supporting `//!` module comments, `///` docstrings, and `@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, and `@example` metadata tags.
 

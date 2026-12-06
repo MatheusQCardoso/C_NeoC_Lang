@@ -5,6 +5,10 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.2.0
+- Added `CMD_FMT` (`src/cli.nc`, `src/main.nc`), `src/tools/fmt_cfg.nc`, and `src/tools/fmt.nc` (wired in `src/driver/driver.nc`).
+- Added unit test `nc fmt canonical idempotent and config` and end-to-end `neoc fmt` tests in `tests/run_tests.sh`.
+
 ## 1.1.0
 - Added `nc_plat_find_nc_files` (`src/platform.nc`), `CMD_DOC` (`src/cli.nc`, `src/main.nc`), `src/tools/doc_parse.nc`, and `src/tools/doc_gen.nc` (wired in `src/driver/driver.nc`).
 - Added unit test `nc doc tags and markdown` and end-to-end `neoc doc stdlib/neo/ -o tests/tmp/doc_out` check in `tests/run_tests.sh`.

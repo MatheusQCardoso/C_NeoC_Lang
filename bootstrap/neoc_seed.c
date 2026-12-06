@@ -68,6 +68,10 @@ typedef struct Parser Parser;
 typedef struct IntSufEntry IntSufEntry;
 typedef struct DocParam DocParam;
 typedef struct DocBlock DocBlock;
+typedef uint8_t FmtBraceStyle;
+typedef struct FmtConfig FmtConfig;
+typedef uint8_t FmtTokKind;
+typedef struct FmtTok FmtTok;
 
 typedef struct { const uint8_t *ptr; size_t len; size_t cap; } nc_str;
 
@@ -79,6 +83,7 @@ enum {
     CliCmd__CMD_GEN,
     CliCmd__CMD_TEST,
     CliCmd__CMD_DOC,
+    CliCmd__CMD_FMT,
     CliCmd__CMD_HELP,
     CliCmd__CMD_VERSION,
 };
@@ -373,6 +378,18 @@ enum {
     TokenKind__TOK_KW_ANY,
 };
 
+enum {
+    FmtBraceStyle__FMT_BRACE_KR,
+    FmtBraceStyle__FMT_BRACE_ALLMAN,
+};
+
+enum {
+    FmtTokKind__FT_WORD = 0,
+    FmtTokKind__FT_LIT,
+    FmtTokKind__FT_COMMENT,
+    FmtTokKind__FT_OP,
+};
+
 struct CliOptions {
     CliCmd cmd;
     const char *input_path;
@@ -382,6 +399,9 @@ struct CliOptions {
     bool no_bounds_check;
     const char *test_filter;
     bool test_exact;
+    bool fmt_check;
+    bool fmt_stdout;
+    const char *fmt_config;
     const char *extra_args[256];
     size_t extra_count;
 };
@@ -987,6 +1007,21 @@ struct DocBlock {
     const char *example;
 };
 
+struct FmtConfig {
+    size_t indent_width;
+    bool use_tabs;
+    size_t max_width;
+    bool semicolons;
+    FmtBraceStyle brace_style;
+    bool final_newline;
+};
+
+struct FmtTok {
+    const char *p;
+    size_t n;
+    FmtTokKind k;
+};
+
 int main(int32_t argc, char * *argv);
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 200809L
@@ -999,7 +1034,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "1.1.0";
+const char *NC_CLI_VERSION = "1.2.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1435,6 +1470,35 @@ static void __nc_f49__nc_doc_push_param(Arena *a, DocParam * *arr, size_t *cnt, 
 static bool __nc_f49__nc_tag_eq(const char *t, size_t tn, const char *lit);
 static void __nc_f49__nc_doc_flush_example(Arena *a, DocBlock *out, StrBuf *ex_buf, bool *in_ex);
 bool nc_doc_extract_for_line(Arena *a, const char *src, size_t len, const size_t *offs, size_t line_count, uint32_t decl_line, DocBlock *out);
+static void __nc_f50__ft_emit_indent(StrBuf *out, const FmtConfig *cfg, int32_t level);
+bool nc_fmt_source(const char *src, size_t len, const FmtConfig *cfg, StrBuf *out);
+static int32_t __nc_f50__nc_fmt_one(const char *path, const CliOptions *opts, const FmtConfig *cfg, bool *any_diff);
+int32_t nc_driver_fmt(const CliOptions *opts);
+void nc_fmt_config_default(FmtConfig *cfg);
+static void __nc_f51__nc_fmt_cfg_trim(const char * *p, size_t *n);
+static bool __nc_f51__nc_fmt_key_eq(const char *k, size_t kn, const char *lit);
+static bool __nc_f51__nc_fmt_parse_bool(const char *v, size_t vn, bool *out);
+static bool __nc_f51__nc_fmt_parse_uint(const char *v, size_t vn, size_t *out);
+bool nc_fmt_config_parse(const char *text, FmtConfig *cfg);
+void nc_fmt_config_load(const char *explicit_path, const char *target_path, FmtConfig *cfg);
+static bool __nc_f52__ft_is_ident_start(char c);
+static bool __nc_f52__ft_is_ident_char(char c);
+bool ft_eq(const FmtTok *t, const char *s);
+static bool __nc_f52__ft_is_ctrl_kw(const FmtTok *t);
+static bool __nc_f52__ft_is_bin_op(const FmtTok *t);
+static bool __nc_f52__ft_is_unary_kw(const FmtTok *t);
+static bool __nc_f52__ft_is_unary_prev(const FmtTok *prev);
+static void __nc_f52__ft_push(FmtTok * *arr, size_t *cnt, size_t *cap, FmtTok tok);
+void ft_lex_line(const char *s, size_t len, FmtTok * *out, size_t *cnt, size_t *cap);
+static bool __nc_f52__ft_is_generic_lt(const FmtTok *toks, size_t cnt, size_t idx);
+static int32_t __nc_f52__ft_match_generic_open(const FmtTok *toks, size_t gt_idx);
+static bool __nc_f52__ft_is_fn_type_gt(const FmtTok *toks, size_t gt_idx);
+static bool __nc_f52__ft_is_generic_type_gt(const FmtTok *toks, size_t gt_idx);
+static bool __nc_f52__ft_is_decl_star(const FmtTok *toks, size_t cnt, size_t star_idx);
+static bool __nc_f52__ft_is_postfix_qmark(const FmtTok *toks, size_t cnt, size_t idx);
+static bool __nc_f52__ft_need_space(const FmtTok *toks, size_t cnt, size_t idx, int32_t angle_dep, bool is_inc);
+void ft_emit_toks(StrBuf *out, const FmtTok *toks, size_t from, size_t to, bool is_inc);
+bool ft_should_strip_semi(const FmtTok *toks, size_t code_cnt);
 
 #line 5 "src/main.nc"
 int main(int32_t argc, char * *argv)
@@ -1526,1129 +1590,1228 @@ int main(int32_t argc, char * *argv)
             }
 #line 60
             return nc_driver_doc((&opts));
-        case CliCmd__CMD_NONE:
+        case CliCmd__CMD_FMT:
 #line 62
+            if ((!nc_plat_file_exists(opts.input_path)))
+            {
+#line 63
+                fprintf(stderr, "neoc: error: file not found: %s\n", opts.input_path);
+#line 65
+                return 1;
+            }
+#line 67
+            return nc_driver_fmt((&opts));
+        case CliCmd__CMD_NONE:
+#line 69
             return 1;
     }
-#line 64
+#line 71
     return 1;
 }
 
-#line 11 "src/driver/driver.nc"
+#line 12 "src/driver/driver.nc"
 static bool __nc_f1__nc_compile_to_c(const CliOptions *opts, const char *const  *entries, size_t entry_count, bool is_test_mode, StrBuf *c_out, StdUsage *u_out)
-#line 14
-{
 #line 15
-    Arena arena = {0};
+{
 #line 16
-    InternTable intern = {0};
+    Arena arena = {0};
 #line 17
-    DiagEngine diag = {0};
+    InternTable intern = {0};
 #line 18
-    LoadedUnit unit = {0};
+    DiagEngine diag = {0};
 #line 19
-    Sema sema = {0};
+    LoadedUnit unit = {0};
 #line 20
+    Sema sema = {0};
+#line 21
     StdUsage usage = {0};
-#line 22
-    nc_arena_init((&arena), 0);
 #line 23
-    nc_intern_init((&intern), (&arena));
+    nc_arena_init((&arena), 0);
 #line 24
-    nc_diag_init((&diag), stderr);
+    nc_intern_init((&intern), (&arena));
 #line 25
-    nc_loader_init((&unit));
+    nc_diag_init((&diag), stderr);
 #line 26
+    nc_loader_init((&unit));
+#line 27
     nc_std_usage_init((&usage));
-#line 28
-    bool ok = (entry_count > 0);
 #line 29
+    bool ok = (entry_count > 0);
+#line 30
     for (size_t i = 0; ((i < entry_count) && ok); (++i))
     {
-#line 30
+#line 31
         (ok = nc_loader_load_file((&unit), (&arena), (&intern), (&diag), (&usage), entries[i]));
     }
-#line 33
+#line 34
     if (ok)
     {
-#line 34
+#line 35
         (ok = nc_sema_check_unit((&sema), (&arena), (&intern), (&diag), (&usage), (&unit)));
     }
-#line 36
+#line 37
     if (ok)
     {
-#line 37
+#line 38
         if (is_test_mode)
         {
-#line 38
+#line 39
             (usage.headers |= ((NC_STD_STDIO | NC_STD_STRING) | NC_STD_TIME));
         }
-#line 40
+#line 41
         (ok = nc_emit_unit_c((&arena), (&diag), (&usage), (&unit), (&sema), is_test_mode, opts->no_bounds_check, c_out));
     }
-#line 44
+#line 45
     if (u_out != NULL)
     {
-#line 45
-        (u_out->needs_libm = usage.needs_libm);
 #line 46
+        (u_out->needs_libm = usage.needs_libm);
+#line 47
         (u_out->headers = usage.headers);
     }
-#line 49
-    nc_loader_free((&unit));
 #line 50
-    nc_diag_free((&diag));
+    nc_loader_free((&unit));
 #line 51
-    nc_intern_free((&intern));
+    nc_diag_free((&diag));
 #line 52
-    nc_arena_free((&arena));
+    nc_intern_free((&intern));
 #line 53
+    nc_arena_free((&arena));
+#line 54
     return ok;
 }
 
-#line 56
-static void __nc_f1__nc_derive_default_out(const char *in_path, const char *new_ext, StrBuf *out)
 #line 57
-{
+static void __nc_f1__nc_derive_default_out(const char *in_path, const char *new_ext, StrBuf *out)
 #line 58
-    nc_sb_clear(out);
+{
 #line 59
-    const char *slash = strrchr(in_path, '/');
+    nc_sb_clear(out);
 #line 60
-    const char *base = ((slash != NULL) ? (slash + 1) : in_path);
+    const char *slash = strrchr(in_path, '/');
 #line 61
-    const char *dot = strrchr(base, '.');
+    const char *base = ((slash != NULL) ? (slash + 1) : in_path);
 #line 62
-    size_t blen = ((dot != NULL) ? (size_t)((dot - base)) : strlen(base));
+    const char *dot = strrchr(base, '.');
 #line 63
-    nc_sb_append_n(out, base, blen);
+    size_t blen = ((dot != NULL) ? (size_t)((dot - base)) : strlen(base));
 #line 64
+    nc_sb_append_n(out, base, blen);
+#line 65
     nc_sb_append(out, new_ext);
 }
 
-#line 67
+#line 68
 static int32_t __nc_f1__nc_invoke_cc(const CliOptions *opts, const char *c_path, const char *out_path, bool needs_libm, bool forward_extra, bool compile_only, const char *src_path)
-#line 70
-{
 #line 71
-    const char *argv[278] = {0};
+{
 #line 72
-    size_t ac = 0;
+    const char *argv[278] = {0};
 #line 73
-    (argv[ac++] = ((opts->cc_path != NULL) ? opts->cc_path : "cc"));
+    size_t ac = 0;
 #line 74
-    (argv[ac++] = "-std=c11");
+    (argv[ac++] = ((opts->cc_path != NULL) ? opts->cc_path : "cc"));
 #line 75
-    (argv[ac++] = "-fwrapv");
+    (argv[ac++] = "-std=c11");
 #line 76
-    StrBuf inc_flag = {0};
+    (argv[ac++] = "-fwrapv");
 #line 77
-    nc_sb_init((&inc_flag));
+    StrBuf inc_flag = {0};
 #line 78
+    nc_sb_init((&inc_flag));
+#line 79
     if (src_path != NULL)
     {
-#line 79
-        const char *slash = strrchr(src_path, '/');
 #line 80
+        const char *slash = strrchr(src_path, '/');
+#line 81
         if (slash != NULL)
         {
-#line 81
-            nc_sb_append((&inc_flag), "-I");
 #line 82
-            nc_sb_append_n((&inc_flag), src_path, (size_t)((slash - src_path)));
+            nc_sb_append((&inc_flag), "-I");
 #line 83
+            nc_sb_append_n((&inc_flag), src_path, (size_t)((slash - src_path)));
+#line 84
             (argv[ac++] = nc_sb_cstr((&inc_flag)));
         }
     }
-#line 86
-    (argv[ac++] = "-I.");
 #line 87
+    (argv[ac++] = "-I.");
+#line 88
     if (opts->no_bounds_check)
     {
-#line 88
+#line 89
         (argv[ac++] = "-DNEOC_NO_BOUNDS_CHECK");
     }
-#line 90
+#line 91
     if (compile_only)
     {
-#line 91
+#line 92
         (argv[ac++] = "-c");
     }
-#line 93
-    (argv[ac++] = c_path);
 #line 94
-    (argv[ac++] = "-o");
+    (argv[ac++] = c_path);
 #line 95
-    (argv[ac++] = out_path);
+    (argv[ac++] = "-o");
 #line 96
+    (argv[ac++] = out_path);
+#line 97
     if (forward_extra)
     {
-#line 97
+#line 98
         for (size_t i = 0; ((i < opts->extra_count) && (ac < 270)); (++i))
         {
-#line 98
+#line 99
             (argv[ac++] = opts->extra_args[i]);
         }
     }
-#line 101
-#ifndef _WIN32
 #line 102
+#ifndef _WIN32
+#line 103
     if ((needs_libm && (!compile_only)))
     {
-#line 103
+#line 104
         (argv[ac++] = "-lm");
     }
-#line 105
-#endif
 #line 106
-    (argv[ac] = NULL);
+#endif
 #line 107
-    int32_t rc = nc_plat_run_cmd(argv);
+    (argv[ac] = NULL);
 #line 108
-    nc_sb_free((&inc_flag));
+    int32_t rc = nc_plat_run_cmd(argv);
 #line 109
+    nc_sb_free((&inc_flag));
+#line 110
     return rc;
 }
 
-#line 112
+#line 113
 int32_t nc_driver_gen(const CliOptions *opts)
 {
-#line 113
+#line 114
     if (opts->gen_each)
     {
-#line 114
-        Arena arena = {0};
 #line 115
-        InternTable intern = {0};
+        Arena arena = {0};
 #line 116
-        DiagEngine diag = {0};
+        InternTable intern = {0};
 #line 117
-        LoadedUnit unit = {0};
+        DiagEngine diag = {0};
 #line 118
-        Sema sema = {0};
+        LoadedUnit unit = {0};
 #line 119
+        Sema sema = {0};
+#line 120
         StdUsage usage = {0};
-#line 121
-        nc_arena_init((&arena), 0);
 #line 122
-        nc_intern_init((&intern), (&arena));
+        nc_arena_init((&arena), 0);
 #line 123
-        nc_diag_init((&diag), stderr);
+        nc_intern_init((&intern), (&arena));
 #line 124
-        nc_loader_init((&unit));
+        nc_diag_init((&diag), stderr);
 #line 125
+        nc_loader_init((&unit));
+#line 126
         nc_std_usage_init((&usage));
-#line 127
+#line 128
         bool ok = nc_loader_load_file((&unit), (&arena), (&intern), (&diag), (&usage), opts->input_path);
-#line 129
+#line 130
         if (ok)
         {
-#line 130
+#line 131
             (ok = nc_sema_check_unit((&sema), (&arena), (&intern), (&diag), (&usage), (&unit)));
         }
-#line 133
+#line 134
         if (ok)
         {
-#line 134
-            const char *dir = ".";
 #line 135
+            const char *dir = ".";
+#line 136
             if (opts->output_path != NULL)
             {
                 (dir = opts->output_path);
             }
-#line 136
+#line 137
             (ok = nc_emit_unit_each((&arena), (&diag), (&usage), (&unit), (&sema), opts->no_bounds_check, dir));
         }
-#line 140
-        nc_loader_free((&unit));
 #line 141
-        nc_diag_free((&diag));
+        nc_loader_free((&unit));
 #line 142
-        nc_intern_free((&intern));
+        nc_diag_free((&diag));
 #line 143
-        nc_arena_free((&arena));
+        nc_intern_free((&intern));
 #line 144
+        nc_arena_free((&arena));
+#line 145
         return (ok ? 0 : 1);
     }
-#line 147
-    StrBuf c_out = {0};
 #line 148
-    nc_sb_init((&c_out));
+    StrBuf c_out = {0};
 #line 149
+    nc_sb_init((&c_out));
+#line 150
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), NULL)))
     {
-#line 150
-        nc_sb_free((&c_out));
 #line 151
+        nc_sb_free((&c_out));
+#line 152
         return 1;
     }
-#line 154
-    StrBuf out_path = {0};
 #line 155
-    nc_sb_init((&out_path));
+    StrBuf out_path = {0};
 #line 156
+    nc_sb_init((&out_path));
+#line 157
     if (opts->output_path != NULL)
     {
-#line 157
+#line 158
         nc_sb_append((&out_path), opts->output_path);
     }
     else
-#line 158
-    {
 #line 159
+    {
+#line 160
         __nc_f1__nc_derive_default_out(opts->input_path, ".c", (&out_path));
     }
-#line 162
+#line 163
     bool ok = nc_plat_write_file(nc_sb_cstr((&out_path)), nc_sb_cstr((&c_out)), c_out.len);
-#line 164
+#line 165
     if ((!ok))
     {
-#line 165
+#line 166
         fprintf(stderr, "neoc: error: cannot write '%s'\n", nc_sb_cstr((&out_path)));
     }
-#line 168
-    nc_sb_free((&out_path));
 #line 169
-    nc_sb_free((&c_out));
+    nc_sb_free((&out_path));
 #line 170
+    nc_sb_free((&c_out));
+#line 171
     return (ok ? 0 : 1);
 }
 
-#line 173
+#line 174
 int32_t nc_driver_build(const CliOptions *opts)
 {
-#line 174
-    StrBuf c_out = {0};
 #line 175
-    StdUsage usage = {0};
+    StrBuf c_out = {0};
 #line 176
-    nc_sb_init((&c_out));
+    StdUsage usage = {0};
 #line 177
-    nc_std_usage_init((&usage));
+    nc_sb_init((&c_out));
 #line 178
+    nc_std_usage_init((&usage));
+#line 179
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), (&usage))))
     {
-#line 179
-        nc_sb_free((&c_out));
 #line 180
+        nc_sb_free((&c_out));
+#line 181
         return 1;
     }
-#line 183
-    StrBuf tmp_c = {0};
 #line 184
-    StrBuf out_bin = {0};
+    StrBuf tmp_c = {0};
 #line 185
-    nc_sb_init((&tmp_c));
+    StrBuf out_bin = {0};
 #line 186
-    nc_sb_init((&out_bin));
+    nc_sb_init((&tmp_c));
 #line 187
-    nc_plat_temp_dir((&tmp_c));
+    nc_sb_init((&out_bin));
 #line 188
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    nc_plat_temp_dir((&tmp_c));
 #line 189
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+#line 190
     nc_sb_printf((&tmp_c), "/neoc_%016llx.c", (unsigned long long)(h));
-#line 191
+#line 192
     if (opts->output_path != NULL)
     {
-#line 192
+#line 193
         nc_sb_append((&out_bin), opts->output_path);
     }
     else
-#line 193
-    {
 #line 194
+    {
+#line 195
         __nc_f1__nc_derive_default_out(opts->input_path, nc_plat_exe_ext(), (&out_bin));
     }
-#line 197
-    int32_t rc = 1;
 #line 198
+    int32_t rc = 1;
+#line 199
     if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
     {
-#line 199
+#line 200
         (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&out_bin)), usage.needs_libm, true, false, opts->input_path));
-#line 201
+#line 202
         remove(nc_sb_cstr((&tmp_c)));
     }
-#line 204
-    nc_sb_free((&tmp_c));
 #line 205
-    nc_sb_free((&out_bin));
+    nc_sb_free((&tmp_c));
 #line 206
-    nc_sb_free((&c_out));
+    nc_sb_free((&out_bin));
 #line 207
+    nc_sb_free((&c_out));
+#line 208
     return rc;
 }
 
-#line 210
+#line 211
 int32_t nc_driver_obj(const CliOptions *opts)
 {
-#line 211
-    StrBuf c_out = {0};
 #line 212
-    nc_sb_init((&c_out));
+    StrBuf c_out = {0};
 #line 213
+    nc_sb_init((&c_out));
+#line 214
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), NULL)))
     {
-#line 214
-        nc_sb_free((&c_out));
 #line 215
+        nc_sb_free((&c_out));
+#line 216
         return 1;
     }
-#line 218
-    StrBuf tmp_c = {0};
 #line 219
-    StrBuf out_obj = {0};
+    StrBuf tmp_c = {0};
 #line 220
-    nc_sb_init((&tmp_c));
+    StrBuf out_obj = {0};
 #line 221
-    nc_sb_init((&out_obj));
+    nc_sb_init((&tmp_c));
 #line 222
-    nc_plat_temp_dir((&tmp_c));
+    nc_sb_init((&out_obj));
 #line 223
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    nc_plat_temp_dir((&tmp_c));
 #line 224
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+#line 225
     nc_sb_printf((&tmp_c), "/neoc_obj_%016llx.c", (unsigned long long)(h));
-#line 226
+#line 227
     if (opts->output_path != NULL)
     {
-#line 227
+#line 228
         nc_sb_append((&out_obj), opts->output_path);
     }
     else
-#line 228
-    {
 #line 229
+    {
+#line 230
         __nc_f1__nc_derive_default_out(opts->input_path, ".o", (&out_obj));
     }
-#line 232
-    int32_t rc = 1;
 #line 233
+    int32_t rc = 1;
+#line 234
     if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
     {
-#line 234
+#line 235
         (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&out_obj)), false, true, true, opts->input_path));
-#line 236
+#line 237
         remove(nc_sb_cstr((&tmp_c)));
     }
-#line 239
-    nc_sb_free((&tmp_c));
 #line 240
-    nc_sb_free((&out_obj));
+    nc_sb_free((&tmp_c));
 #line 241
-    nc_sb_free((&c_out));
+    nc_sb_free((&out_obj));
 #line 242
+    nc_sb_free((&c_out));
+#line 243
     return rc;
 }
 
-#line 245
+#line 246
 int32_t nc_driver_run(const CliOptions *opts)
 {
-#line 246
-    StrBuf c_out = {0};
 #line 247
-    StdUsage usage = {0};
+    StrBuf c_out = {0};
 #line 248
-    nc_sb_init((&c_out));
+    StdUsage usage = {0};
 #line 249
-    nc_std_usage_init((&usage));
+    nc_sb_init((&c_out));
 #line 250
+    nc_std_usage_init((&usage));
+#line 251
     if ((!__nc_f1__nc_compile_to_c(opts, (&opts->input_path), 1, false, (&c_out), (&usage))))
     {
-#line 251
-        nc_sb_free((&c_out));
 #line 252
+        nc_sb_free((&c_out));
+#line 253
         return 1;
     }
-#line 255
-    StrBuf tmp_c = {0};
 #line 256
-    StrBuf tmp_bin = {0};
+    StrBuf tmp_c = {0};
 #line 257
-    nc_sb_init((&tmp_c));
+    StrBuf tmp_bin = {0};
 #line 258
-    nc_sb_init((&tmp_bin));
+    nc_sb_init((&tmp_c));
 #line 259
-    nc_plat_temp_dir((&tmp_c));
+    nc_sb_init((&tmp_bin));
 #line 260
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    nc_plat_temp_dir((&tmp_c));
 #line 261
-    nc_sb_printf((&tmp_c), "/neoc_run_%016llx.c", (unsigned long long)(h));
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
 #line 262
-    nc_plat_temp_dir((&tmp_bin));
+    nc_sb_printf((&tmp_c), "/neoc_run_%016llx.c", (unsigned long long)(h));
 #line 263
+    nc_plat_temp_dir((&tmp_bin));
+#line 264
     nc_sb_printf((&tmp_bin), "/neoc_run_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
-#line 266
-    int32_t rc = 1;
 #line 267
+    int32_t rc = 1;
+#line 268
     if ((!nc_plat_file_exists(nc_sb_cstr((&tmp_bin)))))
     {
-#line 268
-        if ((!nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len)))
 #line 269
-        {
+        if ((!nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len)))
 #line 270
-            nc_sb_free((&tmp_c));
+        {
 #line 271
-            nc_sb_free((&tmp_bin));
+            nc_sb_free((&tmp_c));
 #line 272
-            nc_sb_free((&c_out));
+            nc_sb_free((&tmp_bin));
 #line 273
+            nc_sb_free((&c_out));
+#line 274
             return 1;
         }
-#line 275
+#line 276
         (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, false, false, opts->input_path));
-#line 277
-        remove(nc_sb_cstr((&tmp_c)));
 #line 278
+        remove(nc_sb_cstr((&tmp_c)));
+#line 279
         if (rc != 0)
         {
-#line 279
-            nc_sb_free((&tmp_c));
 #line 280
-            nc_sb_free((&tmp_bin));
+            nc_sb_free((&tmp_c));
 #line 281
-            nc_sb_free((&c_out));
+            nc_sb_free((&tmp_bin));
 #line 282
+            nc_sb_free((&c_out));
+#line 283
             return rc;
         }
     }
-#line 286
-    const char *run_argv[258] = {0};
 #line 287
-    size_t ac = 0;
+    const char *run_argv[258] = {0};
 #line 288
-    (run_argv[ac++] = nc_sb_cstr((&tmp_bin)));
+    size_t ac = 0;
 #line 289
+    (run_argv[ac++] = nc_sb_cstr((&tmp_bin)));
+#line 290
     for (size_t i = 0; (i < opts->extra_count); (++i))
     {
-#line 290
+#line 291
         (run_argv[ac++] = opts->extra_args[i]);
     }
-#line 292
-    (run_argv[ac] = NULL);
 #line 293
+    (run_argv[ac] = NULL);
+#line 294
     (rc = nc_plat_run_cmd(run_argv));
-#line 295
-    nc_sb_free((&tmp_c));
 #line 296
-    nc_sb_free((&tmp_bin));
+    nc_sb_free((&tmp_c));
 #line 297
-    nc_sb_free((&c_out));
+    nc_sb_free((&tmp_bin));
 #line 298
+    nc_sb_free((&c_out));
+#line 299
     return rc;
 }
 
-#line 301
+#line 302
 int32_t nc_driver_test(const CliOptions *opts)
 {
-#line 302
-    const char *target = ((opts->input_path != NULL) ? opts->input_path : ".");
 #line 303
+    const char *target = ((opts->input_path != NULL) ? opts->input_path : ".");
+#line 304
     PlatFileList files = { 0 };
-#line 305
-    const char *single = target;
 #line 306
-    const char *const  *entries = (&single);
+    const char *single = target;
 #line 307
+    const char *const  *entries = (&single);
+#line 308
     size_t entry_count = 1;
-#line 309
+#line 310
     if (nc_plat_is_dir(target))
     {
-#line 310
+#line 311
         if ((!nc_plat_find_nc_tests(target, (&files))))
         {
-#line 311
-            fprintf(stderr, "neoc: error: cannot read directory '%s'\n", target);
 #line 312
+            fprintf(stderr, "neoc: error: cannot read directory '%s'\n", target);
+#line 313
             return 1;
         }
-#line 314
+#line 315
         if (files.count == 0)
         {
-#line 315
-            fprintf(stderr, "neoc test: no test files found in '%s'\n", target);
 #line 316
-            nc_plat_file_list_free((&files));
+            fprintf(stderr, "neoc test: no test files found in '%s'\n", target);
 #line 317
+            nc_plat_file_list_free((&files));
+#line 318
             return 0;
         }
-#line 319
-        (entries = (const char *const  *)(files.items));
 #line 320
+        (entries = (const char *const  *)(files.items));
+#line 321
         (entry_count = files.count);
     }
-#line 323
-    StrBuf c_out = {0};
 #line 324
-    StdUsage usage = {0};
+    StrBuf c_out = {0};
 #line 325
-    nc_sb_init((&c_out));
+    StdUsage usage = {0};
 #line 326
-    nc_std_usage_init((&usage));
+    nc_sb_init((&c_out));
 #line 327
+    nc_std_usage_init((&usage));
+#line 328
     if ((!__nc_f1__nc_compile_to_c(opts, entries, entry_count, true, (&c_out), (&usage))))
     {
-#line 328
-        nc_plat_file_list_free((&files));
 #line 329
-        nc_sb_free((&c_out));
+        nc_plat_file_list_free((&files));
 #line 330
+        nc_sb_free((&c_out));
+#line 331
         return 1;
     }
-#line 332
+#line 333
     nc_plat_file_list_free((&files));
-#line 334
-    StrBuf tmp_c = {0};
 #line 335
-    StrBuf tmp_bin = {0};
+    StrBuf tmp_c = {0};
 #line 336
-    nc_sb_init((&tmp_c));
+    StrBuf tmp_bin = {0};
 #line 337
-    nc_sb_init((&tmp_bin));
+    nc_sb_init((&tmp_c));
 #line 338
-    nc_plat_temp_dir((&tmp_c));
+    nc_sb_init((&tmp_bin));
 #line 339
-    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
+    nc_plat_temp_dir((&tmp_c));
 #line 340
-    nc_sb_printf((&tmp_c), "/neoc_test_%016llx.c", (unsigned long long)(h));
+    uint64_t h = nc_plat_hash64(nc_sb_cstr((&c_out)), c_out.len);
 #line 341
-    nc_plat_temp_dir((&tmp_bin));
+    nc_sb_printf((&tmp_c), "/neoc_test_%016llx.c", (unsigned long long)(h));
 #line 342
+    nc_plat_temp_dir((&tmp_bin));
+#line 343
     nc_sb_printf((&tmp_bin), "/neoc_test_%016llx%s", (unsigned long long)(h), nc_plat_exe_ext());
-#line 345
-    int32_t rc = 1;
 #line 346
-    bool use_cache = (opts->extra_count == 0);
+    int32_t rc = 1;
 #line 347
-    bool have_bin = (use_cache && nc_plat_file_exists(nc_sb_cstr((&tmp_bin))));
+    bool use_cache = (opts->extra_count == 0);
 #line 348
+    bool have_bin = (use_cache && nc_plat_file_exists(nc_sb_cstr((&tmp_bin))));
+#line 349
     if ((!have_bin))
     {
-#line 349
-        if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
 #line 350
-        {
+        if (nc_plat_write_file(nc_sb_cstr((&tmp_c)), nc_sb_cstr((&c_out)), c_out.len))
 #line 351
+        {
+#line 352
             (rc = __nc_f1__nc_invoke_cc(opts, nc_sb_cstr((&tmp_c)), nc_sb_cstr((&tmp_bin)), usage.needs_libm, true, false, target));
-#line 353
-            remove(nc_sb_cstr((&tmp_c)));
 #line 354
+            remove(nc_sb_cstr((&tmp_c)));
+#line 355
             (have_bin = (rc == 0));
         }
     }
-#line 357
+#line 358
     if (have_bin)
     {
-#line 358
-        const char *targv[5] = {0};
 #line 359
-        size_t tc = 0;
+        const char *targv[5] = {0};
 #line 360
-        (targv[tc++] = nc_sb_cstr((&tmp_bin)));
+        size_t tc = 0;
 #line 361
+        (targv[tc++] = nc_sb_cstr((&tmp_bin)));
+#line 362
         if (opts->test_filter != NULL)
         {
-#line 362
-            (targv[tc++] = "-f");
 #line 363
+            (targv[tc++] = "-f");
+#line 364
             (targv[tc++] = opts->test_filter);
         }
-#line 365
+#line 366
         if (opts->test_exact)
         {
-#line 366
+#line 367
             (targv[tc++] = "--exact");
         }
-#line 368
-        (targv[tc] = NULL);
 #line 369
-        (rc = nc_plat_run_cmd(targv));
+        (targv[tc] = NULL);
 #line 370
+        (rc = nc_plat_run_cmd(targv));
+#line 371
         if ((!use_cache))
         {
-#line 371
+#line 372
             remove(nc_sb_cstr((&tmp_bin)));
         }
     }
-#line 375
-    nc_sb_free((&tmp_c));
 #line 376
-    nc_sb_free((&tmp_bin));
+    nc_sb_free((&tmp_c));
 #line 377
-    nc_sb_free((&c_out));
+    nc_sb_free((&tmp_bin));
 #line 378
+    nc_sb_free((&c_out));
+#line 379
     return rc;
 }
 
-#line 31 "src/driver/../cli.nc"
+#line 35 "src/driver/../cli.nc"
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err)
 {
-#line 32
+#line 36
     if ((out->extra_count >= NC_CLI_MAX_EXTRA))
     {
-#line 33
+#line 37
         fprintf(err, "neoc: error: too many forwarded arguments\n");
-#line 34
+#line 38
         return false;
     }
-#line 36
+#line 40
     (out->extra_args[out->extra_count] = arg);
-#line 37
+#line 41
     (out->extra_count += 1);
-#line 38
+#line 42
     return true;
 }
 
-#line 41
+#line 45
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err)
 {
-#line 42
+#line 46
     if ((((*i) + 1) >= argc))
     {
-#line 43
+#line 47
         fprintf(err, "neoc: error: missing value after '%s'\n", flag);
-#line 44
+#line 48
         return false;
     }
-#line 46
+#line 50
     ((*i) += 1);
-#line 47
+#line 51
     return true;
 }
 
-#line 50
-static bool __nc_f2__nc_cli_common_flag(int32_t argc, const char * *argv, int32_t *i, CliOptions *out, FILE *err, bool *matched)
-#line 51
-{
-#line 52
-    const char *a = argv[(*i)];
-#line 53
-    ((*matched) = true);
 #line 54
+static bool __nc_f2__nc_cli_common_flag(int32_t argc, const char * *argv, int32_t *i, CliOptions *out, FILE *err, bool *matched)
+#line 55
+{
+#line 56
+    const char *a = argv[(*i)];
+#line 57
+    ((*matched) = true);
+#line 58
     if (strcmp(a, "-o") == 0)
     {
-#line 55
+#line 59
         if ((!__nc_f2__nc_cli_need_val(argc, i, a, err)))
         {
             return false;
         }
-#line 56
+#line 60
         (out->output_path = argv[(*i)]);
-#line 57
+#line 61
         return true;
     }
-#line 59
+#line 63
     if (strcmp(a, "--cc") == 0)
     {
-#line 60
+#line 64
         if ((!__nc_f2__nc_cli_need_val(argc, i, a, err)))
         {
             return false;
         }
-#line 61
-        (out->cc_path = argv[(*i)]);
-#line 62
-        return true;
-    }
-#line 64
-    if (strcmp(a, "-fno-bounds-check") == 0)
-    {
 #line 65
-        (out->no_bounds_check = true);
+        (out->cc_path = argv[(*i)]);
 #line 66
         return true;
     }
 #line 68
-    if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
+    if (strcmp(a, "-fno-bounds-check") == 0)
     {
 #line 69
-        (out->cmd = CliCmd__CMD_HELP);
+        (out->no_bounds_check = true);
 #line 70
         return true;
     }
 #line 72
-    ((*matched) = false);
+    if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
+    {
 #line 73
+        (out->cmd = CliCmd__CMD_HELP);
+#line 74
+        return true;
+    }
+#line 76
+    ((*matched) = false);
+#line 77
     return true;
 }
 
-#line 76
+#line 80
 bool nc_cli_parse_err(int32_t argc, const char * *argv, CliOptions *out, FILE *err)
-#line 77
+#line 81
 {
-#line 78
+#line 82
     memset(out, 0, sizeof(CliOptions));
-#line 79
+#line 83
     if (err == NULL)
     {
         (err = stderr);
     }
-#line 80
+#line 84
     const char *cc_env = getenv("CC");
-#line 81
+#line 85
     (out->cc_path = (((cc_env != NULL) && (cc_env[0] != '\0')) ? cc_env : "cc"));
-#line 83
+#line 87
     if ((argc < 2))
     {
-#line 84
-        (out->cmd = CliCmd__CMD_HELP);
-#line 85
-        return true;
-    }
-#line 87
-    const char *cmd = argv[1];
 #line 88
-    if ((((strcmp(cmd, "help") == 0) || (strcmp(cmd, "-h") == 0)) || (strcmp(cmd, "--help") == 0)))
-#line 89
-    {
-#line 90
         (out->cmd = CliCmd__CMD_HELP);
+#line 89
+        return true;
+    }
 #line 91
-        return true;
-    }
+    const char *cmd = argv[1];
+#line 92
+    if ((((strcmp(cmd, "help") == 0) || (strcmp(cmd, "-h") == 0)) || (strcmp(cmd, "--help") == 0)))
 #line 93
-    if ((((strcmp(cmd, "version") == 0) || (strcmp(cmd, "--version") == 0)) || (strcmp(cmd, "-V") == 0)))
-#line 94
     {
+#line 94
+        (out->cmd = CliCmd__CMD_HELP);
 #line 95
-        (out->cmd = CliCmd__CMD_VERSION);
-#line 96
         return true;
     }
+#line 97
+    if ((((strcmp(cmd, "version") == 0) || (strcmp(cmd, "--version") == 0)) || (strcmp(cmd, "-V") == 0)))
 #line 98
-    if (((strcmp(cmd, "build") == 0) || (strcmp(cmd, "obj") == 0)))
     {
 #line 99
-        bool is_obj = (strcmp(cmd, "obj") == 0);
+        (out->cmd = CliCmd__CMD_VERSION);
 #line 100
+        return true;
+    }
+#line 102
+    if (((strcmp(cmd, "build") == 0) || (strcmp(cmd, "obj") == 0)))
+    {
+#line 103
+        bool is_obj = (strcmp(cmd, "obj") == 0);
+#line 104
         (out->cmd = (is_obj ? CliCmd__CMD_OBJ : CliCmd__CMD_BUILD));
-#line 101
+#line 105
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 102
+#line 106
             bool matched = false;
-#line 103
+#line 107
             if ((!__nc_f2__nc_cli_common_flag(argc, argv, (&i), out, err, (&matched))))
             {
-#line 104
+#line 108
                 return false;
             }
-#line 106
+#line 110
             if (out->cmd == CliCmd__CMD_HELP)
             {
                 return true;
             }
-#line 107
+#line 111
             if (matched)
             {
                 continue;
             }
-#line 108
+#line 112
             if (((out->input_path == NULL) && (argv[i][0] != '-')))
             {
-#line 109
+#line 113
                 (out->input_path = argv[i]);
             }
             else
-#line 110
+#line 114
             if ((!__nc_f2__nc_cli_push_extra(out, argv[i], err)))
             {
-#line 111
+#line 115
                 return false;
             }
         }
-#line 114
+#line 118
         if (out->input_path == NULL)
         {
-#line 115
+#line 119
             fprintf(err, "neoc: error: '%s' requires a .nc file\n", cmd);
-#line 116
+#line 120
             return false;
         }
-#line 118
+#line 122
         return true;
     }
-#line 120
+#line 124
     if (strcmp(cmd, "gen") == 0)
     {
-#line 121
+#line 125
         (out->cmd = CliCmd__CMD_GEN);
-#line 122
+#line 126
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 123
+#line 127
             const char *a = argv[i];
-#line 124
+#line 128
             if (strcmp(a, "-o") == 0)
             {
-#line 125
+#line 129
                 if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
                 {
                     return false;
                 }
-#line 126
-                (out->output_path = argv[i]);
-            }
-            else
-#line 127
-            if (strcmp(a, "--each") == 0)
-            {
-#line 128
-                (out->gen_each = true);
-            }
-            else
-#line 129
-            if (strcmp(a, "-fno-bounds-check") == 0)
-            {
 #line 130
-                (out->no_bounds_check = true);
+                (out->output_path = argv[i]);
             }
             else
 #line 131
-            if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
+            if (strcmp(a, "--each") == 0)
             {
 #line 132
-                (out->cmd = CliCmd__CMD_HELP);
+                (out->gen_each = true);
+            }
+            else
 #line 133
+            if (strcmp(a, "-fno-bounds-check") == 0)
+            {
+#line 134
+                (out->no_bounds_check = true);
+            }
+            else
+#line 135
+            if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
+            {
+#line 136
+                (out->cmd = CliCmd__CMD_HELP);
+#line 137
                 return true;
             }
             else
-#line 134
+#line 138
             if (a[0] == '-')
             {
-#line 135
+#line 139
                 fprintf(err, "neoc: error: unknown 'gen' flag '%s'\n", a);
-#line 136
+#line 140
                 return false;
             }
             else
-#line 137
+#line 141
             if (out->input_path == NULL)
             {
-#line 138
+#line 142
                 (out->input_path = a);
             }
             else
-#line 139
+#line 143
             {
-#line 140
+#line 144
                 fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
-#line 141
+#line 145
                 return false;
             }
         }
-#line 144
+#line 148
         if (out->input_path == NULL)
         {
-#line 145
+#line 149
             fprintf(err, "neoc: error: 'gen' requires a .nc file\n");
-#line 146
+#line 150
             return false;
         }
-#line 148
+#line 152
         return true;
     }
-#line 150
-    if (strcmp(cmd, "doc") == 0)
+#line 154
+    if (strcmp(cmd, "fmt") == 0)
     {
-#line 151
-        (out->cmd = CliCmd__CMD_DOC);
-#line 152
+#line 155
+        (out->cmd = CliCmd__CMD_FMT);
+#line 156
         for (int32_t i = 2; (i < argc); (++i))
         {
-#line 153
-            const char *a = argv[i];
-#line 154
-            if (strcmp(a, "-o") == 0)
-            {
-#line 155
-                if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
-                {
-                    return false;
-                }
-#line 156
-                (out->output_path = argv[i]);
-            }
-            else
 #line 157
-            if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
-            {
+            const char *a = argv[i];
 #line 158
-                (out->cmd = CliCmd__CMD_HELP);
+            if (strcmp(a, "--check") == 0)
+            {
 #line 159
-                return true;
+                (out->fmt_check = true);
             }
             else
 #line 160
-            if (a[0] == '-')
+            if (strcmp(a, "--stdout") == 0)
             {
 #line 161
-                fprintf(err, "neoc: error: unknown 'doc' flag '%s'\n", a);
+                (out->fmt_stdout = true);
+            }
+            else
 #line 162
-                return false;
-            }
-            else
+            if (strcmp(a, "--config") == 0)
+            {
 #line 163
-            if (out->input_path == NULL)
-            {
-#line 164
-                (out->input_path = a);
-            }
-            else
-#line 165
-            {
-#line 166
-                fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
-#line 167
-                return false;
-            }
-        }
-#line 170
-        if (out->input_path == NULL)
-        {
-#line 171
-            fprintf(err, "neoc: error: 'doc' requires a .nc file or dir\n");
-#line 172
-            return false;
-        }
-#line 174
-        return true;
-    }
-#line 176
-    if (strcmp(cmd, "test") == 0)
-    {
-#line 177
-        (out->cmd = CliCmd__CMD_TEST);
-#line 178
-        for (int32_t i = 2; (i < argc); (++i))
-        {
-#line 179
-            const char *a = argv[i];
-#line 180
-            bool matched = false;
-#line 181
-            if (((strcmp(a, "-f") == 0) || (strcmp(a, "--filter") == 0)))
-            {
-#line 182
                 if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
                 {
                     return false;
                 }
-#line 183
-                (out->test_filter = argv[i]);
-#line 184
-                continue;
+#line 164
+                (out->fmt_config = argv[i]);
             }
-#line 186
-            if (strcmp(a, "--exact") == 0)
+            else
+#line 165
+            if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
             {
-#line 187
-                (out->test_exact = true);
-#line 188
-                continue;
+#line 166
+                (out->cmd = CliCmd__CMD_HELP);
+#line 167
+                return true;
             }
-#line 190
-            if ((!__nc_f2__nc_cli_common_flag(argc, argv, (&i), out, err, (&matched))))
+            else
+#line 168
+            if (a[0] == '-')
             {
-#line 191
+#line 169
+                fprintf(err, "neoc: error: unknown 'fmt' flag '%s'\n", a);
+#line 170
                 return false;
             }
+            else
+#line 171
+            if (out->input_path == NULL)
+            {
+#line 172
+                (out->input_path = a);
+            }
+            else
+#line 173
+            {
+#line 174
+                fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
+#line 175
+                return false;
+            }
+        }
+#line 178
+        if (out->input_path == NULL)
+        {
+#line 179
+            fprintf(err, "neoc: error: 'fmt' requires a .nc file or dir\n");
+#line 180
+            return false;
+        }
+#line 182
+        return true;
+    }
+#line 184
+    if (strcmp(cmd, "doc") == 0)
+    {
+#line 185
+        (out->cmd = CliCmd__CMD_DOC);
+#line 186
+        for (int32_t i = 2; (i < argc); (++i))
+        {
+#line 187
+            const char *a = argv[i];
+#line 188
+            if (strcmp(a, "-o") == 0)
+            {
+#line 189
+                if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
+                {
+                    return false;
+                }
+#line 190
+                (out->output_path = argv[i]);
+            }
+            else
+#line 191
+            if (((strcmp(a, "-h") == 0) || (strcmp(a, "--help") == 0)))
+            {
+#line 192
+                (out->cmd = CliCmd__CMD_HELP);
 #line 193
+                return true;
+            }
+            else
+#line 194
+            if (a[0] == '-')
+            {
+#line 195
+                fprintf(err, "neoc: error: unknown 'doc' flag '%s'\n", a);
+#line 196
+                return false;
+            }
+            else
+#line 197
+            if (out->input_path == NULL)
+            {
+#line 198
+                (out->input_path = a);
+            }
+            else
+#line 199
+            {
+#line 200
+                fprintf(err, "neoc: error: unexpected argument '%s'\n", a);
+#line 201
+                return false;
+            }
+        }
+#line 204
+        if (out->input_path == NULL)
+        {
+#line 205
+            fprintf(err, "neoc: error: 'doc' requires a .nc file or dir\n");
+#line 206
+            return false;
+        }
+#line 208
+        return true;
+    }
+#line 210
+    if (strcmp(cmd, "test") == 0)
+    {
+#line 211
+        (out->cmd = CliCmd__CMD_TEST);
+#line 212
+        for (int32_t i = 2; (i < argc); (++i))
+        {
+#line 213
+            const char *a = argv[i];
+#line 214
+            bool matched = false;
+#line 215
+            if (((strcmp(a, "-f") == 0) || (strcmp(a, "--filter") == 0)))
+            {
+#line 216
+                if ((!__nc_f2__nc_cli_need_val(argc, (&i), a, err)))
+                {
+                    return false;
+                }
+#line 217
+                (out->test_filter = argv[i]);
+#line 218
+                continue;
+            }
+#line 220
+            if (strcmp(a, "--exact") == 0)
+            {
+#line 221
+                (out->test_exact = true);
+#line 222
+                continue;
+            }
+#line 224
+            if ((!__nc_f2__nc_cli_common_flag(argc, argv, (&i), out, err, (&matched))))
+            {
+#line 225
+                return false;
+            }
+#line 227
             if (out->cmd == CliCmd__CMD_HELP)
             {
                 return true;
             }
-#line 194
+#line 228
             if (matched)
             {
                 continue;
             }
-#line 195
+#line 229
             if (((out->input_path == NULL) && (a[0] != '-')))
             {
-#line 196
+#line 230
                 (out->input_path = a);
             }
             else
-#line 197
+#line 231
             if ((!__nc_f2__nc_cli_push_extra(out, a, err)))
             {
-#line 198
+#line 232
                 return false;
             }
         }
-#line 201
+#line 235
         return true;
     }
-#line 203
+#line 237
     if (cmd[0] == '-')
     {
-#line 204
+#line 238
         fprintf(err, "neoc: error: unknown flag '%s'\n", cmd);
-#line 205
+#line 239
         return false;
     }
-#line 207
+#line 241
     (out->cmd = CliCmd__CMD_RUN);
-#line 208
+#line 242
     (out->input_path = cmd);
-#line 209
+#line 243
     for (int32_t i = 2; (i < argc); (++i))
     {
-#line 210
+#line 244
         if ((!__nc_f2__nc_cli_push_extra(out, argv[i], err)))
         {
             return false;
         }
     }
-#line 212
+#line 246
     return true;
 }
 
-#line 215
+#line 249
 bool nc_cli_parse(int32_t argc, const char * *argv, CliOptions *out)
 {
-#line 216
+#line 250
     return nc_cli_parse_err(argc, argv, out, stderr);
 }
 
-#line 219
+#line 253
 void nc_cli_print_help(FILE *out)
 {
-#line 220
+#line 254
     fprintf(out, "NeoC compiler (neoc) v%s\n\n", NC_CLI_VERSION);
-#line 221
+#line 255
     fprintf(out, "Usage:\n");
-#line 222
+#line 256
     fprintf(out, "  neoc <file.nc> [program args...]  Build and run\n");
-#line 223
+#line 257
     fprintf(out, "  neoc build <file.nc> [-o <out>]   Build executable\n");
-#line 224
+#line 258
     fprintf(out, "  neoc obj <file.nc> [-o <out.o>]   Compile to object file\n");
-#line 225
+#line 259
     fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n");
-#line 226
+#line 260
     fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n");
-#line 227
+#line 261
     fprintf(out, "  neoc doc <file|dir> [-o <out>]    Generate Markdown docs\n");
-#line 228
+#line 262
+    fprintf(out, "  neoc fmt <file|dir> [flags]       Format .nc files\n");
+#line 263
     fprintf(out, "  neoc version                      Print version\n");
-#line 229
+#line 264
     fprintf(out, "  neoc help                         Show help\n\n");
-#line 230
+#line 265
     fprintf(out, "Options:\n");
-#line 231
+#line 266
     fprintf(out, "  -o <path>           Output binary, .o, .c, or dir\n");
-#line 232
+#line 267
     fprintf(out, "  --cc <path>         C compiler to invoke (or $CC)\n");
-#line 233
+#line 268
     fprintf(out, "  -fno-bounds-check   Disable slice bounds checks\n");
-#line 234
+#line 269
     fprintf(out, "  --each              Emit one .c per .nc (gen)\n");
-#line 235
+#line 270
     fprintf(out, "  -f, --filter <s>    Filter tests by name substring\n");
-#line 236
+#line 271
     fprintf(out, "  --exact             Require exact match for -f\n");
+#line 272
+    fprintf(out, "  --check             Exit non-zero if unformatted (fmt)\n");
+#line 273
+    fprintf(out, "  --stdout            Write formatted code to stdout (fmt)\n");
+#line 274
+    fprintf(out, "  --config <path>     Path to .ncfmt config file (fmt)\n");
 }
 
 #line 19 "src/driver/../emit/emit_unit.nc"
@@ -31498,6 +31661,1781 @@ bool nc_doc_extract_for_line(Arena *a, const char *src, size_t len, const size_t
 #line 296
     nc_sb_free((&ex_buf));
 #line 297
+    return true;
+}
+
+#line 6 "src/driver/../tools/fmt.nc"
+static void __nc_f50__ft_emit_indent(StrBuf *out, const FmtConfig *cfg, int32_t level)
+{
+#line 7
+    if ((level <= 0))
+    {
+        return;
+    }
+#line 8
+    if (cfg->use_tabs)
+    {
+#line 9
+        for (int32_t i = 0; (i < level); (++i))
+        nc_sb_append_c(out, '\t');
+    }
+    else
+#line 10
+    {
+#line 11
+        size_t total = ((size_t)(level) * cfg->indent_width);
+#line 12
+        for (size_t i = 0; (i < total); (++i))
+        nc_sb_append_c(out, ' ');
+    }
+}
+
+#line 16
+bool nc_fmt_source(const char *src, size_t len, const FmtConfig *cfg, StrBuf *out)
+#line 17
+{
+#line 18
+    nc_sb_clear(out);
+#line 19
+    FmtTok *toks = NULL;
+#line 20
+    size_t tcnt = 0;
+#line 21
+    size_t tcap = 0;
+#line 22
+    int32_t brace_depth = 0;
+#line 23
+    int32_t paren_depth = 0;
+#line 24
+    bool in_blk_comment = false;
+#line 25
+    bool in_triple = false;
+#line 26
+    bool prev_blank = false;
+#line 27
+    bool first_line = true;
+#line 28
+    int32_t sw_depths[32] = {0};
+#line 29
+    int32_t sw_top = (-1);
+#line 30
+    bool pending_sw = false;
+#line 31
+    size_t pos = 0;
+#line 33
+    while ((pos < len))
+    {
+#line 34
+        size_t ls = pos;
+#line 35
+        while ((((pos < len) && (src[pos] != '\n')) && (src[pos] != '\r')))
+        (pos += 1);
+#line 36
+        size_t llen = (pos - ls);
+#line 37
+        if ((pos < len))
+        {
+#line 38
+            if ((((src[pos] == '\r') && ((pos + 1) < len)) && (src[(pos + 1)] == '\n')))
+            {
+#line 39
+                (pos += 2);
+            }
+            else
+#line 40
+            {
+#line 41
+                (pos += 1);
+            }
+        }
+#line 44
+        const char *line = (src + ls);
+#line 45
+        if ((((first_line && (llen >= 2)) && (line[0] == '#')) && (line[1] == '!')))
+        {
+#line 46
+            nc_sb_append_n(out, line, llen);
+#line 47
+            nc_sb_append_c(out, '\n');
+#line 48
+            (first_line = false);
+#line 49
+            (prev_blank = false);
+#line 50
+            continue;
+        }
+#line 52
+        (first_line = false);
+#line 53
+        if ((in_blk_comment || in_triple))
+        {
+#line 54
+            nc_sb_append_n(out, line, llen);
+#line 55
+            nc_sb_append_c(out, '\n');
+#line 56
+            for (size_t i = 0; (i < llen); (++i))
+            {
+#line 57
+                if ((((in_blk_comment && ((i + 1) < llen)) && (line[i] == '*')) && (line[(i + 1)] == '/')))
+#line 58
+                {
+#line 59
+                    (in_blk_comment = false);
+                    (i += 1);
+                }
+                else
+#line 60
+                if (((((in_triple && ((i + 2) < llen)) && (line[i] == '"')) && (line[(i + 1)] == '"')) && (line[(i + 2)] == '"')))
+#line 62
+                {
+#line 63
+                    (in_triple = false);
+                    (i += 2);
+                }
+            }
+#line 66
+            (prev_blank = false);
+#line 67
+            continue;
+        }
+#line 69
+        size_t ns = 0;
+#line 70
+        while (((ns < llen) && ((line[ns] == ' ') || (line[ns] == '\t'))))
+        (ns += 1);
+#line 71
+        if (ns == llen)
+        {
+#line 72
+            if (((!prev_blank) && (out->len > 0)))
+            {
+                nc_sb_append_c(out, '\n');
+            }
+#line 73
+            (prev_blank = true);
+#line 74
+            continue;
+        }
+#line 76
+        if (line[ns] == '#')
+        {
+#line 77
+            size_t end = llen;
+#line 78
+            while (((end > ns) && ((line[(end - 1)] == ' ') || (line[(end - 1)] == '\t'))))
+#line 79
+            (end -= 1);
+#line 80
+            nc_sb_append_n(out, (line + ns), (end - ns));
+#line 81
+            nc_sb_append_c(out, '\n');
+#line 82
+            (prev_blank = false);
+#line 83
+            continue;
+        }
+#line 85
+        ft_lex_line((line + ns), (llen - ns), (&toks), (&tcnt), (&tcap));
+#line 86
+        if (tcnt == 0)
+        {
+            continue;
+        }
+#line 88
+        for (size_t i = 0; (i < tcnt); (++i))
+        {
+#line 89
+            if ((((((toks[i].k == FmtTokKind__FT_COMMENT) && (toks[i].n >= 2)) && (toks[i].p[0] == '/')) && (toks[i].p[1] == '*')) && (((toks[i].n < 4) || (toks[i].p[(toks[i].n - 2)] != '*')) || (toks[i].p[(toks[i].n - 1)] != '/'))))
+#line 92
+            {
+#line 93
+                (in_blk_comment = true);
+            }
+        }
+#line 96
+        size_t triple_hits = 0;
+#line 97
+        for (size_t i = 0; ((i + 2) < llen); (++i))
+        {
+#line 98
+            if ((((line[i] == '"') && (line[(i + 1)] == '"')) && (line[(i + 2)] == '"')))
+            {
+#line 99
+                (triple_hits += 1);
+                (i += 2);
+            }
+        }
+#line 102
+        if ((triple_hits & 1) != 0)
+        {
+            (in_triple = true);
+        }
+#line 104
+        size_t code_cnt = tcnt;
+#line 105
+        while (((code_cnt > 0) && (toks[(code_cnt - 1)].k == FmtTokKind__FT_COMMENT)))
+        {
+#line 106
+            (code_cnt -= 1);
+        }
+#line 108
+        if (((!cfg->semicolons) && ft_should_strip_semi(toks, code_cnt)))
+        {
+#line 109
+            for (size_t i = (code_cnt - 1); ((i + 1) < tcnt); (++i))
+            {
+#line 110
+                (toks[i] = toks[(i + 1)]);
+            }
+#line 112
+            (code_cnt -= 1);
+#line 113
+            (tcnt -= 1);
+        }
+#line 116
+        int32_t lead_close = 0;
+#line 117
+        for (size_t i = 0; (i < code_cnt); (++i))
+        {
+#line 118
+            if (ft_eq((&toks[i]), "}"))
+            {
+                (lead_close += 1);
+            }
+            else
+            {
+#line 119
+                break;
+            }
+        }
+#line 121
+        bool is_case = ((code_cnt > 0) && (ft_eq((&toks[0]), "case") || ft_eq((&toks[0]), "default")));
+#line 124
+        bool in_sw = ((sw_top >= 0) && (brace_depth == sw_depths[sw_top]));
+#line 125
+        int32_t ind = (brace_depth - lead_close);
+#line 126
+        if (((paren_depth > 0) && (!is_case)))
+        {
+            (ind += 1);
+        }
+#line 127
+        if (((in_sw && (!is_case)) && (lead_close == 0)))
+        {
+            (ind += 1);
+        }
+#line 128
+        if ((ind < 0))
+        {
+            (ind = 0);
+        }
+#line 130
+        bool is_inc = ((code_cnt > 0) && ft_eq((&toks[0]), "include"));
+#line 131
+        bool split_brace = false;
+#line 132
+        if ((((cfg->brace_style == FmtBraceStyle__FMT_BRACE_ALLMAN) && (code_cnt >= 2)) && ft_eq((&toks[(code_cnt - 1)]), "{")))
+#line 133
+        {
+#line 134
+            bool is_lit = false;
+#line 135
+            for (size_t i = 0; ((i + 1) < code_cnt); (++i))
+            {
+#line 136
+                if (((ft_eq((&toks[i]), "=") || ft_eq((&toks[i]), "=>")) || ft_eq((&toks[i]), "return")))
+#line 137
+                {
+#line 138
+                    (is_lit = true);
+                    break;
+                }
+            }
+#line 141
+            if (((!is_lit) && (!ft_eq((&toks[(code_cnt - 2)]), "{"))))
+            {
+#line 142
+                (split_brace = true);
+            }
+        }
+#line 145
+        bool fold_kr = ((((((cfg->brace_style == FmtBraceStyle__FMT_BRACE_KR) && (code_cnt == 1)) && (tcnt == 1)) && ft_eq((&toks[0]), "{")) && (out->len > 0)) && (!prev_blank));
+#line 148
+        if (fold_kr)
+        {
+#line 149
+            const char *oc = nc_sb_cstr(out);
+#line 150
+            if (((out->len >= 2) && (oc[(out->len - 1)] == '\n')))
+            {
+#line 151
+                char prev_c = oc[(out->len - 2)];
+#line 152
+                if ((((((prev_c == ')') || (prev_c == 'e')) || (prev_c == 'o')) || ((prev_c >= 'a') && (prev_c <= 'z'))) || ((prev_c >= 'A') && (prev_c <= 'Z'))))
+#line 154
+                {
+#line 155
+                    (out->len -= 1);
+#line 156
+                    if (out->data != NULL)
+                    {
+                        (out->data[out->len] = '\0');
+                    }
+                    else
+                    {
+#line 157
+                        (out->sbo[out->len] = '\0');
+                    }
+#line 158
+                    nc_sb_append(out, " {\n");
+#line 159
+                    (brace_depth += 1);
+#line 160
+                    if ((pending_sw && (sw_top < 31)))
+                    {
+#line 161
+                        (sw_top += 1);
+                        (sw_depths[sw_top] = brace_depth);
+#line 162
+                        (pending_sw = false);
+                    }
+#line 164
+                    (prev_blank = false);
+#line 165
+                    continue;
+                }
+            }
+        }
+#line 170
+        if (split_brace)
+        {
+#line 171
+            __nc_f50__ft_emit_indent(out, cfg, ind);
+#line 172
+            ft_emit_toks(out, toks, 0, (code_cnt - 1), is_inc);
+#line 173
+            nc_sb_append_c(out, '\n');
+#line 174
+            __nc_f50__ft_emit_indent(out, cfg, ind);
+#line 175
+            ft_emit_toks(out, toks, (code_cnt - 1), tcnt, false);
+#line 176
+            nc_sb_append_c(out, '\n');
+        }
+        else
+#line 177
+        {
+#line 178
+            __nc_f50__ft_emit_indent(out, cfg, ind);
+#line 179
+            ft_emit_toks(out, toks, 0, tcnt, is_inc);
+#line 180
+            nc_sb_append_c(out, '\n');
+        }
+#line 182
+        (prev_blank = false);
+#line 184
+        for (size_t i = 0; (i < code_cnt); (++i))
+        {
+#line 185
+            if (ft_eq((&toks[i]), "switch"))
+            {
+                (pending_sw = true);
+            }
+            else
+#line 186
+            if (ft_eq((&toks[i]), "{"))
+            {
+#line 187
+                (brace_depth += 1);
+#line 188
+                if ((pending_sw && (sw_top < 31)))
+                {
+#line 189
+                    (sw_top += 1);
+                    (sw_depths[sw_top] = brace_depth);
+#line 190
+                    (pending_sw = false);
+                }
+            }
+            else
+#line 192
+            if (ft_eq((&toks[i]), "}"))
+            {
+#line 193
+                if (((sw_top >= 0) && (brace_depth == sw_depths[sw_top])))
+                {
+#line 194
+                    (sw_top -= 1);
+                }
+#line 196
+                if ((brace_depth > 0))
+                {
+                    (brace_depth -= 1);
+                }
+            }
+            else
+#line 197
+            if ((ft_eq((&toks[i]), "(") || ft_eq((&toks[i]), "[")))
+            {
+#line 198
+                (paren_depth += 1);
+            }
+            else
+#line 199
+            if ((ft_eq((&toks[i]), ")") || ft_eq((&toks[i]), "]")))
+            {
+#line 200
+                if ((paren_depth > 0))
+                {
+                    (paren_depth -= 1);
+                }
+            }
+        }
+    }
+#line 204
+    free(toks);
+#line 205
+    if ((((!cfg->final_newline) && (out->len > 0)) && (nc_sb_cstr(out)[(out->len - 1)] == '\n')))
+#line 206
+    {
+#line 207
+        (out->len -= 1);
+#line 208
+        if (out->data != NULL)
+        {
+            (out->data[out->len] = '\0');
+        }
+        else
+        {
+#line 209
+            (out->sbo[out->len] = '\0');
+        }
+    }
+#line 211
+    return true;
+}
+
+#line 214
+static int32_t __nc_f50__nc_fmt_one(const char *path, const CliOptions *opts, const FmtConfig *cfg, bool *any_diff)
+#line 215
+{
+#line 216
+    size_t len = 0;
+#line 217
+    char *src = nc_plat_read_file(path, (&len));
+#line 218
+    if (src == NULL)
+    {
+#line 219
+        fprintf(stderr, "neoc fmt: error: cannot read '%s'\n", path);
+#line 220
+        return 1;
+    }
+#line 222
+    StrBuf out = {0};
+#line 223
+    nc_sb_init((&out));
+#line 224
+    bool ok = nc_fmt_source(src, len, cfg, (&out));
+#line 225
+    bool changed = ((out.len != len) || (memcmp(src, nc_sb_cstr((&out)), len) != 0));
+#line 226
+    free(src);
+#line 227
+    if ((!ok))
+    {
+        nc_sb_free((&out));
+        return 1;
+    }
+#line 228
+    if (opts->fmt_stdout)
+    {
+#line 229
+        fwrite(nc_sb_cstr((&out)), 1, out.len, stdout);
+#line 230
+        nc_sb_free((&out));
+#line 231
+        return 0;
+    }
+#line 233
+    if (opts->fmt_check)
+    {
+#line 234
+        if (changed)
+        {
+#line 235
+            printf("%s\n", path);
+#line 236
+            ((*any_diff) = true);
+        }
+#line 238
+        nc_sb_free((&out));
+#line 239
+        return 0;
+    }
+#line 241
+    if ((changed && (!nc_plat_write_file(path, nc_sb_cstr((&out)), out.len))))
+    {
+#line 242
+        fprintf(stderr, "neoc fmt: error: cannot write '%s'\n", path);
+#line 243
+        nc_sb_free((&out));
+#line 244
+        return 1;
+    }
+#line 246
+    nc_sb_free((&out));
+#line 247
+    return 0;
+}
+
+#line 250
+int32_t nc_driver_fmt(const CliOptions *opts)
+{
+#line 251
+    FmtConfig cfg = {0};
+#line 252
+    nc_fmt_config_load(opts->fmt_config, opts->input_path, (&cfg));
+#line 253
+    bool any_diff = false;
+#line 254
+    if ((!nc_plat_is_dir(opts->input_path)))
+    {
+#line 255
+        int32_t rc = __nc_f50__nc_fmt_one(opts->input_path, opts, (&cfg), (&any_diff));
+#line 256
+        if (rc != 0)
+        {
+            return rc;
+        }
+#line 257
+        return ((opts->fmt_check && any_diff) ? 1 : 0);
+    }
+#line 259
+    PlatFileList files = {0};
+#line 260
+    if ((!nc_plat_find_nc_files(opts->input_path, (&files))))
+    {
+#line 261
+        fprintf(stderr, "neoc fmt: error: cannot scan '%s'\n", opts->input_path);
+#line 263
+        return 1;
+    }
+#line 265
+    int32_t rc = 0;
+#line 266
+    for (size_t i = 0; (i < files.count); (++i))
+    {
+#line 267
+        if (__nc_f50__nc_fmt_one(files.items[i], opts, (&cfg), (&any_diff)) != 0)
+        {
+            (rc = 1);
+        }
+    }
+#line 269
+    nc_plat_file_list_free((&files));
+#line 270
+    if (rc != 0)
+    {
+        return rc;
+    }
+#line 271
+    return ((opts->fmt_check && any_diff) ? 1 : 0);
+}
+
+#line 19 "src/driver/../tools/fmt_cfg.nc"
+void nc_fmt_config_default(FmtConfig *cfg)
+{
+#line 20
+    (cfg->indent_width = 4);
+#line 21
+    (cfg->use_tabs = false);
+#line 22
+    (cfg->max_width = 80);
+#line 23
+    (cfg->semicolons = false);
+#line 24
+    (cfg->brace_style = FmtBraceStyle__FMT_BRACE_KR);
+#line 25
+    (cfg->final_newline = true);
+}
+
+#line 28
+static void __nc_f51__nc_fmt_cfg_trim(const char * *p, size_t *n)
+{
+#line 29
+    const char *s = (*p);
+#line 30
+    size_t len = (*n);
+#line 31
+    while (((len > 0) && ((((*s) == ' ') || ((*s) == '\t')) || ((*s) == '\r'))))
+    {
+#line 32
+        (s += 1);
+        (len -= 1);
+    }
+#line 34
+    while (((len > 0) && (((s[(len - 1)] == ' ') || (s[(len - 1)] == '\t')) || (s[(len - 1)] == '\r'))))
+    {
+#line 36
+        (len -= 1);
+    }
+#line 38
+    ((*p) = s);
+#line 39
+    ((*n) = len);
+}
+
+#line 42
+static bool __nc_f51__nc_fmt_key_eq(const char *k, size_t kn, const char *lit)
+{
+#line 43
+    size_t ll = strlen(lit);
+#line 44
+    return ((kn == ll) && (memcmp(k, lit, ll) == 0));
+}
+
+#line 47
+static bool __nc_f51__nc_fmt_parse_bool(const char *v, size_t vn, bool *out)
+{
+#line 48
+    if ((__nc_f51__nc_fmt_key_eq(v, vn, "true") || __nc_f51__nc_fmt_key_eq(v, vn, "1")))
+    {
+#line 49
+        ((*out) = true);
+#line 50
+        return true;
+    }
+#line 52
+    if ((__nc_f51__nc_fmt_key_eq(v, vn, "false") || __nc_f51__nc_fmt_key_eq(v, vn, "0")))
+    {
+#line 53
+        ((*out) = false);
+#line 54
+        return true;
+    }
+#line 56
+    return false;
+}
+
+#line 59
+static bool __nc_f51__nc_fmt_parse_uint(const char *v, size_t vn, size_t *out)
+{
+#line 60
+    if (vn == 0)
+    {
+        return false;
+    }
+#line 61
+    size_t acc = 0;
+#line 62
+    for (size_t i = 0; (i < vn); (++i))
+    {
+#line 63
+        if (((v[i] < '0') || (v[i] > '9')))
+        {
+            return false;
+        }
+#line 64
+        (acc = ((acc * 10) + (size_t)((v[i] - '0'))));
+    }
+#line 66
+    ((*out) = acc);
+#line 67
+    return true;
+}
+
+#line 70
+bool nc_fmt_config_parse(const char *text, FmtConfig *cfg)
+{
+#line 71
+    const char *p = text;
+#line 72
+    while (((*p) != '\0'))
+    {
+#line 73
+        const char *ls = p;
+#line 74
+        while ((((*p) != '\0') && ((*p) != '\n')))
+        (p += 1);
+#line 75
+        size_t ln = (size_t)((p - ls));
+#line 76
+        if ((*p) == '\n')
+        {
+            (p += 1);
+        }
+#line 77
+        __nc_f51__nc_fmt_cfg_trim((&ls), (&ln));
+#line 78
+        if (((ln == 0) || (ls[0] == '#')))
+        {
+            continue;
+        }
+#line 79
+        if ((((ln >= 2) && (ls[0] == '/')) && (ls[1] == '/')))
+        {
+            continue;
+        }
+#line 80
+        size_t eq = 0;
+#line 81
+        while (((eq < ln) && (ls[eq] != '=')))
+        (eq += 1);
+#line 82
+        if ((eq >= ln))
+        {
+            continue;
+        }
+#line 83
+        const char *kp = ls;
+#line 84
+        size_t kn = eq;
+#line 85
+        const char *vp = ((ls + eq) + 1);
+#line 86
+        size_t vn = ((ln - eq) - 1);
+#line 87
+        __nc_f51__nc_fmt_cfg_trim((&kp), (&kn));
+#line 88
+        __nc_f51__nc_fmt_cfg_trim((&vp), (&vn));
+#line 89
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "indent_width"))
+        {
+#line 90
+            size_t iv = 0;
+#line 91
+            if (((__nc_f51__nc_fmt_parse_uint(vp, vn, (&iv)) && (iv >= 1)) && (iv <= 8)))
+            {
+#line 92
+                (cfg->indent_width = iv);
+            }
+        }
+        else
+#line 94
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "use_tabs"))
+        {
+#line 95
+            __nc_f51__nc_fmt_parse_bool(vp, vn, (&cfg->use_tabs));
+        }
+        else
+#line 96
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "max_width"))
+        {
+#line 97
+            size_t mw = 0;
+#line 98
+            if (((__nc_f51__nc_fmt_parse_uint(vp, vn, (&mw)) && (mw >= 40)) && (mw <= 200)))
+            {
+#line 99
+                (cfg->max_width = mw);
+            }
+        }
+        else
+#line 101
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "semicolons"))
+        {
+#line 102
+            __nc_f51__nc_fmt_parse_bool(vp, vn, (&cfg->semicolons));
+        }
+        else
+#line 103
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "final_newline"))
+        {
+#line 104
+            __nc_f51__nc_fmt_parse_bool(vp, vn, (&cfg->final_newline));
+        }
+        else
+#line 105
+        if (__nc_f51__nc_fmt_key_eq(kp, kn, "brace_style"))
+        {
+#line 106
+            if (__nc_f51__nc_fmt_key_eq(vp, vn, "allman"))
+            {
+#line 107
+                (cfg->brace_style = FmtBraceStyle__FMT_BRACE_ALLMAN);
+            }
+            else
+#line 108
+            if (__nc_f51__nc_fmt_key_eq(vp, vn, "kr"))
+            {
+#line 109
+                (cfg->brace_style = FmtBraceStyle__FMT_BRACE_KR);
+            }
+        }
+    }
+#line 113
+    return true;
+}
+
+#line 116
+void nc_fmt_config_load(const char *explicit_path, const char *target_path, FmtConfig *cfg)
+#line 117
+{
+#line 118
+    nc_fmt_config_default(cfg);
+#line 119
+    if (((explicit_path != NULL) && (explicit_path[0] != '\0')))
+    {
+#line 120
+        size_t len = 0;
+#line 121
+        char *txt = nc_plat_read_file(explicit_path, (&len));
+#line 122
+        if (txt != NULL)
+        {
+#line 123
+            nc_fmt_config_parse(txt, cfg);
+#line 124
+            free(txt);
+        }
+#line 126
+        return;
+    }
+#line 128
+    if (target_path == NULL)
+    {
+        return;
+    }
+#line 129
+    StrBuf dir = {0};
+#line 130
+    nc_sb_init((&dir));
+#line 131
+    if (nc_plat_is_dir(target_path))
+    {
+#line 132
+        nc_sb_append((&dir), target_path);
+    }
+    else
+#line 133
+    {
+#line 134
+        const char *s1 = strrchr(target_path, '/');
+#line 135
+        const char *s2 = strrchr(target_path, '\\');
+#line 136
+        const char *sep = s1;
+#line 137
+        if (((s2 != NULL) && ((s1 == NULL) || (s2 > s1))))
+        {
+            (sep = s2);
+        }
+#line 138
+        if (sep != NULL)
+        {
+#line 139
+            nc_sb_append_n((&dir), target_path, (size_t)((sep - target_path)));
+        }
+        else
+        {
+#line 140
+            nc_sb_append_c((&dir), '.');
+        }
+    }
+#line 142
+    StrBuf cand = {0};
+#line 143
+    nc_sb_init((&cand));
+#line 144
+    for (int32_t step = 0; (step < 16); (++step))
+    {
+#line 145
+        nc_sb_clear((&cand));
+#line 146
+        if (dir.len == 0)
+        {
+            nc_sb_append((&cand), ".ncfmt");
+        }
+        else
+#line 147
+        if (nc_sb_cstr((&dir))[(dir.len - 1)] == '/')
+        {
+#line 148
+            nc_sb_printf((&cand), "%s.ncfmt", nc_sb_cstr((&dir)));
+        }
+        else
+#line 149
+        {
+#line 150
+            nc_sb_printf((&cand), "%s/.ncfmt", nc_sb_cstr((&dir)));
+        }
+#line 152
+        if (nc_plat_file_exists(nc_sb_cstr((&cand))))
+        {
+#line 153
+            size_t len = 0;
+#line 154
+            char *txt = nc_plat_read_file(nc_sb_cstr((&cand)), (&len));
+#line 155
+            if (txt != NULL)
+            {
+#line 156
+                nc_fmt_config_parse(txt, cfg);
+#line 157
+                free(txt);
+            }
+#line 159
+            break;
+        }
+#line 161
+        const char *dc = nc_sb_cstr((&dir));
+#line 162
+        if (((strcmp(dc, ".") == 0) || (strcmp(dc, "/") == 0)))
+        {
+            break;
+        }
+#line 163
+        const char *s1 = strrchr(dc, '/');
+#line 164
+        const char *s2 = strrchr(dc, '\\');
+#line 165
+        const char *sep = s1;
+#line 166
+        if (((s2 != NULL) && ((s1 == NULL) || (s2 > s1))))
+        {
+            (sep = s2);
+        }
+#line 167
+        if (sep == NULL)
+        {
+#line 168
+            nc_sb_clear((&dir));
+#line 169
+            nc_sb_append_c((&dir), '.');
+        }
+        else
+#line 170
+        if (sep == dc)
+        {
+#line 171
+            (dir.len = 1);
+#line 172
+            if (dir.data != NULL)
+            {
+                (dir.data[1] = '\0');
+            }
+            else
+            {
+#line 173
+                (dir.sbo[1] = '\0');
+            }
+        }
+        else
+#line 174
+        {
+#line 175
+            (dir.len = (size_t)((sep - dc)));
+#line 176
+            if (dir.data != NULL)
+            {
+                (dir.data[dir.len] = '\0');
+            }
+            else
+            {
+#line 177
+                (dir.sbo[dir.len] = '\0');
+            }
+        }
+    }
+#line 180
+    nc_sb_free((&cand));
+#line 181
+    nc_sb_free((&dir));
+}
+
+#line 18 "src/driver/../tools/fmt_lex.nc"
+static bool __nc_f52__ft_is_ident_start(char c)
+{
+#line 19
+    return ((((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z'))) || (c == '_'));
+}
+
+#line 22
+static bool __nc_f52__ft_is_ident_char(char c)
+{
+#line 23
+    return (__nc_f52__ft_is_ident_start(c) || ((c >= '0') && (c <= '9')));
+}
+
+#line 26
+bool ft_eq(const FmtTok *t, const char *s)
+{
+#line 27
+    size_t sl = strlen(s);
+#line 28
+    return ((t->n == sl) && (memcmp(t->p, s, sl) == 0));
+}
+
+#line 31
+static bool __nc_f52__ft_is_ctrl_kw(const FmtTok *t)
+{
+#line 32
+    return ((((((((ft_eq(t, "if") || ft_eq(t, "else")) || ft_eq(t, "for")) || ft_eq(t, "while")) || ft_eq(t, "switch")) || ft_eq(t, "guard")) || ft_eq(t, "catch")) || ft_eq(t, "return")) || ft_eq(t, "defer"));
+}
+
+#line 37
+static bool __nc_f52__ft_is_bin_op(const FmtTok *t)
+{
+#line 38
+    if (t->k != FmtTokKind__FT_OP)
+    {
+        return false;
+    }
+#line 39
+    return ((((((((((((((((((((((((((((((((ft_eq(t, "=") || ft_eq(t, "==")) || ft_eq(t, "!=")) || ft_eq(t, "<=")) || ft_eq(t, ">=")) || ft_eq(t, "+=")) || ft_eq(t, "-=")) || ft_eq(t, "*=")) || ft_eq(t, "/=")) || ft_eq(t, "%=")) || ft_eq(t, "&=")) || ft_eq(t, "|=")) || ft_eq(t, "^=")) || ft_eq(t, "<<=")) || ft_eq(t, ">>=")) || ft_eq(t, "&&")) || ft_eq(t, "||")) || ft_eq(t, "=>")) || ft_eq(t, "??")) || ft_eq(t, "+%")) || ft_eq(t, "-%")) || ft_eq(t, "*%")) || ft_eq(t, "+|")) || ft_eq(t, "-|")) || ft_eq(t, "*|")) || ft_eq(t, "<<")) || ft_eq(t, ">>")) || ft_eq(t, "/")) || ft_eq(t, "%")) || ft_eq(t, "^")) || ft_eq(t, "|")) || ft_eq(t, "+")) || ft_eq(t, "-"));
+}
+
+#line 52
+static bool __nc_f52__ft_is_unary_kw(const FmtTok *t)
+{
+#line 53
+    return ((t->k == FmtTokKind__FT_WORD) && (((((ft_eq(t, "return") || ft_eq(t, "fail")) || ft_eq(t, "defer")) || ft_eq(t, "else")) || ft_eq(t, "case")) || ft_eq(t, "in")));
+}
+
+#line 59
+static bool __nc_f52__ft_is_unary_prev(const FmtTok *prev)
+{
+#line 60
+    if (prev == NULL)
+    {
+        return true;
+    }
+#line 61
+    if (__nc_f52__ft_is_unary_kw(prev))
+    {
+        return true;
+    }
+#line 62
+    if (prev->k != FmtTokKind__FT_OP)
+    {
+        return false;
+    }
+#line 63
+    return (((((((((((((ft_eq(prev, "(") || ft_eq(prev, "[")) || ft_eq(prev, "{")) || ft_eq(prev, ",")) || ft_eq(prev, ";")) || ft_eq(prev, ":")) || ft_eq(prev, "?")) || __nc_f52__ft_is_bin_op(prev)) || ft_eq(prev, "!")) || ft_eq(prev, "~")) || ft_eq(prev, "<")) || ft_eq(prev, ">")) || ft_eq(prev, "*")) || ft_eq(prev, "&"));
+}
+
+#line 70
+static void __nc_f52__ft_push(FmtTok * *arr, size_t *cnt, size_t *cap, FmtTok tok)
+{
+#line 71
+    if ((*cnt) == (*cap))
+    {
+#line 72
+        size_t nc = ((*cap) ? ((*cap) * 2) : 32);
+#line 73
+        FmtTok *na = (FmtTok *)(realloc((*arr), (nc * sizeof(FmtTok))));
+#line 74
+        if (na == NULL)
+        {
+            return;
+        }
+#line 75
+        ((*arr) = na);
+#line 76
+        ((*cap) = nc);
+    }
+#line 78
+    ((*arr)[(*cnt)] = tok);
+#line 79
+    ((*cnt) += 1);
+}
+
+#line 82
+void ft_lex_line(const char *s, size_t len, FmtTok * *out, size_t *cnt, size_t *cap)
+#line 83
+{
+#line 84
+    ((*cnt) = 0);
+#line 85
+    size_t i = 0;
+#line 86
+    while ((i < len))
+    {
+#line 87
+        char c = s[i];
+#line 88
+        if ((((c == ' ') || (c == '\t')) || (c == '\r')))
+        {
+            (i += 1);
+            continue;
+        }
+#line 89
+        if ((((c == '/') && ((i + 1) < len)) && (s[(i + 1)] == '/')))
+        {
+#line 90
+            size_t end = len;
+#line 91
+            while (((end > i) && (((s[(end - 1)] == ' ') || (s[(end - 1)] == '\t')) || (s[(end - 1)] == '\r'))))
+#line 92
+            (end -= 1);
+#line 93
+            __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = (end - i), .k = FmtTokKind__FT_COMMENT });
+#line 95
+            break;
+        }
+#line 97
+        if ((((c == '/') && ((i + 1) < len)) && (s[(i + 1)] == '*')))
+        {
+#line 98
+            size_t j = (i + 2);
+#line 99
+            while ((((j + 1) < len) && (!((s[j] == '*') && (s[(j + 1)] == '/')))))
+            (j += 1);
+#line 100
+            if (((j + 1) < len))
+            {
+                (j += 2);
+            }
+            else
+            {
+#line 101
+                (j = len);
+            }
+#line 102
+            __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = (j - i), .k = FmtTokKind__FT_COMMENT });
+#line 104
+            (i = j);
+#line 105
+            continue;
+        }
+#line 107
+        if (((((c == 'r') || (c == 'L')) && ((i + 1) < len)) && ((s[(i + 1)] == '"') || ((c == 'L') && (s[(i + 1)] == '\'')))))
+#line 108
+        {
+#line 109
+            char q = s[(i + 1)];
+#line 110
+            bool raw = (c == 'r');
+#line 111
+            size_t j = (i + 2);
+#line 112
+            while ((j < len))
+            {
+#line 113
+                if ((((!raw) && (s[j] == '\\')) && ((j + 1) < len)))
+                {
+                    (j += 2);
+                    continue;
+                }
+#line 114
+                if (s[j] == q)
+                {
+                    (j += 1);
+                    break;
+                }
+#line 115
+                (j += 1);
+            }
+#line 117
+            __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = (j - i), .k = FmtTokKind__FT_LIT });
+#line 119
+            (i = j);
+#line 120
+            continue;
+        }
+#line 122
+        if (((c == '"') || (c == '\'')))
+        {
+#line 123
+            char q = c;
+#line 124
+            size_t j = (i + 1);
+#line 125
+            int32_t interp = 0;
+#line 126
+            while ((j < len))
+            {
+#line 127
+                if (((s[j] == '\\') && ((j + 1) < len)))
+                {
+                    (j += 2);
+                    continue;
+                }
+#line 128
+                if (((((q == '"') && (s[j] == '$')) && ((j + 1) < len)) && (s[(j + 1)] == '{')))
+#line 129
+                {
+#line 130
+                    (interp += 1);
+                    (j += 2);
+                    continue;
+                }
+#line 132
+                if ((interp > 0))
+                {
+#line 133
+                    if (s[j] == '{')
+                    {
+                        (interp += 1);
+                    }
+                    else
+#line 134
+                    if (s[j] == '}')
+                    {
+                        (interp -= 1);
+                    }
+#line 135
+                    (j += 1);
+#line 136
+                    continue;
+                }
+#line 138
+                if (s[j] == q)
+                {
+                    (j += 1);
+                    break;
+                }
+#line 139
+                (j += 1);
+            }
+#line 141
+            __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = (j - i), .k = FmtTokKind__FT_LIT });
+#line 143
+            (i = j);
+#line 144
+            continue;
+        }
+#line 146
+        if ((__nc_f52__ft_is_ident_start(c) || ((c >= '0') && (c <= '9'))))
+        {
+#line 147
+            size_t j = (i + 1);
+#line 148
+            while (((j < len) && (__nc_f52__ft_is_ident_char(s[j]) || (((((c >= '0') && (c <= '9')) && (s[j] == '.')) && ((j + 1) < len)) && (s[(j + 1)] != '.')))))
+            {
+#line 151
+                (j += 1);
+            }
+#line 153
+            __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = (j - i), .k = FmtTokKind__FT_WORD });
+#line 155
+            (i = j);
+#line 156
+            continue;
+        }
+#line 158
+        size_t opl = 1;
+#line 159
+        if (((i + 2) < len))
+        {
+#line 160
+            const char *t3 = (s + i);
+#line 161
+            if (((((memcmp(t3, "...", 3) == 0) || (memcmp(t3, "..<", 3) == 0)) || (memcmp(t3, "<<=", 3) == 0)) || (memcmp(t3, ">>=", 3) == 0)))
+#line 162
+            {
+#line 163
+                (opl = 3);
+            }
+        }
+#line 166
+        if (((opl == 1) && ((i + 1) < len)))
+        {
+#line 167
+            const char *t2 = (s + i);
+#line 168
+            if (((((((((((((((((((((((((((((memcmp(t2, "==", 2) == 0) || (memcmp(t2, "!=", 2) == 0)) || (memcmp(t2, "<=", 2) == 0)) || (memcmp(t2, ">=", 2) == 0)) || (memcmp(t2, "&&", 2) == 0)) || (memcmp(t2, "||", 2) == 0)) || (memcmp(t2, "=>", 2) == 0)) || (memcmp(t2, "->", 2) == 0)) || (memcmp(t2, "??", 2) == 0)) || (memcmp(t2, "::", 2) == 0)) || (memcmp(t2, "<<", 2) == 0)) || (memcmp(t2, ">>", 2) == 0)) || (memcmp(t2, "++", 2) == 0)) || (memcmp(t2, "--", 2) == 0)) || (memcmp(t2, "+=", 2) == 0)) || (memcmp(t2, "-=", 2) == 0)) || (memcmp(t2, "*=", 2) == 0)) || (memcmp(t2, "/=", 2) == 0)) || (memcmp(t2, "%=", 2) == 0)) || (memcmp(t2, "&=", 2) == 0)) || (memcmp(t2, "|=", 2) == 0)) || (memcmp(t2, "^=", 2) == 0)) || (memcmp(t2, "+%", 2) == 0)) || (memcmp(t2, "-%", 2) == 0)) || (memcmp(t2, "*%", 2) == 0)) || (memcmp(t2, "+|", 2) == 0)) || (memcmp(t2, "-|", 2) == 0)) || (memcmp(t2, "*|", 2) == 0)))
+#line 181
+            {
+#line 182
+                (opl = 2);
+            }
+        }
+#line 185
+        __nc_f52__ft_push(out, cnt, cap, (FmtTok){ .p = (s + i), .n = opl, .k = FmtTokKind__FT_OP });
+#line 187
+        (i += opl);
+    }
+}
+
+#line 191
+static bool __nc_f52__ft_is_generic_lt(const FmtTok *toks, size_t cnt, size_t idx)
+{
+#line 192
+    if (idx == 0)
+    {
+        return false;
+    }
+#line 193
+    const FmtTok *prev = (&toks[(idx - 1)]);
+#line 194
+    if (((prev->k != FmtTokKind__FT_WORD) && (!ft_eq(prev, ">"))))
+    {
+        return false;
+    }
+#line 195
+    if ((((((ft_eq(prev, "if") || ft_eq(prev, "while")) || ft_eq(prev, "for")) || ft_eq(prev, "return")) || ft_eq(prev, "guard")) || ft_eq(prev, "include")))
+    {
+#line 197
+        return false;
+    }
+#line 198
+    int32_t dep = 1;
+#line 199
+    for (size_t j = (idx + 1); (j < cnt); (++j))
+    {
+#line 200
+        if ((((((ft_eq((&toks[j]), ";") || ft_eq((&toks[j]), "&&")) || ft_eq((&toks[j]), "||")) || ft_eq((&toks[j]), "{")) || ft_eq((&toks[j]), "}")) || (toks[j].k == FmtTokKind__FT_COMMENT)))
+        {
+#line 202
+            return false;
+        }
+#line 203
+        if (ft_eq((&toks[j]), "<"))
+        {
+            (dep += 1);
+        }
+        else
+#line 204
+        if (ft_eq((&toks[j]), ">"))
+        {
+#line 205
+            (dep -= 1);
+#line 206
+            if (dep == 0)
+            {
+                return true;
+            }
+        }
+    }
+#line 209
+    return false;
+}
+
+#line 212
+static int32_t __nc_f52__ft_match_generic_open(const FmtTok *toks, size_t gt_idx)
+{
+#line 213
+    if (((gt_idx == 0) || (!ft_eq((&toks[gt_idx]), ">"))))
+    {
+        return (-1);
+    }
+#line 214
+    int32_t dep = 1;
+#line 215
+    for (int32_t j = ((int32_t)(gt_idx) - 1); (j >= 0); (--j))
+    {
+#line 216
+        if (ft_eq((&toks[j]), ">"))
+        {
+            (dep += 1);
+        }
+        else
+#line 217
+        if (ft_eq((&toks[j]), "<"))
+        {
+#line 218
+            (dep -= 1);
+#line 219
+            if (dep == 0)
+            {
+                return j;
+            }
+        }
+        else
+#line 220
+        if (((ft_eq((&toks[j]), ";") || ft_eq((&toks[j]), "{")) || ft_eq((&toks[j]), "}")))
+#line 221
+        {
+#line 222
+            return (-1);
+        }
+    }
+#line 225
+    return (-1);
+}
+
+#line 228
+static bool __nc_f52__ft_is_fn_type_gt(const FmtTok *toks, size_t gt_idx)
+{
+#line 229
+    int32_t open = __nc_f52__ft_match_generic_open(toks, gt_idx);
+#line 230
+    return ((open >= 1) && ft_eq((&toks[(open - 1)]), "fn"));
+}
+
+#line 233
+static bool __nc_f52__ft_is_generic_type_gt(const FmtTok *toks, size_t gt_idx)
+{
+#line 234
+    int32_t open = __nc_f52__ft_match_generic_open(toks, gt_idx);
+#line 235
+    if ((open < 1))
+    {
+        return false;
+    }
+#line 236
+    if (((open >= 2) && ((ft_eq((&toks[(open - 2)]), "struct") || ft_eq((&toks[(open - 2)]), "union")) || ft_eq((&toks[(open - 2)]), "enum"))))
+#line 238
+    {
+#line 239
+        return false;
+    }
+#line 241
+    const FmtTok *hd = (&toks[(open - 1)]);
+#line 242
+    return (((hd->k == FmtTokKind__FT_WORD) && (!__nc_f52__ft_is_ctrl_kw(hd))) && (!ft_eq(hd, "fn")));
+}
+
+#line 245
+static bool __nc_f52__ft_is_decl_star(const FmtTok *toks, size_t cnt, size_t star_idx)
+{
+#line 246
+    if (star_idx == 0)
+    {
+        return false;
+    }
+#line 247
+    const FmtTok *prev = (&toks[(star_idx - 1)]);
+#line 248
+    const FmtTok *next = (((star_idx + 1) < cnt) ? (&toks[(star_idx + 1)]) : NULL);
+#line 249
+    if ((((prev->k != FmtTokKind__FT_WORD) && (!ft_eq(prev, ">"))) && (!ft_eq(prev, "*"))))
+    {
+#line 250
+        return false;
+    }
+#line 252
+    if (((((((next == NULL) || ft_eq(next, ")")) || ft_eq(next, ",")) || ft_eq(next, ";")) || ft_eq(next, ">")) || ft_eq(next, "*")))
+#line 253
+    {
+#line 254
+        return true;
+    }
+#line 256
+    if ((((next->k != FmtTokKind__FT_WORD) || ft_eq(next, "sizeof")) || ft_eq(next, "alignof")))
+    {
+#line 257
+        return false;
+    }
+#line 258
+    if (star_idx == 1)
+    {
+        return true;
+    }
+#line 259
+    const FmtTok *p2 = (&toks[(star_idx - 2)]);
+#line 260
+    if ((((((((((((ft_eq(p2, "(") || ft_eq(p2, ",")) || ft_eq(p2, ";")) || ft_eq(p2, "{")) || ft_eq(p2, "*")) || ft_eq(p2, "const")) || ft_eq(p2, "static")) || ft_eq(p2, "struct")) || ft_eq(p2, "union")) || ft_eq(p2, "enum")) || ft_eq(p2, "extern")) || ft_eq(p2, "volatile")))
+#line 263
+    {
+#line 264
+        return true;
+    }
+#line 266
+    return false;
+}
+
+#line 269
+static bool __nc_f52__ft_is_postfix_qmark(const FmtTok *toks, size_t cnt, size_t idx)
+{
+#line 270
+    if (idx == 0)
+    {
+        return false;
+    }
+#line 271
+    const FmtTok *prev = (&toks[(idx - 1)]);
+#line 272
+    if ((((!ft_eq(prev, ")")) && (!ft_eq(prev, "]"))) && (prev->k != FmtTokKind__FT_WORD)))
+    {
+#line 273
+        return false;
+    }
+#line 275
+    if (((idx + 1) >= cnt))
+    {
+        return true;
+    }
+#line 276
+    const FmtTok *nx = (&toks[(idx + 1)]);
+#line 277
+    return ((((((ft_eq(nx, ";") || ft_eq(nx, ".")) || ft_eq(nx, "->")) || ft_eq(nx, ",")) || ft_eq(nx, ")")) || ft_eq(nx, "}")) || (nx->k == FmtTokKind__FT_COMMENT));
+}
+
+#line 282
+static bool __nc_f52__ft_need_space(const FmtTok *toks, size_t cnt, size_t idx, int32_t angle_dep, bool is_inc)
+#line 283
+{
+#line 284
+    if (idx == 0)
+    {
+        return false;
+    }
+#line 285
+    const FmtTok *prev = (&toks[(idx - 1)]);
+#line 286
+    const FmtTok *cur = (&toks[idx]);
+#line 287
+    const FmtTok *p2 = ((idx >= 2) ? (&toks[(idx - 2)]) : NULL);
+#line 288
+    if (((cur->k == FmtTokKind__FT_COMMENT) || (prev->k == FmtTokKind__FT_COMMENT)))
+    {
+        return true;
+    }
+#line 289
+    if (is_inc)
+    {
+        return ft_eq(prev, "include");
+    }
+#line 290
+    if ((((((((ft_eq(cur, ",") || ft_eq(cur, ";")) || ft_eq(cur, ")")) || ft_eq(cur, "]")) || ft_eq(cur, "->")) || ft_eq(cur, "::")) || ft_eq(cur, "...")) || ft_eq(cur, "..<")))
+    {
+#line 292
+        return false;
+    }
+#line 293
+    if ((ft_eq(prev, ",") || ft_eq(prev, ";")))
+    {
+        return true;
+    }
+#line 294
+    if (ft_eq(cur, "."))
+    {
+#line 295
+        return (((ft_eq(prev, "{") || ft_eq(prev, "=")) || ft_eq(prev, "=>")) || __nc_f52__ft_is_unary_kw(prev));
+    }
+#line 298
+    if ((((((((ft_eq(prev, "(") || ft_eq(prev, "[")) || ft_eq(prev, ".")) || ft_eq(prev, "->")) || ft_eq(prev, "::")) || ft_eq(prev, "...")) || ft_eq(prev, "..<")) || ft_eq(prev, "~")))
+    {
+#line 300
+        return false;
+    }
+#line 301
+    if (ft_eq(prev, "!"))
+    {
+#line 302
+        if (((p2 != NULL) && ((((p2->k == FmtTokKind__FT_WORD) || ft_eq(p2, "]")) || ft_eq(p2, "*")) || (ft_eq(p2, ">") && __nc_f52__ft_is_generic_type_gt(toks, (idx - 2))))))
+#line 305
+        {
+#line 306
+            return ((cur->k == FmtTokKind__FT_WORD) || ft_eq(cur, "{"));
+        }
+#line 308
+        return false;
+    }
+#line 310
+    if (((angle_dep > 0) && ((ft_eq(prev, "<") || ft_eq(cur, ">")) || ft_eq(cur, "<"))))
+    {
+#line 311
+        return false;
+    }
+#line 312
+    if ((ft_eq(cur, "<") && __nc_f52__ft_is_generic_lt(toks, cnt, idx)))
+    {
+        return false;
+    }
+#line 313
+    if (((ft_eq(prev, ">") && __nc_f52__ft_is_fn_type_gt(toks, (idx - 1))) && ((cur->k == FmtTokKind__FT_WORD) || ft_eq(cur, "*"))))
+#line 314
+    {
+#line 315
+        if (((cur->k == FmtTokKind__FT_WORD) && ((((((idx + 1) >= cnt) || ft_eq((&toks[(idx + 1)]), ",")) || ft_eq((&toks[(idx + 1)]), ")")) || ft_eq((&toks[(idx + 1)]), ";")) || ft_eq((&toks[(idx + 1)]), "="))))
+#line 318
+        {
+#line 319
+            return true;
+        }
+#line 321
+        return false;
+    }
+#line 323
+    if (ft_eq(cur, "{"))
+    {
+#line 324
+        if (((((((prev->k == FmtTokKind__FT_WORD) && (!__nc_f52__ft_is_ctrl_kw(prev))) && (!ft_eq(prev, "struct"))) && (!ft_eq(prev, "union"))) && (!ft_eq(prev, "enum"))) && (!ft_eq(prev, "do"))))
+        {
+#line 326
+            return false;
+        }
+#line 327
+        if ((ft_eq(prev, ">") && __nc_f52__ft_is_generic_type_gt(toks, (idx - 1))))
+        {
+#line 328
+            return false;
+        }
+#line 330
+        return true;
+    }
+#line 332
+    if (ft_eq(prev, "}"))
+    {
+        return true;
+    }
+#line 333
+    if (ft_eq(cur, "["))
+    {
+        return false;
+    }
+#line 334
+    if ((ft_eq(prev, ":") && ft_eq(cur, ":")))
+    {
+        return false;
+    }
+#line 335
+    if ((ft_eq(prev, ":") || ft_eq(cur, ":")))
+    {
+        return true;
+    }
+#line 336
+    if ((ft_eq(prev, "?") && ft_eq(cur, "?")))
+    {
+        return false;
+    }
+#line 337
+    if (ft_eq(cur, "?"))
+    {
+        return (!__nc_f52__ft_is_postfix_qmark(toks, cnt, idx));
+    }
+#line 338
+    if (ft_eq(cur, "!"))
+    {
+#line 339
+        return (((((__nc_f52__ft_is_bin_op(prev) || __nc_f52__ft_is_unary_kw(prev)) || ft_eq(prev, ",")) || ft_eq(prev, ";")) || ft_eq(prev, ":")) || ft_eq(prev, "?"));
+    }
+#line 343
+    if ((ft_eq(cur, "++") || ft_eq(cur, "--")))
+    {
+        return false;
+    }
+#line 344
+    if ((ft_eq(prev, "++") || ft_eq(prev, "--")))
+    {
+#line 345
+        return ((p2 != NULL) && (!__nc_f52__ft_is_unary_prev(p2)));
+    }
+#line 347
+    if ((ft_eq(prev, "*") || ft_eq(prev, "&")))
+    {
+#line 348
+        if (__nc_f52__ft_is_unary_prev(p2))
+        {
+            return false;
+        }
+#line 349
+        if (((ft_eq(prev, "*") && __nc_f52__ft_is_decl_star(toks, cnt, (idx - 1))) && (cur->k == FmtTokKind__FT_WORD)))
+        {
+#line 350
+            return false;
+        }
+#line 351
+        return true;
+    }
+#line 353
+    if (ft_eq(cur, "*"))
+    {
+        return true;
+    }
+#line 354
+    if (ft_eq(cur, "&"))
+    {
+#line 355
+        return (__nc_f52__ft_is_unary_kw(prev) || (!__nc_f52__ft_is_unary_prev(prev)));
+    }
+#line 357
+    if ((__nc_f52__ft_is_bin_op(cur) || __nc_f52__ft_is_bin_op(prev)))
+    {
+#line 358
+        if ((((ft_eq(prev, "-") || ft_eq(prev, "+")) && __nc_f52__ft_is_unary_prev(p2)) && (!__nc_f52__ft_is_unary_kw(p2))))
+        {
+#line 359
+            return false;
+        }
+#line 360
+        return true;
+    }
+#line 362
+    if (ft_eq(cur, "("))
+    {
+        return ((prev->k == FmtTokKind__FT_WORD) && __nc_f52__ft_is_ctrl_kw(prev));
+    }
+#line 363
+    if ((((ft_eq(cur, "<") || ft_eq(cur, ">")) || ft_eq(prev, "<")) || ft_eq(prev, ">")))
+    {
+#line 364
+        return true;
+    }
+#line 365
+    if ((ft_eq(prev, "=>") || ft_eq(cur, "=>")))
+    {
+        return true;
+    }
+#line 366
+    return true;
+}
+
+#line 369
+void ft_emit_toks(StrBuf *out, const FmtTok *toks, size_t from, size_t to, bool is_inc)
+#line 370
+{
+#line 371
+    int32_t angle_dep = 0;
+#line 372
+    for (size_t i = from; (i < to); (++i))
+    {
+#line 373
+        if (((i > from) && __nc_f52__ft_need_space((toks + from), (to - from), (i - from), angle_dep, is_inc)))
+#line 374
+        {
+#line 375
+            nc_sb_append_c(out, ' ');
+        }
+#line 377
+        nc_sb_append_n(out, toks[i].p, toks[i].n);
+#line 378
+        if ((((!is_inc) && ft_eq((&toks[i]), "<")) && __nc_f52__ft_is_generic_lt(toks, to, i)))
+#line 379
+        {
+#line 380
+            (angle_dep += 1);
+        }
+        else
+#line 381
+        if ((((!is_inc) && (angle_dep > 0)) && ft_eq((&toks[i]), ">")))
+        {
+#line 382
+            (angle_dep -= 1);
+        }
+    }
+}
+
+#line 387
+bool ft_should_strip_semi(const FmtTok *toks, size_t code_cnt)
+{
+#line 388
+    if ((code_cnt <= 1))
+    {
+        return false;
+    }
+#line 389
+    if ((!ft_eq((&toks[(code_cnt - 1)]), ";")))
+    {
+        return false;
+    }
+#line 390
+    for (size_t i = 0; ((i + 1) < code_cnt); (++i))
+    {
+#line 391
+        if (ft_eq((&toks[i]), ";"))
+        {
+            return false;
+        }
+    }
+#line 393
+    if ((ft_eq((&toks[0]), "for") || ft_eq((&toks[0]), "do")))
+    {
+        return false;
+    }
+#line 394
+    if ((ft_eq((&toks[0]), "while") && ft_eq((&toks[(code_cnt - 2)]), ")")))
+    {
+#line 395
+        return false;
+    }
+#line 397
     return true;
 }
 

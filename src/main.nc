@@ -58,6 +58,13 @@ i32 main(i32 argc, char **argv) {
                 return 1
             }
             return nc_driver_doc(&opts)
+        case .CMD_FMT:
+            if (!nc_plat_file_exists(opts.input_path)) {
+                fprintf(stderr, "neoc: error: file not found: %s\n",
+                        opts.input_path)
+                return 1
+            }
+            return nc_driver_fmt(&opts)
         case .CMD_NONE:
             return 1
     }

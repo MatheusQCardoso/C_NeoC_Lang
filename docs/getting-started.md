@@ -45,6 +45,7 @@ See the [Standard Library Reference](stdlib/README.md) for all 30 bundled module
 | `neoc gen --each <file.nc> [-o <out_dir>]` | Emits one `.c` file per referenced `.nc` file plus a shared `neoc_shared.h` header. |
 | `neoc test [<file.nc> \| <dir/>] [-f <substr>] [--exact]` | Discovers and runs `test "..."` blocks with live `[PASS]`/`[FAIL]` output and elapsed timing. |
 | `neoc doc <file.nc \| dir/> [-o <out.md \| dir/>]` | Generates Markdown API docs from `///` / `//!` comments and `@tag` metadata (`@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, `@example`). |
+| `neoc fmt <file.nc \| dir/> [--check] [--stdout] [--config <path>]` | Formats `.nc` files to canonical NeoC style (optional `.ncfmt` config auto-discovered in parent dirs). |
 | `neoc --version` | Prints the compiler version. |
 | `neoc help` (`-h`, `--help`) | Prints usage and flags. |
 
@@ -136,6 +137,19 @@ i32! div_i32(i32 a, i32 b) {
 ```
 
 Supported tags: `@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, `@example`.
+
+## Formatting Configuration (`.ncfmt`)
+
+`neoc fmt` uses canonical NeoC defaults and optionally reads `.ncfmt` (from parent directories or `--config <path>`):
+
+```ini
+indent_width = 4     # 1..8
+use_tabs = false     # true | false
+max_width = 80       # 40..200
+semicolons = false   # true | false
+brace_style = kr     # kr | allman
+final_newline = true # true | false
+```
 
 ## Bounds Checks
 

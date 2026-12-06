@@ -1,6 +1,6 @@
 /* NeoC self-hosted CLI parser */
 
-const char *NC_CLI_VERSION = "1.1.0"
+const char *NC_CLI_VERSION = "1.2.0"
 const usize NC_CLI_MAX_EXTRA = 256
 
 enum CliCmd : u8 {
@@ -11,6 +11,7 @@ enum CliCmd : u8 {
     CMD_GEN,
     CMD_TEST,
     CMD_DOC,
+    CMD_FMT,
     CMD_HELP,
     CMD_VERSION,
 }
@@ -24,6 +25,9 @@ struct CliOptions {
     bool no_bounds_check
     const char *test_filter
     bool test_exact
+    bool fmt_check
+    bool fmt_stdout
+    const char *fmt_config
     const char *[256] extra_args
     usize extra_count
 }
@@ -147,6 +151,36 @@ bool nc_cli_parse_err(i32 argc, const char **argv, CliOptions *out,
         }
         return true
     }
+    if (strcmp(cmd, "fmt") == 0) {
+        out->cmd = .CMD_FMT
+        for (i32 i = 2; i < argc; ++i) {
+            const char *a = argv[i]
+            if (strcmp(a, "--check") == 0) {
+                out->fmt_check = true
+            } else if (strcmp(a, "--stdout") == 0) {
+                out->fmt_stdout = true
+            } else if (strcmp(a, "--config") == 0) {
+                if (!nc_cli_need_val(argc, &i, a, err)) return false
+                out->fmt_config = argv[i]
+            } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
+                out->cmd = .CMD_HELP
+                return true
+            } else if (a[0] == '-') {
+                fprintf(err, "neoc: error: unknown 'fmt' flag '%s'\n", a)
+                return false
+            } else if (out->input_path == nil) {
+                out->input_path = a
+            } else {
+                fprintf(err, "neoc: error: unexpected argument '%s'\n", a)
+                return false
+            }
+        }
+        if (out->input_path == nil) {
+            fprintf(err, "neoc: error: 'fmt' requires a .nc file or dir\n")
+            return false
+        }
+        return true
+    }
     if (strcmp(cmd, "doc") == 0) {
         out->cmd = .CMD_DOC
         for (i32 i = 2; i < argc; ++i) {
@@ -225,6 +259,7 @@ void nc_cli_print_help(FILE *out) {
     fprintf(out, "  neoc gen <file.nc> [-o <out.c>]   Emit C11 source\n")
     fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n")
     fprintf(out, "  neoc doc <file|dir> [-o <out>]    Generate Markdown docs\n")
+    fprintf(out, "  neoc fmt <file|dir> [flags]       Format .nc files\n")
     fprintf(out, "  neoc version                      Print version\n")
     fprintf(out, "  neoc help                         Show help\n\n")
     fprintf(out, "Options:\n")
@@ -234,6 +269,9 @@ void nc_cli_print_help(FILE *out) {
     fprintf(out, "  --each              Emit one .c per .nc (gen)\n")
     fprintf(out, "  -f, --filter <s>    Filter tests by name substring\n")
     fprintf(out, "  --exact             Require exact match for -f\n")
+    fprintf(out, "  --check             Exit non-zero if unformatted (fmt)\n")
+    fprintf(out, "  --stdout            Write formatted code to stdout (fmt)\n")
+    fprintf(out, "  --config <path>     Path to .ncfmt config file (fmt)\n")
 }
 
 test "nc cli parse" {
@@ -268,6 +306,14 @@ test "nc cli parse" {
     assert(nc_cli_parse(5, a6, &o))
     assert(o.cmd == .CMD_DOC && strcmp(o.input_path, "stdlib/neo/") == 0)
     assert(strcmp(o.output_path, "docs/out") == 0)
+
+    const char *a7[6] = {
+        "neoc", "fmt", "src/", "--check", "--config", ".ncfmt"
+    }
+    assert(nc_cli_parse(6, a7, &o))
+    assert(o.cmd == .CMD_FMT && o.fmt_check)
+    assert(strcmp(o.input_path, "src/") == 0)
+    assert(strcmp(o.fmt_config, ".ncfmt") == 0)
 
     FILE *sink = fopen("/tmp/nc_cli_err.tmp", "wb")
     assert(sink != nil)

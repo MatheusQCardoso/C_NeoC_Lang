@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 1\.1\.0$"
+"$NEOC" --version | grep -q "^neoc 1\.2\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -298,7 +298,7 @@ grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideat
 
 # Phase 3.2: self-hosted NeoC compiler modules
 "$NEOC" test src/ > tests/tmp/src_nc_test.out
-grep -q "Summary: 11 passed, 0 failed, 11 total" tests/tmp/src_nc_test.out
+grep -q "Summary: 12 passed, 0 failed, 12 total" tests/tmp/src_nc_test.out
 
 # Phase 4.1: neoc doc generator (single file @tags + directory index)
 "$NEOC" doc stdlib/neo/ -o tests/tmp/doc_out
@@ -307,6 +307,22 @@ test -f tests/tmp/doc_out/json.md
 test -f tests/tmp/doc_out/iter.md
 grep -q "# \`json\`" tests/tmp/doc_out/json.md
 grep -q "iter_map" tests/tmp/doc_out/iter.md
+
+# Phase 4.2: neoc fmt (--check, in-place, .ncfmt, compile formatted output)
+cat > tests/tmp/messy_fmt.nc << 'EOF'
+i32 main(void){
+i32 x=1+2;
+println("fmt=${x}");
+return 0;
+}
+EOF
+if "$NEOC" fmt tests/tmp/messy_fmt.nc --check > /dev/null; then
+    echo "FAIL: neoc fmt --check should fail on unformatted file" >&2
+    exit 1
+fi
+"$NEOC" fmt tests/tmp/messy_fmt.nc
+"$NEOC" fmt tests/tmp/messy_fmt.nc --check
+"$NEOC" tests/tmp/messy_fmt.nc | grep -q "^fmt=3$"
 
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
 "$NEOC" tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"
