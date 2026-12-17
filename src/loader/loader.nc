@@ -25,6 +25,7 @@ void nc_loader_free(LoadedUnit *u) {
     free(u->owned_srcs)
     free(u->norm_paths)
     free(u->files)
+    free(u->vfiles)
     free((void *)u->known_types)
     free((void *)u->kt_buckets)
     free((void *)u->ingested_hdrs)
@@ -53,6 +54,11 @@ static void nc_dir_of(const char *path, StrBuf *out) {
     } else {
         nc_sb_append_c(out, '.')
     }
+}
+
+static bool nc_path_exists_or_vf(const LoadedUnit *u, const char *path) {
+    if (nc_plat_file_exists(path)) return true
+    return nc_find_vfile(u, path) != nil
 }
 
 static bool nc_resolve_nc(const LoadedUnit *u, const char *from_path,
@@ -114,7 +120,7 @@ static bool nc_resolve_nc(const LoadedUnit *u, const char *from_path,
 
     nc_sb_clear(out)
     nc_sb_printf(out, "%s/%s%s", nc_sb_cstr(&dir), mp, ext)
-    if (nc_plat_file_exists(nc_sb_cstr(out))) {
+    if (nc_path_exists_or_vf(u, nc_sb_cstr(out))) {
         nc_sb_free(&dir)
         nc_sb_free(&mapped)
         return true
@@ -123,7 +129,7 @@ static bool nc_resolve_nc(const LoadedUnit *u, const char *from_path,
     for (usize i = 0; i < u->inc_dir_count; ++i) {
         nc_sb_clear(out)
         nc_sb_printf(out, "%s/%s%s", u->include_dirs[i], mp, ext)
-        if (nc_plat_file_exists(nc_sb_cstr(out))) {
+        if (nc_path_exists_or_vf(u, nc_sb_cstr(out))) {
             nc_sb_free(&dir)
             nc_sb_free(&mapped)
             return true
@@ -134,7 +140,12 @@ static bool nc_resolve_nc(const LoadedUnit *u, const char *from_path,
     nc_sb_printf(out, "%s%s", mp, ext)
     nc_sb_free(&dir)
     nc_sb_free(&mapped)
-    return nc_plat_file_exists(nc_sb_cstr(out))
+    return nc_path_exists_or_vf(u, nc_sb_cstr(out))
+}
+
+bool nc_loader_resolve_path(const LoadedUnit *u, const char *from_path,
+                            const char *inc_path, StrBuf *out) {
+    return nc_resolve_nc(u, from_path, inc_path, out)
 }
 
 static void nc_normalize_path(const char *path, StrBuf *out) {
@@ -167,6 +178,59 @@ static void nc_normalize_path(const char *path, StrBuf *out) {
         nc_sb_append_n(out, segs[i], slens[i])
     }
     if (out->len == 0) nc_sb_append_c(out, '.')
+}
+
+static const VirtualFile *nc_find_vfile(const LoadedUnit *u,
+                                        const char *path) {
+    if (u->vfile_count == 0) return nil
+    StrBuf np
+    nc_sb_init(&np)
+    nc_normalize_path(path, &np)
+    const char *nps = nc_sb_cstr(&np)
+    const VirtualFile *found = nil
+    for (usize i = 0; i < u->vfile_count; ++i) {
+        if (strcmp(nps, u->vfiles[i].norm_path) == 0) {
+            found = &u->vfiles[i]
+            break
+        }
+    }
+    nc_sb_free(&np)
+    return found
+}
+
+void nc_loader_add_vfile(LoadedUnit *u, Arena *arena, const char *path,
+                         const char *src, usize len) {
+    StrBuf np
+    nc_sb_init(&np)
+    nc_normalize_path(path, &np)
+    const char *nps = nc_sb_cstr(&np)
+    for (usize i = 0; i < u->vfile_count; ++i) {
+        if (strcmp(nps, u->vfiles[i].norm_path) == 0) {
+            u->vfiles[i].src = src
+            u->vfiles[i].len = len
+            nc_sb_free(&np)
+            return
+        }
+    }
+    if (u->vfile_count == u->vfile_cap) {
+        usize nc = u->vfile_cap ? u->vfile_cap * 2 : 8
+        VirtualFile *nv =
+            (VirtualFile *)realloc(u->vfiles, nc * sizeof(VirtualFile))
+        if (nv == nil) {
+            nc_sb_free(&np)
+            return
+        }
+        u->vfiles = nv
+        u->vfile_cap = nc
+    }
+    char *copy = nc_arena_strdup(arena, nps, np.len)
+    nc_sb_free(&np)
+    u->vfiles[u->vfile_count] = VirtualFile{
+        .norm_path = copy,
+        .src = src,
+        .len = len,
+    }
+    u->vfile_count += 1
 }
 
 static bool nc_already_loaded(const LoadedUnit *u, const char *path) {
@@ -282,7 +346,18 @@ static bool nc_load_recursive(LoadedUnit *u, Arena *arena,
     }
 
     usize len = 0
-    char *src = nc_plat_read_file(path, &len)
+    char *src = nil
+    const VirtualFile *vf = nc_find_vfile(u, path)
+    if (vf != nil) {
+        src = (char *)malloc(vf->len + 1)
+        if (src != nil) {
+            if (vf->len > 0) memcpy(src, vf->src, vf->len)
+            src[vf->len] = '\0'
+            len = vf->len
+        }
+    } else {
+        src = nc_plat_read_file(path, &len)
+    }
     if (src == nil) {
         if (has_from) {
             StrBuf em
@@ -290,7 +365,7 @@ static bool nc_load_recursive(LoadedUnit *u, Arena *arena,
             nc_sb_printf(&em, "cannot open included file '%s'", path)
             nc_diag_error(diag, from_loc, nc_sb_cstr(&em))
             nc_sb_free(&em)
-        } else {
+        } else if (!diag->silent) {
             fprintf(stderr, "neoc: error: cannot open file '%s'\n", path)
         }
         return false

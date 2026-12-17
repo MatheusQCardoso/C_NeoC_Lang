@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.3.0
+- Added Tier 1 `neoc lsp` Language Server (JSON-RPC over stdio): live diagnostics, hover signatures with `///`/`@tag` Markdown docs, go-to-definition (locals, fields, methods, enums, cross-file, `include <...>`), document outline (`documentSymbol`), and formatting (`neoc fmt` + `.ncfmt`).
+
 ## 1.2.0
 - Added `neoc fmt <file.nc | dir/> [--check] [--stdout] [--config <path>]` canonical source formatter with optional `.ncfmt` config (`indent_width`, `use_tabs`, `max_width`, `semicolons`, `brace_style`, `final_newline`).
 

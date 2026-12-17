@@ -65,6 +65,8 @@ i32 main(i32 argc, char **argv) {
                 return 1
             }
             return nc_driver_fmt(&opts)
+        case .CMD_LSP:
+            return nc_driver_lsp(&opts)
         case .CMD_NONE:
             return 1
     }

@@ -160,15 +160,27 @@ Slice indexing (`s[i]`) is bounds-checked by default and aborts with source loca
 ./build/neoc gen app.nc -fno-bounds-check -o app.c
 ```
 
+## Language Server (`neoc lsp`)
+
+`neoc lsp` speaks JSON-RPC over `stdin`/`stdout` and provides Tier 1 IDE features:
+
+- Live diagnostics (`textDocument/publishDiagnostics`) on open/change/save
+- Hover signatures with `///` and `@tag` Markdown docs
+- Go to definition (locals, struct fields/methods, enums, cross-file, `include <...>`)
+- Document outline (`textDocument/documentSymbol`)
+- Document formatting (`textDocument/formatting` via `neoc fmt` + `.ncfmt`)
+
+Any LSP-capable editor (Neovim, Zed, Helix, Emacs) can launch `neoc lsp` directly for `.nc` files.
+
 ## VSCode Extension
 
-Syntax highlighting, snippets, language configuration, and the `.nc` file icon live in `superc_vscode`:
+Syntax highlighting, snippets, language configuration, the `.nc` file icon, and the built-in `neoc lsp` client live in `superc_vscode`:
 
 ```sh
-ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.1.1
+ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.2.0
 ```
 
-Then run **Developer: Reload Window** in VSCode.
+Configure `neoc.lsp.path` if `neoc` is not on your `PATH`, then run **Developer: Reload Window** in VSCode.
 
 ## Next Steps
 

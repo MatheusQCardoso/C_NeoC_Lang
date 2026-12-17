@@ -5,6 +5,11 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.3.0
+- Added diagnostic capture/silent mode (`DiagItem`, `capture`, `silent`) in `src/diag.nc`, in-memory `VirtualFile` overlays and `nc_loader_resolve_path` in `src/loader/{c_ingest,loader}.nc`, and exported `nc_doc_fmt_type`, `nc_doc_fmt_decl_sig`, and `nc_doc_emit_block` from `src/tools/doc_gen.nc`.
+- Added Tier 1 LSP implementation split across `src/tools/{lsp_json,lsp_state,lsp_resolve,lsp_intel,lsp}.nc` (wired via `CMD_LSP` in `src/cli.nc`, `src/main.nc`, and `src/driver/driver.nc`).
+- Added unit test `nc lsp protocol tier1` and Phase 4.3 POSIX-framed stdio E2E test in `tests/run_tests.sh`.
+
 ## 1.2.0
 - Added `CMD_FMT` (`src/cli.nc`, `src/main.nc`), `src/tools/fmt_cfg.nc`, and `src/tools/fmt.nc` (wired in `src/driver/driver.nc`).
 - Added unit test `nc fmt canonical idempotent and config` and end-to-end `neoc fmt` tests in `tests/run_tests.sh`.

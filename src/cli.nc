@@ -1,6 +1,6 @@
 /* NeoC self-hosted CLI parser */
 
-const char *NC_CLI_VERSION = "1.2.0"
+const char *NC_CLI_VERSION = "1.3.0"
 const usize NC_CLI_MAX_EXTRA = 256
 
 enum CliCmd : u8 {
@@ -12,6 +12,7 @@ enum CliCmd : u8 {
     CMD_TEST,
     CMD_DOC,
     CMD_FMT,
+    CMD_LSP,
     CMD_HELP,
     CMD_VERSION,
 }
@@ -151,6 +152,19 @@ bool nc_cli_parse_err(i32 argc, const char **argv, CliOptions *out,
         }
         return true
     }
+    if (strcmp(cmd, "lsp") == 0) {
+        out->cmd = .CMD_LSP
+        for (i32 i = 2; i < argc; ++i) {
+            const char *a = argv[i]
+            if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
+                out->cmd = .CMD_HELP
+                return true
+            }
+            fprintf(err, "neoc: error: unknown 'lsp' flag '%s'\n", a)
+            return false
+        }
+        return true
+    }
     if (strcmp(cmd, "fmt") == 0) {
         out->cmd = .CMD_FMT
         for (i32 i = 2; i < argc; ++i) {
@@ -260,6 +274,7 @@ void nc_cli_print_help(FILE *out) {
     fprintf(out, "  neoc test [file|dir] [-f <s>]     Run unit tests\n")
     fprintf(out, "  neoc doc <file|dir> [-o <out>]    Generate Markdown docs\n")
     fprintf(out, "  neoc fmt <file|dir> [flags]       Format .nc files\n")
+    fprintf(out, "  neoc lsp                          Language Server\n")
     fprintf(out, "  neoc version                      Print version\n")
     fprintf(out, "  neoc help                         Show help\n\n")
     fprintf(out, "Options:\n")
@@ -314,6 +329,10 @@ test "nc cli parse" {
     assert(o.cmd == .CMD_FMT && o.fmt_check)
     assert(strcmp(o.input_path, "src/") == 0)
     assert(strcmp(o.fmt_config, ".ncfmt") == 0)
+
+    const char *a8[2] = { "neoc", "lsp" }
+    assert(nc_cli_parse(2, a8, &o))
+    assert(o.cmd == .CMD_LSP)
 
     FILE *sink = fopen("/tmp/nc_cli_err.tmp", "wb")
     assert(sink != nil)

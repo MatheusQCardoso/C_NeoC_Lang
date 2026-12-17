@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 1\.2\.0$"
+"$NEOC" --version | grep -q "^neoc 1\.3\.0$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -298,7 +298,7 @@ grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideat
 
 # Phase 3.2: self-hosted NeoC compiler modules
 "$NEOC" test src/ > tests/tmp/src_nc_test.out
-grep -q "Summary: 12 passed, 0 failed, 12 total" tests/tmp/src_nc_test.out
+grep -q "Summary: 13 passed, 0 failed, 13 total" tests/tmp/src_nc_test.out
 
 # Phase 4.1: neoc doc generator (single file @tags + directory index)
 "$NEOC" doc stdlib/neo/ -o tests/tmp/doc_out
@@ -323,6 +323,31 @@ fi
 "$NEOC" fmt tests/tmp/messy_fmt.nc
 "$NEOC" fmt tests/tmp/messy_fmt.nc --check
 "$NEOC" tests/tmp/messy_fmt.nc | grep -q "^fmt=3$"
+
+# Phase 4.3: neoc lsp Tier 1 stdio E2E
+lsp_send() {
+    _len=$(printf '%s' "$1" | wc -c | tr -d ' ')
+    printf 'Content-Length: %s\r\n\r\n%s' "$_len" "$1"
+}
+{
+    lsp_send '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+    lsp_send '{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc","text":"struct Box {\n    i32 v\n}\n/// Doubles x.\n/// @param x input\ni32 dbl(i32 x){ return x+x }\ni32 main(void) { return dbl(3) }\n"}}}'
+    lsp_send '{"jsonrpc":"2.0","id":2,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"}}}'
+    lsp_send '{"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"position":{"line":6,"character":24}}}'
+    lsp_send '{"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"position":{"line":6,"character":24}}}'
+    lsp_send '{"jsonrpc":"2.0","id":5,"method":"textDocument/formatting","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"}}}'
+    lsp_send '{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"contentChanges":[{"text":"i32 main(void) { fail EmptyError }\n"}]}}'
+    lsp_send '{"jsonrpc":"2.0","id":6,"method":"shutdown"}'
+    lsp_send '{"jsonrpc":"2.0","method":"exit"}'
+} | "$NEOC" lsp > tests/tmp/lsp_e2e.out
+grep -q '"hoverProvider":true' tests/tmp/lsp_e2e.out
+grep -q '"name":"Box"' tests/tmp/lsp_e2e.out
+grep -q 'Doubles x.' tests/tmp/lsp_e2e.out
+grep -q 'file:///tmp/e2e_lsp.nc' tests/tmp/lsp_e2e.out
+grep -q '"line":5' tests/tmp/lsp_e2e.out
+grep -q '"newText":' tests/tmp/lsp_e2e.out
+grep -q 'publishDiagnostics' tests/tmp/lsp_e2e.out
+grep -q 'only valid inside a T! function' tests/tmp/lsp_e2e.out
 
 # Phase 3.2 extensive spec compliance, edge cases, CLI, and negative tests
 "$NEOC" tests/m3/extensive_suite.nc | grep -q "^extensive_suite: OK$"

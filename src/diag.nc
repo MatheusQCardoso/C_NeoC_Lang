@@ -27,14 +27,25 @@ struct SourceFile {
     usize line_count
 }
 
+struct DiagItem {
+    SourceLoc loc
+    char *msg
+    char *hint
+}
+
 struct DiagEngine {
     SourceFile *files
     usize file_count
     usize file_cap
+    DiagItem *items
+    usize item_count
+    usize item_cap
     usize error_count
     usize warn_count
     FILE *out
     bool use_color
+    bool capture
+    bool silent
 }
 
 static void nc_push_offset(usize **arr, usize *count, usize *cap, usize val) {
@@ -56,8 +67,13 @@ void nc_diag_init(DiagEngine *d, FILE *out) {
     d->files = nil
     d->file_count = 0
     d->file_cap = 0
+    d->items = nil
+    d->item_count = 0
+    d->item_cap = 0
     d->error_count = 0
     d->warn_count = 0
+    d->capture = false
+    d->silent = false
     d->out = (out != nil) ? out : stderr
 #ifdef _WIN32
     d->use_color = _isatty(_fileno(d->out)) != 0
@@ -71,9 +87,26 @@ void nc_diag_free(DiagEngine *d) {
         free(d->files[i].line_offsets)
     }
     free(d->files)
+    for (usize i = 0; i < d->item_count; ++i) {
+        free(d->items[i].msg)
+        free(d->items[i].hint)
+    }
+    free(d->items)
     d->files = nil
     d->file_count = 0
     d->file_cap = 0
+    d->items = nil
+    d->item_count = 0
+    d->item_cap = 0
+}
+
+static char *nc_diag_strdup(const char *s) {
+    if (s == nil) return nil
+    usize n = strlen(s)
+    char *copy = (char *)malloc(n + 1)
+    if (copy == nil) return nil
+    memcpy(copy, s, n + 1)
+    return copy
 }
 
 u32 nc_diag_add_file(DiagEngine *d, const char *path,
@@ -153,6 +186,28 @@ static void nc_print_snippet(DiagEngine *d, SourceLoc loc) {
 void nc_diag_error_hint(DiagEngine *d, SourceLoc loc,
                         const char *hint, const char *msg) {
     d->error_count += 1
+    if (d->capture) {
+        if (d->item_count == d->item_cap) {
+            usize ncap = d->item_cap ? (d->item_cap * 2) : 16
+            DiagItem *ni =
+                (DiagItem *)realloc(d->items, ncap * sizeof(DiagItem))
+            if (ni != nil) {
+                d->items = ni
+                d->item_cap = ncap
+            }
+        }
+        if (d->item_count < d->item_cap) {
+            char *hcopy = nil
+            if (hint != nil && hint[0] != '\0') hcopy = nc_diag_strdup(hint)
+            d->items[d->item_count] = DiagItem{
+                .loc = loc,
+                .msg = nc_diag_strdup(msg),
+                .hint = hcopy,
+            }
+            d->item_count += 1
+        }
+    }
+    if (d->silent) return
     if (loc.file_id < d->file_count && loc.line > 0) {
         const char *p = d->files[loc.file_id].path
         u32 col = (loc.col > 0) ? loc.col : 1

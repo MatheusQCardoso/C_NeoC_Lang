@@ -3,6 +3,12 @@
 include "../platform"
 include "../std_map/std_map"
 
+struct VirtualFile {
+    const char *norm_path
+    const char *src
+    usize len
+}
+
 struct LoadedUnit {
     AstFile *files
     usize file_count
@@ -10,6 +16,9 @@ struct LoadedUnit {
     char **owned_srcs
     char **norm_paths
     usize src_cap
+    VirtualFile *vfiles
+    usize vfile_count
+    usize vfile_cap
     const char **include_dirs
     usize inc_dir_count
     const char **known_types

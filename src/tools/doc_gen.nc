@@ -40,7 +40,7 @@ static void nc_doc_fmt_prim(StrBuf *sb, TypeKind k) {
     }
 }
 
-static void nc_doc_fmt_type(StrBuf *sb, const AstType *ty) {
+void nc_doc_fmt_type(StrBuf *sb, const AstType *ty) {
     if (ty == nil) { nc_sb_append(sb, "void"); return }
     if (ty->kind == .TY_PTR) {
         nc_doc_fmt_type(sb, ty->base)
@@ -102,7 +102,7 @@ static void nc_doc_fmt_type(StrBuf *sb, const AstType *ty) {
     nc_doc_fmt_prim(sb, ty->kind)
 }
 
-static void nc_doc_fmt_decl_sig(StrBuf *sb, const AstDecl *d) {
+void nc_doc_fmt_decl_sig(StrBuf *sb, const AstDecl *d) {
     if (d->kind == .DK_STRUCT || d->kind == .DK_UNION) {
         if (d->is_packed) nc_sb_append(sb, "packed ")
         nc_sb_append(sb, (d->kind == .DK_UNION) ? "union " : "struct ")
@@ -204,7 +204,7 @@ static void nc_doc_fmt_decl_sig(StrBuf *sb, const AstDecl *d) {
     if (d->is_method_const) nc_sb_append(sb, " const")
 }
 
-static void nc_doc_emit_block(StrBuf *md, const DocBlock *doc) {
+void nc_doc_emit_block(StrBuf *md, const DocBlock *doc) {
     if (doc->deprecated != nil) {
         nc_sb_printf(md, "> **Deprecated:** %s\n\n", doc->deprecated)
     }
