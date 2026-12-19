@@ -169,6 +169,7 @@ Slice indexing (`s[i]`) is bounds-checked by default and aborts with source loca
 - Go to definition (locals, struct fields/methods, enums, cross-file, `include <...>`)
 - Document outline (`textDocument/documentSymbol`)
 - Document formatting (`textDocument/formatting` via `neoc fmt` + `.ncfmt`)
+- Basic autocomplete & Swift-like function/method snippet completion (parameter tab-stop placeholders, `obj.`/`ptr->` members, `Enum.` variants, `include <neo::...>`)
 
 Any LSP-capable editor (Neovim, Zed, Helix, Emacs) can launch `neoc lsp` directly for `.nc` files.
 
@@ -177,7 +178,7 @@ Any LSP-capable editor (Neovim, Zed, Helix, Emacs) can launch `neoc lsp` directl
 Syntax highlighting, snippets, language configuration, the `.nc` file icon, and the built-in `neoc lsp` client live in `superc_vscode`:
 
 ```sh
-ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.2.0
+ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.3.0
 ```
 
 Configure `neoc.lsp.path` if `neoc` is not on your `PATH`, then run **Developer: Reload Window** in VSCode.

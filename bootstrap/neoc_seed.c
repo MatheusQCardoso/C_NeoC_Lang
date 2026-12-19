@@ -74,7 +74,10 @@ typedef uint8_t FmtBraceStyle;
 typedef struct FmtConfig FmtConfig;
 typedef uint8_t FmtTokKind;
 typedef struct FmtTok FmtTok;
+typedef struct CompCtx CompCtx;
+typedef struct CompList CompList;
 typedef struct LspTarget LspTarget;
+typedef struct LspLocalList LspLocalList;
 typedef struct LspDoc LspDoc;
 typedef struct LspState LspState;
 typedef struct LspAnalysis LspAnalysis;
@@ -1049,6 +1052,25 @@ struct FmtTok {
     FmtTokKind k;
 };
 
+struct CompCtx {
+    StrBuf prefix;
+    StrBuf recv;
+    bool after_dot;
+    bool is_inc;
+    bool is_angle;
+    bool has_open_paren;
+};
+
+struct CompList {
+    StrBuf *out;
+    const char *prefix;
+    size_t plen;
+    char * *seen;
+    size_t seen_count;
+    size_t seen_cap;
+    bool first;
+};
+
 struct LspTarget {
     uint8_t kind;
     const AstDecl *decl;
@@ -1059,6 +1081,13 @@ struct LspTarget {
     const char *owner;
     SourceLoc loc;
     const char *inc_path;
+};
+
+struct LspLocalList {
+    const char * *names;
+    const AstType * *tys;
+    size_t count;
+    size_t cap;
 };
 
 struct LspDoc {
@@ -1100,7 +1129,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "1.3.0";
+const char *NC_CLI_VERSION = "1.4.0";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1583,25 +1612,53 @@ static void __nc_f53__lp_clear_diags(const char *uri, FILE *out);
 static bool __nc_f53__lp_extract_uri_pos(const char *msg, size_t len, size_t params_s, StrBuf *uri_out, uint32_t *line0, uint32_t *col0);
 bool nc_lsp_handle_message(LspState *st, const char *msg, size_t len, FILE *out);
 int32_t nc_driver_lsp(const CliOptions *__nc_up_0);
-static void __nc_f54__li_emit_range(StrBuf *out, SourceLoc loc);
+static bool __nc_f54__lc_is_id(char c);
+static char __nc_f54__lc_lower(char c);
+static bool __nc_f54__lc_starts_ci(const char *s, const char *pre, size_t plen);
+static bool __nc_f54__lc_seen_add(CompList *cl, const char *label);
+static void __nc_f54__lc_list_init(CompList *cl, StrBuf *out, const char *prefix);
+static void __nc_f54__lc_list_free(CompList *cl);
+static void __nc_f54__lc_emit_item(CompList *cl, const char *label, int32_t kind, const char *detail, const char *ins, bool is_snip, const char *doc_md);
+static void __nc_f54__lc_append_snip_esc(StrBuf *out, const char *s);
+static void __nc_f54__lc_append_placeholder(StrBuf *out, size_t num, const char *text);
+static void __nc_f54__lc_build_fn_snippet(const AstDecl *d, bool has_open_paren, StrBuf *out);
+static void __nc_f54__lc_build_enum_snippet(const EnumItem *it, bool has_open_paren, StrBuf *out);
+static void __nc_f54__lc_extract_summary(const LspAnalysis *an, const AstDecl *d, StrBuf *out);
+static void __nc_f54__lc_emit_decl_fn(CompList *cl, const LspAnalysis *an, const AstDecl *d, int32_t kind, bool has_open_paren);
+static void __nc_f54__lc_emit_snip_raw(CompList *cl, const char *label, int32_t kind, const char *detail, const char *args_csv, bool has_paren, bool is_field);
+static void __nc_f54__lc_ctx_at(const LspDoc *doc, uint32_t line0, uint32_t col0, CompCtx *ctx);
+static void __nc_f54__lc_emit_include_dir(CompList *cl, const char *dir, const char *pfx);
+static void __nc_f54__lc_complete_include(CompList *cl, const LspDoc *doc, const CompCtx *ctx);
+static void __nc_f54__lc_emit_type_members(CompList *cl, const LspAnalysis *an, const char *owner, bool has_paren);
+static void __nc_f54__lc_emit_str_methods(CompList *cl, bool hp);
+static const AstType *__nc_f54__lc_find_global_var_ty(const LspAnalysis *an, const char *name);
+static void __nc_f54__lc_complete_member(CompList *cl, const LspAnalysis *an, CompCtx *ctx, uint32_t line1);
+static void __nc_f54__lc_emit_builtins(CompList *cl, bool hp);
+void nc_lsp_build_completion(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *out);
+static void __nc_f55__li_emit_range(StrBuf *out, SourceLoc loc);
 void nc_lsp_build_diagnostics(const LspDoc *doc, const LspAnalysis *an, StrBuf *out);
-static int32_t __nc_f54__li_sym_kind(DeclKind k, bool is_method);
+static int32_t __nc_f55__li_sym_kind(DeclKind k, bool is_method);
 void nc_lsp_build_doc_symbols(const LspDoc *__nc_up_0, const LspAnalysis *an, StrBuf *out);
 void nc_lsp_build_hover(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *out);
 void nc_lsp_build_definition(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *out);
 void nc_lsp_build_formatting(const LspDoc *doc, StrBuf *out);
-static bool __nc_f55__lr_is_id_ch(char c);
-static bool __nc_f55__lr_find_line(const char *src, size_t len, uint32_t line0, size_t *ls, size_t *le);
+static bool __nc_f56__lr_is_id_ch(char c);
+bool nc_lsp_find_line(const char *src, size_t len, uint32_t line0, size_t *ls, size_t *le);
 void nc_lsp_word_at(const char *src, size_t len, uint32_t line0, uint32_t col0, StrBuf *word_out, StrBuf *recv_out, bool *after_dot, StrBuf *inc_out);
-static bool __nc_f55__lr_loc_hit(SourceLoc loc, uint32_t line1, uint32_t col1);
-static const char *__nc_f55__lr_type_name(const AstType *ty);
-static const AstDecl *__nc_f55__lr_find_type_decl(const LspAnalysis *an, const char *name);
-static bool __nc_f55__lr_find_member(const LspAnalysis *an, const char *owner, const char *member, LspTarget *out);
-static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint32_t line1, uint32_t col1, LspTarget *out);
-static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uint32_t line1, uint32_t col1, const char *want_var, LspTarget *var_out, LspTarget *hit_out);
-static bool __nc_f55__lr_find_local(const AstDecl *fn_decl, uint32_t line1, const char *name, LspTarget *out);
+static bool __nc_f56__lr_loc_hit(SourceLoc loc, uint32_t line1, uint32_t col1);
+const char *nc_lsp_type_name(const AstType *ty);
+const AstDecl *nc_lsp_find_type_decl(const LspAnalysis *an, const char *name);
+static bool __nc_f56__lr_find_member(const LspAnalysis *an, const char *owner, const char *member, LspTarget *out);
+static bool __nc_f56__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint32_t line1, uint32_t col1, LspTarget *out);
+static bool __nc_f56__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uint32_t line1, uint32_t col1, const char *want_var, LspTarget *var_out, LspTarget *hit_out);
+bool nc_lsp_find_local(const AstDecl *fn_decl, uint32_t line1, const char *name, LspTarget *out);
+const AstDecl *nc_lsp_find_enclosing(const LspAnalysis *an, uint32_t line1);
+static void __nc_f56__lr_local_push(LspLocalList *ll, const char *nm, const AstType *ty);
+static void __nc_f56__lr_collect_stmt(const AstStmt *st, uint32_t line1, LspLocalList *ll);
+void nc_lsp_collect_locals(const AstDecl *fn_decl, uint32_t line1, LspLocalList *ll);
+void nc_lsp_locals_free(LspLocalList *ll);
 bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *inc_buf, LspTarget *out);
-static char *__nc_f56__ls_strdup_n(const char *s, size_t n);
+static char *__nc_f57__ls_strdup_n(const char *s, size_t n);
 void nc_lsp_state_init(LspState *st);
 void nc_lsp_state_free(LspState *st);
 LspDoc *nc_lsp_doc_find(LspState *st, const char *uri);
@@ -1610,6 +1667,8 @@ LspDoc *nc_lsp_doc_upsert(LspState *st, const char *uri, const char *text, size_
 void nc_lsp_doc_remove(LspState *st, const char *uri);
 void nc_lsp_analyze(const LspState *st, const LspDoc *doc, LspAnalysis *an);
 void nc_lsp_analysis_free(LspAnalysis *an);
+static char *__nc_f57__ls_blank_line_copy(const char *src, size_t len, uint32_t line0);
+void nc_lsp_analyze_for_completion(const LspState *st, const LspDoc *doc, uint32_t line0, LspAnalysis *an);
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 200809L
 #include <unistd.h>
@@ -1618,17 +1677,17 @@ void nc_lsp_analysis_free(LspAnalysis *an);
 #endif
 void nc_lsp_json_escape(StrBuf *out, const char *s, size_t len);
 void nc_lsp_json_str(StrBuf *out, const char *s);
-static size_t __nc_f57__lj_ws(const char *s, size_t len, size_t pos);
-static size_t __nc_f57__lj_skip_str(const char *s, size_t len, size_t pos);
+static size_t __nc_f58__lj_ws(const char *s, size_t len, size_t pos);
+static size_t __nc_f58__lj_skip_str(const char *s, size_t len, size_t pos);
 size_t nc_lsp_json_skip(const char *s, size_t len, size_t pos);
 bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char *key, size_t *vs, size_t *ve);
-static int32_t __nc_f57__lj_hex(char c);
-static void __nc_f57__lj_append_utf8(StrBuf *out, uint32_t cp);
+static int32_t __nc_f58__lj_hex(char c);
+static void __nc_f58__lj_append_utf8(StrBuf *out, uint32_t cp);
 bool nc_lsp_json_unquote(const char *s, size_t start, size_t end, StrBuf *out);
 bool nc_lsp_json_int(const char *s, size_t start, size_t end, int64_t *out);
 bool nc_lsp_json_raw_id(const char *s, size_t len, StrBuf *out);
 bool nc_lsp_json_array_first(const char *s, size_t start, size_t end, size_t *es, size_t *ee);
-static bool __nc_f57__lj_is_alpha(char c);
+static bool __nc_f58__lj_is_alpha(char c);
 void nc_lsp_norm_path(const char *path, StrBuf *out);
 void nc_lsp_uri_to_path(const char *uri, StrBuf *out);
 void nc_lsp_path_to_uri(const char *path, StrBuf *out);
@@ -34134,416 +34193,1630 @@ bool nc_lsp_handle_message(LspState *st, const char *msg, size_t len, FILE *out)
 #line 156
             nc_sb_init((&res));
 #line 157
-            nc_sb_printf((&res), "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1,\"save\":{\"includeText\":false}},\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"documentFormattingProvider\":true},\"serverInfo\":{\"name\":\"neoc lsp\",\"version\":\"%s\"}}", NC_CLI_VERSION);
-#line 168
+            nc_sb_printf((&res), "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1,\"save\":{\"includeText\":false}},\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"documentFormattingProvider\":true,\"completionProvider\":{\"triggerCharacters\":[\".\",\">\",\"<\",\":\"]}},\"serverInfo\":{\"name\":\"neoc lsp\",\"version\":\"%s\"}}", NC_CLI_VERSION);
+#line 170
             __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
-#line 169
+#line 171
             nc_sb_free((&res));
         }
     }
     else
-#line 171
+#line 173
     if (strcmp(m, "initialized") == 0)
     {
     }
     else
-#line 173
+#line 175
     if (strcmp(m, "shutdown") == 0)
     {
-#line 174
+#line 176
         (st->shutdown_requested = true);
-#line 175
+#line 177
         if (has_id)
         {
             __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), "null");
         }
     }
     else
-#line 176
+#line 178
     if (((strcmp(m, "textDocument/didOpen") == 0) && has_params))
     {
-#line 177
-        size_t tds = 0;
-#line 178
-        size_t tde = 0;
 #line 179
-        size_t us = 0;
+        size_t tds = 0;
 #line 180
-        size_t ue = 0;
+        size_t tde = 0;
 #line 181
-        size_t ts = 0;
+        size_t us = 0;
 #line 182
-        size_t te = 0;
+        size_t ue = 0;
 #line 183
+        size_t ts = 0;
+#line 184
+        size_t te = 0;
+#line 185
         if (((nc_lsp_json_find_key(msg, params_e, params_s, "textDocument", (&tds), (&tde)) && nc_lsp_json_find_key(msg, tde, tds, "uri", (&us), (&ue))) && nc_lsp_json_find_key(msg, tde, tds, "text", (&ts), (&te))))
-#line 186
-        {
-#line 187
-            StrBuf uri = {0};
 #line 188
-            StrBuf text = {0};
+        {
 #line 189
-            nc_sb_init((&uri));
+            StrBuf uri = {0};
 #line 190
-            nc_sb_init((&text));
+            StrBuf text = {0};
 #line 191
-            nc_lsp_json_unquote(msg, us, ue, (&uri));
+            nc_sb_init((&uri));
 #line 192
-            nc_lsp_json_unquote(msg, ts, te, (&text));
+            nc_sb_init((&text));
 #line 193
-            LspDoc *doc = nc_lsp_doc_upsert(st, nc_sb_cstr((&uri)), nc_sb_cstr((&text)), text.len);
+            nc_lsp_json_unquote(msg, us, ue, (&uri));
+#line 194
+            nc_lsp_json_unquote(msg, ts, te, (&text));
 #line 195
+            LspDoc *doc = nc_lsp_doc_upsert(st, nc_sb_cstr((&uri)), nc_sb_cstr((&text)), text.len);
+#line 197
             if (doc != NULL)
             {
                 __nc_f53__lp_publish_diags(st, doc, out);
             }
-#line 196
+#line 198
             nc_sb_free((&uri));
-#line 197
+#line 199
             nc_sb_free((&text));
         }
     }
     else
-#line 199
+#line 201
     if (((strcmp(m, "textDocument/didChange") == 0) && has_params))
     {
-#line 200
-        StrBuf uri = {0};
-#line 201
-        nc_sb_init((&uri));
 #line 202
-        size_t ccs = 0;
+        StrBuf uri = {0};
 #line 203
-        size_t cce = 0;
+        nc_sb_init((&uri));
 #line 204
-        size_t f0s = 0;
+        size_t ccs = 0;
 #line 205
-        size_t f0e = 0;
+        size_t cce = 0;
 #line 206
-        size_t ts = 0;
+        size_t f0s = 0;
 #line 207
-        size_t te = 0;
+        size_t f0e = 0;
 #line 208
+        size_t ts = 0;
+#line 209
+        size_t te = 0;
+#line 210
         if ((((__nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL) && nc_lsp_json_find_key(msg, params_e, params_s, "contentChanges", (&ccs), (&cce))) && nc_lsp_json_array_first(msg, ccs, cce, (&f0s), (&f0e))) && nc_lsp_json_find_key(msg, f0e, f0s, "text", (&ts), (&te))))
-#line 212
-        {
-#line 213
-            StrBuf text = {0};
 #line 214
-            nc_sb_init((&text));
+        {
 #line 215
-            nc_lsp_json_unquote(msg, ts, te, (&text));
+            StrBuf text = {0};
 #line 216
-            LspDoc *doc = nc_lsp_doc_upsert(st, nc_sb_cstr((&uri)), nc_sb_cstr((&text)), text.len);
+            nc_sb_init((&text));
+#line 217
+            nc_lsp_json_unquote(msg, ts, te, (&text));
 #line 218
+            LspDoc *doc = nc_lsp_doc_upsert(st, nc_sb_cstr((&uri)), nc_sb_cstr((&text)), text.len);
+#line 220
             if (doc != NULL)
             {
                 __nc_f53__lp_publish_diags(st, doc, out);
             }
-#line 219
+#line 221
             nc_sb_free((&text));
         }
-#line 221
+#line 223
         nc_sb_free((&uri));
     }
     else
-#line 222
+#line 224
     if (((strcmp(m, "textDocument/didSave") == 0) && has_params))
     {
-#line 223
-        StrBuf uri = {0};
-#line 224
-        nc_sb_init((&uri));
 #line 225
+        StrBuf uri = {0};
+#line 226
+        nc_sb_init((&uri));
+#line 227
         if (__nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL))
         {
-#line 226
+#line 228
             const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
-#line 227
+#line 229
             if (doc != NULL)
             {
                 __nc_f53__lp_publish_diags(st, doc, out);
             }
         }
-#line 229
+#line 231
         nc_sb_free((&uri));
     }
     else
-#line 230
+#line 232
     if (((strcmp(m, "textDocument/didClose") == 0) && has_params))
     {
-#line 231
-        StrBuf uri = {0};
-#line 232
-        nc_sb_init((&uri));
 #line 233
+        StrBuf uri = {0};
+#line 234
+        nc_sb_init((&uri));
+#line 235
         if (__nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL))
         {
-#line 234
+#line 236
             nc_lsp_doc_remove(st, nc_sb_cstr((&uri)));
-#line 235
+#line 237
             __nc_f53__lp_clear_diags(nc_sb_cstr((&uri)), out);
         }
-#line 237
-        nc_sb_free((&uri));
-    }
-    else
-#line 238
-    if (((strcmp(m, "textDocument/hover") == 0) && has_id))
-    {
 #line 239
-        StrBuf uri = {0};
+        nc_sb_free((&uri));
+    }
+    else
 #line 240
-        StrBuf res = {0};
+    if (((strcmp(m, "textDocument/completion") == 0) && has_id))
+    {
 #line 241
-        uint32_t ln = 0;
+        StrBuf uri = {0};
 #line 242
-        uint32_t ch = 0;
+        StrBuf res = {0};
 #line 243
-        nc_sb_init((&uri));
-#line 244
-        nc_sb_init((&res));
-#line 245
-        if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), (&ln), (&ch))))
-#line 246
-        {
-#line 247
-            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
-#line 248
-            if (doc != NULL)
-            {
-#line 249
-                LspAnalysis an = {0};
-#line 250
-                nc_lsp_analyze(st, doc, (&an));
-#line 251
-                nc_lsp_build_hover(doc, (&an), ln, ch, (&res));
-#line 252
-                nc_lsp_analysis_free((&an));
-            }
-            else
-#line 253
-            {
-#line 254
-                nc_sb_append((&res), "null");
-            }
-        }
-        else
-#line 256
-        {
-#line 257
-            nc_sb_append((&res), "null");
-        }
-#line 259
-        __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
-#line 260
-        nc_sb_free((&uri));
-#line 261
-        nc_sb_free((&res));
-    }
-    else
-#line 262
-    if (((strcmp(m, "textDocument/definition") == 0) && has_id))
-    {
-#line 263
-        StrBuf uri = {0};
-#line 264
-        StrBuf res = {0};
-#line 265
         uint32_t ln = 0;
-#line 266
+#line 244
         uint32_t ch = 0;
-#line 267
+#line 245
         nc_sb_init((&uri));
-#line 268
+#line 246
         nc_sb_init((&res));
-#line 269
+#line 247
         if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), (&ln), (&ch))))
-#line 270
+#line 248
         {
-#line 271
+#line 249
             const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
-#line 272
+#line 250
             if (doc != NULL)
             {
-#line 273
+#line 251
                 LspAnalysis an = {0};
-#line 274
-                nc_lsp_analyze(st, doc, (&an));
-#line 275
-                nc_lsp_build_definition(doc, (&an), ln, ch, (&res));
-#line 276
+#line 252
+                nc_lsp_analyze_for_completion(st, doc, ln, (&an));
+#line 253
+                nc_lsp_build_completion(doc, (&an), ln, ch, (&res));
+#line 254
                 nc_lsp_analysis_free((&an));
             }
             else
-#line 277
+#line 255
             {
-#line 278
-                nc_sb_append((&res), "null");
-            }
-        }
-        else
-#line 280
-        {
-#line 281
-            nc_sb_append((&res), "null");
-        }
-#line 283
-        __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
-#line 284
-        nc_sb_free((&uri));
-#line 285
-        nc_sb_free((&res));
-    }
-    else
-#line 286
-    if (((strcmp(m, "textDocument/documentSymbol") == 0) && has_id))
-    {
-#line 287
-        StrBuf uri = {0};
-#line 288
-        StrBuf res = {0};
-#line 289
-        nc_sb_init((&uri));
-#line 290
-        nc_sb_init((&res));
-#line 291
-        if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL)))
-#line 292
-        {
-#line 293
-            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
-#line 294
-            if (doc != NULL)
-            {
-#line 295
-                LspAnalysis an = {0};
-#line 296
-                nc_lsp_analyze(st, doc, (&an));
-#line 297
-                nc_lsp_build_doc_symbols(doc, (&an), (&res));
-#line 298
-                nc_lsp_analysis_free((&an));
-            }
-            else
-#line 299
-            {
-#line 300
+#line 256
                 nc_sb_append((&res), "[]");
             }
         }
         else
-#line 302
+#line 258
         {
-#line 303
+#line 259
             nc_sb_append((&res), "[]");
         }
-#line 305
+#line 261
         __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
-#line 306
+#line 262
         nc_sb_free((&uri));
-#line 307
+#line 263
         nc_sb_free((&res));
     }
     else
-#line 308
+#line 264
+    if (((strcmp(m, "textDocument/hover") == 0) && has_id))
+    {
+#line 265
+        StrBuf uri = {0};
+#line 266
+        StrBuf res = {0};
+#line 267
+        uint32_t ln = 0;
+#line 268
+        uint32_t ch = 0;
+#line 269
+        nc_sb_init((&uri));
+#line 270
+        nc_sb_init((&res));
+#line 271
+        if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), (&ln), (&ch))))
+#line 272
+        {
+#line 273
+            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
+#line 274
+            if (doc != NULL)
+            {
+#line 275
+                LspAnalysis an = {0};
+#line 276
+                nc_lsp_analyze(st, doc, (&an));
+#line 277
+                nc_lsp_build_hover(doc, (&an), ln, ch, (&res));
+#line 278
+                nc_lsp_analysis_free((&an));
+            }
+            else
+#line 279
+            {
+#line 280
+                nc_sb_append((&res), "null");
+            }
+        }
+        else
+#line 282
+        {
+#line 283
+            nc_sb_append((&res), "null");
+        }
+#line 285
+        __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
+#line 286
+        nc_sb_free((&uri));
+#line 287
+        nc_sb_free((&res));
+    }
+    else
+#line 288
+    if (((strcmp(m, "textDocument/definition") == 0) && has_id))
+    {
+#line 289
+        StrBuf uri = {0};
+#line 290
+        StrBuf res = {0};
+#line 291
+        uint32_t ln = 0;
+#line 292
+        uint32_t ch = 0;
+#line 293
+        nc_sb_init((&uri));
+#line 294
+        nc_sb_init((&res));
+#line 295
+        if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), (&ln), (&ch))))
+#line 296
+        {
+#line 297
+            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
+#line 298
+            if (doc != NULL)
+            {
+#line 299
+                LspAnalysis an = {0};
+#line 300
+                nc_lsp_analyze(st, doc, (&an));
+#line 301
+                nc_lsp_build_definition(doc, (&an), ln, ch, (&res));
+#line 302
+                nc_lsp_analysis_free((&an));
+            }
+            else
+#line 303
+            {
+#line 304
+                nc_sb_append((&res), "null");
+            }
+        }
+        else
+#line 306
+        {
+#line 307
+            nc_sb_append((&res), "null");
+        }
+#line 309
+        __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
+#line 310
+        nc_sb_free((&uri));
+#line 311
+        nc_sb_free((&res));
+    }
+    else
+#line 312
+    if (((strcmp(m, "textDocument/documentSymbol") == 0) && has_id))
+    {
+#line 313
+        StrBuf uri = {0};
+#line 314
+        StrBuf res = {0};
+#line 315
+        nc_sb_init((&uri));
+#line 316
+        nc_sb_init((&res));
+#line 317
+        if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL)))
+#line 318
+        {
+#line 319
+            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
+#line 320
+            if (doc != NULL)
+            {
+#line 321
+                LspAnalysis an = {0};
+#line 322
+                nc_lsp_analyze(st, doc, (&an));
+#line 323
+                nc_lsp_build_doc_symbols(doc, (&an), (&res));
+#line 324
+                nc_lsp_analysis_free((&an));
+            }
+            else
+#line 325
+            {
+#line 326
+                nc_sb_append((&res), "[]");
+            }
+        }
+        else
+#line 328
+        {
+#line 329
+            nc_sb_append((&res), "[]");
+        }
+#line 331
+        __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
+#line 332
+        nc_sb_free((&uri));
+#line 333
+        nc_sb_free((&res));
+    }
+    else
+#line 334
     if (((strcmp(m, "textDocument/formatting") == 0) && has_id))
     {
-#line 309
+#line 335
         StrBuf uri = {0};
-#line 310
+#line 336
         StrBuf res = {0};
-#line 311
+#line 337
         nc_sb_init((&uri));
-#line 312
+#line 338
         nc_sb_init((&res));
-#line 313
+#line 339
         if ((has_params && __nc_f53__lp_extract_uri_pos(msg, params_e, params_s, (&uri), NULL, NULL)))
-#line 314
+#line 340
         {
-#line 315
+#line 341
             const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr((&uri)));
-#line 316
+#line 342
             if (doc != NULL)
             {
                 nc_lsp_build_formatting(doc, (&res));
             }
             else
             {
-#line 317
+#line 343
                 nc_sb_append((&res), "[]");
             }
         }
         else
-#line 318
+#line 344
         {
-#line 319
+#line 345
             nc_sb_append((&res), "[]");
         }
-#line 321
+#line 347
         __nc_f53__lp_send_result(out, nc_sb_cstr((&id)), nc_sb_cstr((&res)));
-#line 322
+#line 348
         nc_sb_free((&uri));
-#line 323
+#line 349
         nc_sb_free((&res));
     }
     else
-#line 324
+#line 350
     if (has_id)
     {
-#line 325
+#line 351
         __nc_f53__lp_send_error(out, nc_sb_cstr((&id)), (-32601), "method not found");
     }
-#line 327
+#line 353
     nc_sb_free((&method));
-#line 328
+#line 354
     nc_sb_free((&id));
-#line 329
+#line 355
     return true;
 }
 
-#line 332
+#line 358
 int32_t nc_driver_lsp(const CliOptions *__nc_up_0)
 {
     (void)__nc_up_0;
-#line 333
+#line 359
 #ifdef _WIN32
-#line 334
+#line 360
     _setmode(_fileno(stdin), _O_BINARY);
-#line 335
+#line 361
     _setmode(_fileno(stdout), _O_BINARY);
-#line 336
+#line 362
 #endif
-#line 337
+#line 363
     LspState st = {0};
-#line 338
+#line 364
     StrBuf body = {0};
-#line 339
+#line 365
     nc_lsp_state_init((&st));
-#line 340
+#line 366
     nc_sb_init((&body));
-#line 341
+#line 367
     while (__nc_f53__lp_read_msg(stdin, (&body)))
     {
-#line 342
+#line 368
         if ((!nc_lsp_handle_message((&st), nc_sb_cstr((&body)), body.len, stdout)))
         {
-#line 343
+#line 369
             break;
         }
     }
-#line 346
+#line 372
     nc_sb_free((&body));
-#line 347
+#line 373
     int32_t code = (st.shutdown_requested ? 0 : 1);
-#line 348
+#line 374
     nc_lsp_state_free((&st));
-#line 349
+#line 375
     return code;
 }
 
+#line 24 "src/driver/../tools/lsp_complete.nc"
+static bool __nc_f54__lc_is_id(char c)
+{
+#line 25
+    return (((((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z'))) || ((c >= '0') && (c <= '9'))) || (c == '_'));
+}
+
+#line 29
+static char __nc_f54__lc_lower(char c)
+{
+#line 30
+    return (((c >= 'A') && (c <= 'Z')) ? (char)((c + 32)) : c);
+}
+
+#line 33
+static bool __nc_f54__lc_starts_ci(const char *s, const char *pre, size_t plen)
+{
+#line 34
+    if (plen == 0)
+    {
+        return true;
+    }
+#line 35
+    for (size_t i = 0; (i < plen); (++i))
+    {
+#line 36
+        if (((s[i] == '\0') || (__nc_f54__lc_lower(s[i]) != __nc_f54__lc_lower(pre[i]))))
+        {
+            return false;
+        }
+    }
+#line 38
+    return true;
+}
+
+#line 41
+static bool __nc_f54__lc_seen_add(CompList *cl, const char *label)
+{
+#line 42
+    for (size_t i = 0; (i < cl->seen_count); (++i))
+    {
+#line 43
+        if (strcmp(cl->seen[i], label) == 0)
+        {
+            return false;
+        }
+    }
+#line 45
+    if (cl->seen_count == cl->seen_cap)
+    {
+#line 46
+        size_t nc = (cl->seen_cap ? (cl->seen_cap * 2) : 64);
+#line 47
+        char * *ns = (char * *)(realloc((void *)(cl->seen), (nc * sizeof(char *))));
+#line 48
+        if (ns == NULL)
+        {
+            return false;
+        }
+#line 49
+        (cl->seen = ns);
+#line 50
+        (cl->seen_cap = nc);
+    }
+#line 52
+    size_t n = strlen(label);
+#line 53
+    char *copy = (char *)(malloc((n + 1)));
+#line 54
+    if (copy == NULL)
+    {
+        return false;
+    }
+#line 55
+    memcpy(copy, label, (n + 1));
+#line 56
+    (cl->seen[cl->seen_count] = copy);
+#line 57
+    (cl->seen_count += 1);
+#line 58
+    return true;
+}
+
+#line 61
+static void __nc_f54__lc_list_init(CompList *cl, StrBuf *out, const char *prefix)
+{
+#line 62
+    (cl->out = out);
+#line 63
+    (cl->prefix = prefix);
+#line 64
+    (cl->plen = strlen(prefix));
+#line 65
+    (cl->seen = NULL);
+#line 66
+    (cl->seen_count = 0);
+#line 67
+    (cl->seen_cap = 0);
+#line 68
+    (cl->first = true);
+#line 69
+    nc_sb_clear(out);
+#line 70
+    nc_sb_append_c(out, '[');
+}
+
+#line 73
+static void __nc_f54__lc_list_free(CompList *cl)
+{
+#line 74
+    nc_sb_append_c(cl->out, ']');
+#line 75
+    for (size_t i = 0; (i < cl->seen_count); (++i))
+    free(cl->seen[i]);
+#line 76
+    free((void *)(cl->seen));
+#line 77
+    (cl->seen = NULL);
+#line 78
+    (cl->seen_count = 0);
+#line 79
+    (cl->seen_cap = 0);
+}
+
+#line 82
+static void __nc_f54__lc_emit_item(CompList *cl, const char *label, int32_t kind, const char *detail, const char *ins, bool is_snip, const char *doc_md)
+#line 84
+{
+#line 85
+    if (((label == NULL) || (label[0] == '\0')))
+    {
+        return;
+    }
+#line 86
+    if ((!__nc_f54__lc_starts_ci(label, cl->prefix, cl->plen)))
+    {
+        return;
+    }
+#line 87
+    if ((!__nc_f54__lc_seen_add(cl, label)))
+    {
+        return;
+    }
+#line 88
+    if ((!cl->first))
+    {
+        nc_sb_append_c(cl->out, ',');
+    }
+#line 89
+    (cl->first = false);
+#line 90
+    nc_sb_append(cl->out, "{\"label\":");
+#line 91
+    nc_lsp_json_str(cl->out, label);
+#line 92
+    nc_sb_printf(cl->out, ",\"kind\":%d", kind);
+#line 93
+    if (((detail != NULL) && (detail[0] != '\0')))
+    {
+#line 94
+        nc_sb_append(cl->out, ",\"detail\":");
+#line 95
+        nc_lsp_json_str(cl->out, detail);
+    }
+#line 97
+    if (((ins != NULL) && (ins[0] != '\0')))
+    {
+#line 98
+        nc_sb_append(cl->out, ",\"insertText\":");
+#line 99
+        nc_lsp_json_str(cl->out, ins);
+#line 100
+        nc_sb_printf(cl->out, ",\"insertTextFormat\":%d", (is_snip ? 2 : 1));
+    }
+#line 102
+    if (((doc_md != NULL) && (doc_md[0] != '\0')))
+    {
+#line 103
+        nc_sb_append(cl->out, ",\"documentation\":{\"kind\":\"markdown\",\"value\":");
+#line 105
+        nc_lsp_json_str(cl->out, doc_md);
+#line 106
+        nc_sb_append_c(cl->out, '}');
+    }
+#line 108
+    nc_sb_append_c(cl->out, '}');
+}
+
+#line 111
+static void __nc_f54__lc_append_snip_esc(StrBuf *out, const char *s)
+{
+#line 112
+    for (size_t i = 0; (s[i] != '\0'); (++i))
+    {
+#line 113
+        char c = s[i];
+#line 114
+        if ((((c == '\\') || (c == '$')) || (c == '}')))
+        {
+            nc_sb_append_c(out, '\\');
+        }
+#line 115
+        nc_sb_append_c(out, c);
+    }
+}
+
+#line 119
+static void __nc_f54__lc_append_placeholder(StrBuf *out, size_t num, const char *text)
+{
+#line 120
+    nc_sb_append_c(out, '$');
+#line 121
+    nc_sb_printf(out, "{%zu:", num);
+#line 122
+    __nc_f54__lc_append_snip_esc(out, text);
+#line 123
+    nc_sb_append_c(out, '}');
+}
+
+#line 126
+static void __nc_f54__lc_build_fn_snippet(const AstDecl *d, bool has_open_paren, StrBuf *out)
+#line 127
+{
+#line 128
+    nc_sb_clear(out);
+#line 129
+    nc_sb_append(out, ((d->name != NULL) ? d->name : ""));
+#line 130
+    if (has_open_paren)
+    {
+        return;
+    }
+#line 131
+    nc_sb_append_c(out, '(');
+#line 132
+    StrBuf pt = {0};
+#line 133
+    nc_sb_init((&pt));
+#line 134
+    for (size_t k = 0; (k < d->param_count); (++k))
+    {
+#line 135
+        if ((k > 0))
+        {
+            nc_sb_append(out, ", ");
+        }
+#line 136
+        nc_sb_clear((&pt));
+#line 137
+        nc_doc_fmt_type((&pt), d->params[k].ty);
+#line 138
+        if (d->params[k].is_variadic)
+        {
+            nc_sb_append((&pt), "...");
+        }
+#line 139
+        if (d->params[k].name != NULL)
+        {
+#line 140
+            nc_sb_printf((&pt), " %s", d->params[k].name);
+        }
+#line 142
+        if (d->params[k].def_val != NULL)
+        {
+            nc_sb_append((&pt), " = ...");
+        }
+#line 143
+        __nc_f54__lc_append_placeholder(out, (k + 1), nc_sb_cstr((&pt)));
+    }
+#line 145
+    nc_sb_free((&pt));
+#line 146
+    nc_sb_append(out, ")$0");
+}
+
+#line 149
+static void __nc_f54__lc_build_enum_snippet(const EnumItem *it, bool has_open_paren, StrBuf *out)
+#line 150
+{
+#line 151
+    nc_sb_clear(out);
+#line 152
+    nc_sb_append(out, ((it->name != NULL) ? it->name : ""));
+#line 153
+    if ((has_open_paren || ((it->payload_count == 0) && (it->payload_ty == NULL))))
+    {
+#line 154
+        return;
+    }
+#line 156
+    nc_sb_append_c(out, '(');
+#line 157
+    StrBuf pt = {0};
+#line 158
+    nc_sb_init((&pt));
+#line 159
+    if ((it->payload_count > 0))
+    {
+#line 160
+        for (size_t k = 0; (k < it->payload_count); (++k))
+        {
+#line 161
+            if ((k > 0))
+            {
+                nc_sb_append(out, ", ");
+            }
+#line 162
+            nc_sb_clear((&pt));
+#line 163
+            nc_doc_fmt_type((&pt), it->payload_tys[k]);
+#line 164
+            if (((it->payload_names != NULL) && (it->payload_names[k] != NULL)))
+            {
+#line 165
+                nc_sb_printf((&pt), " %s", it->payload_names[k]);
+            }
+#line 167
+            __nc_f54__lc_append_placeholder(out, (k + 1), nc_sb_cstr((&pt)));
+        }
+    }
+    else
+#line 169
+    if (it->payload_ty != NULL)
+    {
+#line 170
+        nc_doc_fmt_type((&pt), it->payload_ty);
+#line 171
+        __nc_f54__lc_append_placeholder(out, 1, nc_sb_cstr((&pt)));
+    }
+#line 173
+    nc_sb_free((&pt));
+#line 174
+    nc_sb_append(out, ")$0");
+}
+
+#line 177
+static void __nc_f54__lc_extract_summary(const LspAnalysis *an, const AstDecl *d, StrBuf *out)
+#line 178
+{
+#line 179
+    nc_sb_clear(out);
+#line 180
+    if ((((an == NULL) || (d == NULL)) || (d->loc.line == 0)))
+    {
+        return;
+    }
+#line 181
+    if ((d->file_id >= an->diag.file_count))
+    {
+        return;
+    }
+#line 182
+    const SourceFile *sf = (&an->diag.files[d->file_id]);
+#line 183
+    Arena da = {0};
+#line 184
+    size_t *offs = NULL;
+#line 185
+    size_t lcnt = 0;
+#line 186
+    DocBlock db = {0};
+#line 187
+    nc_arena_init((&da), 0);
+#line 188
+    nc_doc_index_lines((&da), sf->src, sf->len, (&offs), (&lcnt));
+#line 189
+    if (nc_doc_extract_for_line((&da), sf->src, sf->len, offs, lcnt, d->loc.line, (&db)))
+#line 190
+    {
+#line 191
+        if (db.summary != NULL)
+        {
+            nc_sb_append(out, db.summary);
+        }
+    }
+#line 193
+    nc_arena_free((&da));
+}
+
+#line 196
+static void __nc_f54__lc_emit_decl_fn(CompList *cl, const LspAnalysis *an, const AstDecl *d, int32_t kind, bool has_open_paren)
+#line 197
+{
+#line 198
+    if (((d->name == NULL) || (d->name[0] == '\0')))
+    {
+        return;
+    }
+#line 199
+    if ((!__nc_f54__lc_starts_ci(d->name, cl->prefix, cl->plen)))
+    {
+        return;
+    }
+#line 200
+    StrBuf sig = {0};
+#line 201
+    StrBuf snip = {0};
+#line 202
+    StrBuf doc = {0};
+#line 203
+    nc_sb_init((&sig));
+#line 204
+    nc_sb_init((&snip));
+#line 205
+    nc_sb_init((&doc));
+#line 206
+    nc_doc_fmt_decl_sig((&sig), d);
+#line 207
+    __nc_f54__lc_build_fn_snippet(d, has_open_paren, (&snip));
+#line 208
+    __nc_f54__lc_extract_summary(an, d, (&doc));
+#line 209
+    __nc_f54__lc_emit_item(cl, d->name, kind, nc_sb_cstr((&sig)), nc_sb_cstr((&snip)), (!has_open_paren), nc_sb_cstr((&doc)));
+#line 211
+    nc_sb_free((&sig));
+#line 212
+    nc_sb_free((&snip));
+#line 213
+    nc_sb_free((&doc));
+}
+
+#line 216
+static void __nc_f54__lc_emit_snip_raw(CompList *cl, const char *label, int32_t kind, const char *detail, const char *args_csv, bool has_paren, bool is_field)
+#line 218
+{
+#line 219
+    if (is_field)
+    {
+#line 220
+        __nc_f54__lc_emit_item(cl, label, kind, detail, label, false, NULL);
+#line 221
+        return;
+    }
+#line 223
+    StrBuf snip = {0};
+#line 224
+    nc_sb_init((&snip));
+#line 225
+    nc_sb_append((&snip), label);
+#line 226
+    if ((!has_paren))
+    {
+#line 227
+        nc_sb_append_c((&snip), '(');
+#line 228
+        if (((args_csv != NULL) && (args_csv[0] != '\0')))
+        {
+#line 229
+            size_t idx = 1;
+#line 230
+            const char *p = args_csv;
+#line 231
+            StrBuf tok = {0};
+#line 232
+            nc_sb_init((&tok));
+#line 233
+            while (((*p) != '\0'))
+            {
+#line 234
+                if ((idx > 1))
+                {
+                    nc_sb_append((&snip), ", ");
+                }
+#line 235
+                nc_sb_clear((&tok));
+#line 236
+                while ((((*p) != '\0') && ((*p) != '|')))
+                {
+#line 237
+                    nc_sb_append_c((&tok), (*p));
+#line 238
+                    (p += 1);
+                }
+#line 240
+                if ((*p) == '|')
+                {
+                    (p += 1);
+                }
+#line 241
+                __nc_f54__lc_append_placeholder((&snip), idx, nc_sb_cstr((&tok)));
+#line 242
+                (idx += 1);
+            }
+#line 244
+            nc_sb_free((&tok));
+        }
+#line 246
+        nc_sb_append((&snip), ")$0");
+    }
+#line 248
+    __nc_f54__lc_emit_item(cl, label, kind, detail, nc_sb_cstr((&snip)), (!has_paren), NULL);
+#line 249
+    nc_sb_free((&snip));
+}
+
+#line 252
+static void __nc_f54__lc_ctx_at(const LspDoc *doc, uint32_t line0, uint32_t col0, CompCtx *ctx)
+{
+#line 253
+    nc_sb_init((&ctx->prefix));
+#line 254
+    nc_sb_init((&ctx->recv));
+#line 255
+    (ctx->after_dot = false);
+#line 256
+    (ctx->is_inc = false);
+#line 257
+    (ctx->is_angle = false);
+#line 258
+    (ctx->has_open_paren = false);
+#line 259
+    size_t ls = 0;
+#line 260
+    size_t le = 0;
+#line 261
+    if ((!nc_lsp_find_line(doc->text, doc->len, line0, (&ls), (&le))))
+    {
+        return;
+    }
+#line 262
+    const char *ln = (doc->text + ls);
+#line 263
+    size_t llen = (le - ls);
+#line 264
+    size_t c = (((size_t)(col0) <= llen) ? (size_t)(col0) : llen);
+#line 266
+    size_t ns = 0;
+#line 267
+    while (((ns < llen) && ((ln[ns] == ' ') || (ln[ns] == '\t'))))
+    (ns += 1);
+#line 268
+    if (((((ns + 7) <= llen) && (memcmp((ln + ns), "include", 7) == 0)) && ((((ns + 7) == llen) || (ln[(ns + 7)] == ' ')) || (ln[(ns + 7)] == '\t'))))
+#line 269
+    {
+#line 270
+        size_t j = (ns + 7);
+#line 271
+        while (((j < llen) && ((ln[j] == ' ') || (ln[j] == '\t'))))
+        (j += 1);
+#line 272
+        if ((((j < llen) && ((ln[j] == '<') || (ln[j] == '"'))) && (c > j)))
+        {
+#line 273
+            (ctx->is_inc = true);
+#line 274
+            (ctx->is_angle = (ln[j] == '<'));
+#line 275
+            nc_sb_append_n((&ctx->prefix), ((ln + j) + 1), (c - (j + 1)));
+#line 276
+            return;
+        }
+    }
+#line 280
+    size_t ws = c;
+#line 281
+    while (((ws > 0) && __nc_f54__lc_is_id(ln[(ws - 1)])))
+    (ws -= 1);
+#line 282
+    if ((c > ws))
+    {
+        nc_sb_append_n((&ctx->prefix), (ln + ws), (c - ws));
+    }
+#line 284
+    size_t after = c;
+#line 285
+    while (((after < llen) && ((ln[after] == ' ') || (ln[after] == '\t'))))
+    (after += 1);
+#line 286
+    if (((after < llen) && (ln[after] == '(')))
+    {
+        (ctx->has_open_paren = true);
+    }
+#line 288
+    size_t p = ws;
+#line 289
+    while (((p > 0) && ((ln[(p - 1)] == ' ') || (ln[(p - 1)] == '\t'))))
+    (p -= 1);
+#line 290
+    if (((p > 0) && (ln[(p - 1)] == '.')))
+    {
+#line 291
+        (ctx->after_dot = true);
+#line 292
+        (p -= 1);
+    }
+    else
+#line 293
+    if ((((p >= 2) && (ln[(p - 2)] == '-')) && (ln[(p - 1)] == '>')))
+    {
+#line 294
+        (ctx->after_dot = true);
+#line 295
+        (p -= 2);
+    }
+#line 297
+    if (ctx->after_dot)
+    {
+#line 298
+        while (((p > 0) && ((ln[(p - 1)] == ' ') || (ln[(p - 1)] == '\t'))))
+        (p -= 1);
+#line 299
+        size_t re = p;
+#line 300
+        while (((p > 0) && __nc_f54__lc_is_id(ln[(p - 1)])))
+        (p -= 1);
+#line 301
+        if ((re > p))
+        {
+            nc_sb_append_n((&ctx->recv), (ln + p), (re - p));
+        }
+    }
+}
+
+#line 305
+static void __nc_f54__lc_emit_include_dir(CompList *cl, const char *dir, const char *pfx)
+#line 306
+{
+#line 307
+    if ((!nc_plat_is_dir(dir)))
+    {
+        return;
+    }
+#line 308
+    PlatFileList files = {0};
+#line 309
+    if ((!nc_plat_find_nc_files(dir, (&files))))
+    {
+        return;
+    }
+#line 310
+    StrBuf lbl = {0};
+#line 311
+    nc_sb_init((&lbl));
+#line 312
+    for (size_t i = 0; (i < files.count); (++i))
+    {
+#line 313
+        const char *fp = files.items[i];
+#line 314
+        const char *s1 = strrchr(fp, '/');
+#line 315
+        const char *s2 = strrchr(fp, '\\');
+#line 316
+        const char *base = fp;
+#line 317
+        if (((s1 != NULL) && ((s1 + 1) > base)))
+        {
+            (base = (s1 + 1));
+        }
+#line 318
+        if (((s2 != NULL) && ((s2 + 1) > base)))
+        {
+            (base = (s2 + 1));
+        }
+#line 319
+        const char *dot = strrchr(base, '.');
+#line 320
+        size_t blen = ((dot != NULL) ? (size_t)((dot - base)) : strlen(base));
+#line 321
+        nc_sb_clear((&lbl));
+#line 322
+        if (pfx != NULL)
+        {
+            nc_sb_append((&lbl), pfx);
+        }
+#line 323
+        nc_sb_append_n((&lbl), base, blen);
+#line 324
+        __nc_f54__lc_emit_item(cl, nc_sb_cstr((&lbl)), 9, "module", nc_sb_cstr((&lbl)), false, NULL);
+    }
+#line 327
+    nc_sb_free((&lbl));
+#line 328
+    nc_plat_file_list_free((&files));
+}
+
+#line 331
+static void __nc_f54__lc_complete_include(CompList *cl, const LspDoc *doc, const CompCtx *ctx)
+#line 332
+{
+#line 333
+    if (ctx->is_angle)
+    {
+#line 334
+        const char *home = getenv("NEOC_HOME");
+#line 335
+        StrBuf d = {0};
+#line 336
+        nc_sb_init((&d));
+#line 337
+        if (((home != NULL) && (home[0] != '\0')))
+        {
+#line 338
+            nc_sb_printf((&d), "%s/stdlib/neo", home);
+#line 339
+            __nc_f54__lc_emit_include_dir(cl, nc_sb_cstr((&d)), "neo::");
+        }
+#line 341
+        __nc_f54__lc_emit_include_dir(cl, "stdlib/neo", "neo::");
+#line 342
+        StrBuf ed = {0};
+#line 343
+        nc_sb_init((&ed));
+#line 344
+        if (nc_plat_exe_dir((&ed)))
+        {
+#line 345
+            nc_sb_clear((&d));
+#line 346
+            nc_sb_printf((&d), "%s/../share/neoc/stdlib/neo", nc_sb_cstr((&ed)));
+#line 347
+            __nc_f54__lc_emit_include_dir(cl, nc_sb_cstr((&d)), "neo::");
+#line 348
+            nc_sb_clear((&d));
+#line 349
+            nc_sb_printf((&d), "%s/../stdlib/neo", nc_sb_cstr((&ed)));
+#line 350
+            __nc_f54__lc_emit_include_dir(cl, nc_sb_cstr((&d)), "neo::");
+        }
+#line 352
+        nc_sb_free((&ed));
+#line 353
+        nc_sb_free((&d));
+#line 354
+        return;
+    }
+#line 356
+    StrBuf dir = {0};
+#line 357
+    nc_sb_init((&dir));
+#line 358
+    const char *s1 = strrchr(doc->path, '/');
+#line 359
+    const char *s2 = strrchr(doc->path, '\\');
+#line 360
+    const char *sep = s1;
+#line 361
+    if (((s2 != NULL) && ((s1 == NULL) || (s2 > s1))))
+    {
+        (sep = s2);
+    }
+#line 362
+    if (sep != NULL)
+    {
+        nc_sb_append_n((&dir), doc->path, (size_t)((sep - doc->path)));
+    }
+    else
+    {
+#line 363
+        nc_sb_append_c((&dir), '.');
+    }
+#line 364
+    __nc_f54__lc_emit_include_dir(cl, nc_sb_cstr((&dir)), NULL);
+#line 365
+    nc_sb_free((&dir));
+}
+
+#line 368
+static void __nc_f54__lc_emit_type_members(CompList *cl, const LspAnalysis *an, const char *owner, bool has_paren)
+#line 369
+{
+#line 370
+    if (((owner == NULL) || (owner[0] == '\0')))
+    {
+        return;
+    }
+#line 371
+    const AstDecl *td = nc_lsp_find_type_decl(an, owner);
+#line 372
+    StrBuf tmp = {0};
+#line 373
+    StrBuf snip = {0};
+#line 374
+    nc_sb_init((&tmp));
+#line 375
+    nc_sb_init((&snip));
+#line 376
+    if (td != NULL)
+    {
+#line 377
+        for (size_t i = 0; (i < td->field_count); (++i))
+        {
+#line 378
+            nc_sb_clear((&tmp));
+#line 379
+            nc_doc_fmt_type((&tmp), td->fields[i].ty);
+#line 380
+            __nc_f54__lc_emit_item(cl, td->fields[i].name, 5, nc_sb_cstr((&tmp)), td->fields[i].name, false, NULL);
+        }
+#line 383
+        for (size_t i = 0; (i < td->item_count); (++i))
+        {
+#line 384
+            __nc_f54__lc_build_enum_snippet((&td->items[i]), has_paren, (&snip));
+#line 385
+            bool is_sn = ((!has_paren) && ((td->items[i].payload_count > 0) || (td->items[i].payload_ty != NULL)));
+#line 387
+            __nc_f54__lc_emit_item(cl, td->items[i].name, 20, owner, nc_sb_cstr((&snip)), is_sn, NULL);
+        }
+    }
+#line 391
+    nc_sb_free((&tmp));
+#line 392
+    nc_sb_free((&snip));
+#line 393
+    for (size_t fi = 0; (fi < an->unit.file_count); (++fi))
+    {
+#line 394
+        const AstFile *af = (&an->unit.files[fi]);
+#line 395
+        for (size_t i = 0; (i < af->decl_count); (++i))
+        {
+#line 396
+            const AstDecl *d = af->decls[i];
+#line 397
+            if ((((d->kind == DeclKind__DK_FUNC) && (d->owner_type != NULL)) && (strcmp(d->owner_type, owner) == 0)))
+#line 398
+            {
+#line 399
+                __nc_f54__lc_emit_decl_fn(cl, an, d, 2, has_paren);
+            }
+        }
+    }
+}
+
+#line 405
+static void __nc_f54__lc_emit_str_methods(CompList *cl, bool hp)
+{
+#line 406
+    __nc_f54__lc_emit_snip_raw(cl, "len", 5, "usize", NULL, hp, true);
+#line 407
+    __nc_f54__lc_emit_snip_raw(cl, "ptr", 5, "const char *", NULL, hp, true);
+#line 408
+    __nc_f54__lc_emit_snip_raw(cl, "to_cstr", 2, "const char *to_cstr()", NULL, hp, false);
+#line 409
+    __nc_f54__lc_emit_snip_raw(cl, "push_str", 2, "void push_str(str s)", "str s", hp, false);
+#line 411
+    __nc_f54__lc_emit_snip_raw(cl, "push_char", 2, "void push_char(char c)", "char c", hp, false);
+#line 413
+    __nc_f54__lc_emit_snip_raw(cl, "clear", 2, "void clear()", NULL, hp, false);
+#line 414
+    __nc_f54__lc_emit_snip_raw(cl, "free", 2, "void free()", NULL, hp, false);
+#line 415
+    __nc_f54__lc_emit_snip_raw(cl, "clone", 2, "str clone()", NULL, hp, false);
+#line 416
+    __nc_f54__lc_emit_snip_raw(cl, "contains", 2, "bool contains(str sub)", "str sub", hp, false);
+#line 418
+    __nc_f54__lc_emit_snip_raw(cl, "starts_with", 2, "bool starts_with(str prefix)", "str prefix", hp, false);
+#line 420
+    __nc_f54__lc_emit_snip_raw(cl, "ends_with", 2, "bool ends_with(str suffix)", "str suffix", hp, false);
+#line 422
+    __nc_f54__lc_emit_snip_raw(cl, "slice", 2, "str slice(usize start, usize end)", "usize start|usize end", hp, false);
+}
+
+#line 426
+static const AstType *__nc_f54__lc_find_global_var_ty(const LspAnalysis *an, const char *name)
+#line 427
+{
+#line 428
+    for (size_t fi = 0; (fi < an->unit.file_count); (++fi))
+    {
+#line 429
+        const AstFile *af = (&an->unit.files[fi]);
+#line 430
+        for (size_t i = 0; (i < af->decl_count); (++i))
+        {
+#line 431
+            const AstDecl *d = af->decls[i];
+#line 432
+            if ((((d->kind == DeclKind__DK_VAR) && (d->name != NULL)) && (strcmp(d->name, name) == 0)))
+            {
+#line 433
+                return d->ty;
+            }
+        }
+    }
+#line 436
+    return NULL;
+}
+
+#line 439
+static void __nc_f54__lc_complete_member(CompList *cl, const LspAnalysis *an, CompCtx *ctx, uint32_t line1)
+#line 440
+{
+#line 441
+    const char *rs = nc_sb_cstr((&ctx->recv));
+#line 442
+    if (rs[0] == '\0')
+    {
+        return;
+    }
+#line 443
+    if (nc_lsp_find_type_decl(an, rs) != NULL)
+    {
+#line 444
+        __nc_f54__lc_emit_type_members(cl, an, rs, ctx->has_open_paren);
+#line 445
+        return;
+    }
+#line 447
+    const AstDecl *encl = nc_lsp_find_enclosing(an, line1);
+#line 448
+    if ((((strcmp(rs, "self") == 0) && (encl != NULL)) && (encl->owner_type != NULL)))
+    {
+#line 449
+        __nc_f54__lc_emit_type_members(cl, an, encl->owner_type, ctx->has_open_paren);
+#line 450
+        return;
+    }
+#line 452
+    const AstType *rty = NULL;
+#line 453
+    LspTarget lv = {0};
+#line 454
+    if (((encl != NULL) && nc_lsp_find_local(encl, line1, rs, (&lv))))
+    {
+#line 455
+        (rty = lv.ty);
+    }
+    else
+#line 456
+    {
+#line 457
+        (rty = __nc_f54__lc_find_global_var_ty(an, rs));
+    }
+#line 459
+    while (((rty != NULL) && ((rty->kind == TypeKind__TY_PTR) || (rty->kind == TypeKind__TY_RESULT))))
+    {
+#line 460
+        (rty = rty->base);
+    }
+#line 462
+    if (rty == NULL)
+    {
+        return;
+    }
+#line 463
+    if (((rty->kind == TypeKind__TY_NAMED) && (rty->name != NULL)))
+    {
+#line 464
+        __nc_f54__lc_emit_type_members(cl, an, rty->name, ctx->has_open_paren);
+    }
+    else
+#line 465
+    if (rty->kind == TypeKind__TY_STR)
+    {
+#line 466
+        __nc_f54__lc_emit_str_methods(cl, ctx->has_open_paren);
+#line 467
+        __nc_f54__lc_emit_type_members(cl, an, "str", ctx->has_open_paren);
+    }
+    else
+#line 468
+    if (((rty->kind == TypeKind__TY_SLICE) || (rty->kind == TypeKind__TY_ARRAY)))
+    {
+#line 469
+        __nc_f54__lc_emit_snip_raw(cl, "len", 5, "usize", NULL, ctx->has_open_paren, true);
+#line 470
+        __nc_f54__lc_emit_snip_raw(cl, "ptr", 5, "T *", NULL, ctx->has_open_paren, true);
+#line 471
+        __nc_f54__lc_emit_snip_raw(cl, "sort", 2, "void sort()", NULL, ctx->has_open_paren, false);
+#line 473
+        __nc_f54__lc_emit_snip_raw(cl, "sort_by", 2, "void sort_by(fn<T, T>i32 cmp)", "fn<T, T>i32 cmp", ctx->has_open_paren, false);
+    }
+    else
+#line 475
+    if (rty->kind == TypeKind__TY_MAP)
+    {
+#line 476
+        __nc_f54__lc_emit_snip_raw(cl, "len", 5, "usize", NULL, ctx->has_open_paren, true);
+#line 477
+        __nc_f54__lc_emit_snip_raw(cl, "has", 2, "bool has(K key)", "K key", ctx->has_open_paren, false);
+#line 479
+        __nc_f54__lc_emit_snip_raw(cl, "remove", 2, "void remove(K key)", "K key", ctx->has_open_paren, false);
+#line 481
+        __nc_f54__lc_emit_snip_raw(cl, "clear", 2, "void clear()", NULL, ctx->has_open_paren, false);
+#line 483
+        __nc_f54__lc_emit_snip_raw(cl, "free", 2, "void free()", NULL, ctx->has_open_paren, false);
+    }
+    else
+#line 485
+    {
+#line 486
+        StrBuf tn = {0};
+#line 487
+        nc_sb_init((&tn));
+#line 488
+        nc_doc_fmt_type((&tn), rty);
+#line 489
+        __nc_f54__lc_emit_type_members(cl, an, nc_sb_cstr((&tn)), ctx->has_open_paren);
+#line 490
+        nc_sb_free((&tn));
+    }
+}
+
+#line 494
+static void __nc_f54__lc_emit_builtins(CompList *cl, bool hp)
+{
+#line 495
+    __nc_f54__lc_emit_snip_raw(cl, "println", 3, "void println(str fmt)", "str msg", hp, false);
+#line 497
+    __nc_f54__lc_emit_snip_raw(cl, "eprintln", 3, "void eprintln(str fmt)", "str msg", hp, false);
+#line 499
+    __nc_f54__lc_emit_snip_raw(cl, "wprintln", 3, "void wprintln(wstr fmt)", "wstr msg", hp, false);
+#line 501
+    __nc_f54__lc_emit_snip_raw(cl, "fmt_buf", 3, "str fmt_buf(char[] buf, str fmt)", "char[] buf|str fmt", hp, false);
+#line 503
+    __nc_f54__lc_emit_snip_raw(cl, "assert", 3, "void assert(bool cond)", "bool cond", hp, false);
+#line 505
+    __nc_f54__lc_emit_snip_raw(cl, "malloc", 3, "T*! malloc<T>(usize n)", "usize n", hp, false);
+#line 507
+    __nc_f54__lc_emit_snip_raw(cl, "calloc", 3, "T*! calloc<T>(usize n)", "usize n", hp, false);
+#line 509
+    __nc_f54__lc_emit_snip_raw(cl, "free", 3, "void free(void *ptr)", "void *ptr", hp, false);
+#line 511
+    __nc_f54__lc_emit_snip_raw(cl, "sizeof", 14, "usize sizeof(T)", "T", hp, false);
+#line 512
+    __nc_f54__lc_emit_snip_raw(cl, "embed", 3, "str embed(str path)", "str path", hp, false);
+#line 514
+    __nc_f54__lc_emit_snip_raw(cl, "todo", 3, "void todo()", NULL, hp, false);
+#line 515
+    __nc_f54__lc_emit_snip_raw(cl, "nameof", 3, "str nameof(sym)", "sym", hp, false);
+#line 516
+    __nc_f54__lc_emit_snip_raw(cl, "typeinfo", 3, "TypeInfo typeinfo(T)", "T", hp, false);
+#line 517
+    static const char *kws[29] = { "include", "struct", "union", "tagged", "enum", "typedef", "const", "static", "if", "else", "switch", "case", "default", "for", "while", "do", "guard", "defer", "return", "fail", "catch", "break", "continue", "test", "nil", "true", "false", "EmptyError", "comptime" };
+#line 523
+    for (size_t i = 0; (i < 29); (++i))
+    {
+#line 524
+        __nc_f54__lc_emit_item(cl, kws[i], 14, NULL, kws[i], false, NULL);
+    }
+#line 526
+    static const char *prims[17] = { "void", "bool", "char", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "isize", "usize", "f32", "f64", "str", "wstr" };
+#line 530
+    for (size_t i = 0; (i < 17); (++i))
+    {
+#line 531
+        __nc_f54__lc_emit_item(cl, prims[i], 14, "type", prims[i], false, NULL);
+    }
+}
+
+#line 535
+void nc_lsp_build_completion(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *out)
+#line 536
+{
+#line 537
+    CompCtx ctx = {0};
+#line 538
+    __nc_f54__lc_ctx_at(doc, line0, col0, (&ctx));
+#line 539
+    CompList cl = {0};
+#line 540
+    __nc_f54__lc_list_init((&cl), out, nc_sb_cstr((&ctx.prefix)));
+#line 542
+    if (ctx.is_inc)
+    {
+#line 543
+        __nc_f54__lc_complete_include((&cl), doc, (&ctx));
+    }
+    else
+#line 544
+    if (ctx.after_dot)
+    {
+#line 545
+        __nc_f54__lc_complete_member((&cl), an, (&ctx), (line0 + 1));
+    }
+    else
+#line 546
+    {
+#line 547
+        uint32_t line1 = (line0 + 1);
+#line 548
+        const AstDecl *encl = nc_lsp_find_enclosing(an, line1);
+#line 549
+        StrBuf tmp = {0};
+#line 550
+        nc_sb_init((&tmp));
+#line 551
+        if (encl != NULL)
+        {
+#line 552
+            LspLocalList ll = {0};
+#line 553
+            nc_lsp_collect_locals(encl, line1, (&ll));
+#line 554
+            for (size_t i = 0; (i < ll.count); (++i))
+            {
+#line 555
+                nc_sb_clear((&tmp));
+#line 556
+                nc_doc_fmt_type((&tmp), ll.tys[i]);
+#line 557
+                __nc_f54__lc_emit_item((&cl), ll.names[i], 6, nc_sb_cstr((&tmp)), ll.names[i], false, NULL);
+            }
+#line 560
+            nc_lsp_locals_free((&ll));
+        }
+#line 562
+        for (size_t fi = 0; (fi < an->unit.file_count); (++fi))
+        {
+#line 563
+            const AstFile *af = (&an->unit.files[fi]);
+#line 564
+            for (size_t i = 0; (i < af->decl_count); (++i))
+            {
+#line 565
+                const AstDecl *d = af->decls[i];
+#line 566
+                if (((d->name == NULL) || (d->name[0] == '\0')))
+                {
+                    continue;
+                }
+#line 567
+                if (((d->kind == DeclKind__DK_FUNC) && (d->owner_type == NULL)))
+                {
+#line 568
+                    __nc_f54__lc_emit_decl_fn((&cl), an, d, 3, ctx.has_open_paren);
+                }
+                else
+#line 569
+                if (((((d->kind == DeclKind__DK_STRUCT) || (d->kind == DeclKind__DK_UNION)) || (d->kind == DeclKind__DK_TAGGED_UNION)) || (d->kind == DeclKind__DK_TYPEDEF)))
+#line 571
+                {
+#line 572
+                    __nc_f54__lc_emit_item((&cl), d->name, 22, NULL, d->name, false, NULL);
+                }
+                else
+#line 573
+                if (((d->kind == DeclKind__DK_ENUM) || (d->kind == DeclKind__DK_ERROR)))
+                {
+#line 574
+                    __nc_f54__lc_emit_item((&cl), d->name, 13, NULL, d->name, false, NULL);
+                }
+                else
+#line 575
+                if (d->kind == DeclKind__DK_VAR)
+                {
+#line 576
+                    nc_sb_clear((&tmp));
+#line 577
+                    nc_doc_fmt_type((&tmp), d->ty);
+#line 578
+                    __nc_f54__lc_emit_item((&cl), d->name, 6, nc_sb_cstr((&tmp)), d->name, false, NULL);
+                }
+            }
+        }
+#line 583
+        nc_sb_free((&tmp));
+#line 584
+        __nc_f54__lc_emit_builtins((&cl), ctx.has_open_paren);
+    }
+#line 587
+    __nc_f54__lc_list_free((&cl));
+#line 588
+    nc_sb_free((&ctx.prefix));
+#line 589
+    nc_sb_free((&ctx.recv));
+}
+
 #line 7 "src/driver/../tools/lsp_intel.nc"
-static void __nc_f54__li_emit_range(StrBuf *out, SourceLoc loc)
+static void __nc_f55__li_emit_range(StrBuf *out, SourceLoc loc)
 {
 #line 8
     uint32_t ln = ((loc.line > 0) ? (loc.line - 1) : 0);
@@ -34594,7 +35867,7 @@ void nc_lsp_build_diagnostics(const LspDoc *doc, const LspAnalysis *an, StrBuf *
 #line 36
             nc_sb_append(out, "{\"range\":");
 #line 37
-            __nc_f54__li_emit_range(out, it->loc);
+            __nc_f55__li_emit_range(out, it->loc);
 #line 38
             nc_sb_append(out, ",\"severity\":1,\"source\":\"neoc\",\"message\":");
 #line 40
@@ -34625,7 +35898,7 @@ void nc_lsp_build_diagnostics(const LspDoc *doc, const LspAnalysis *an, StrBuf *
 }
 
 #line 54
-static int32_t __nc_f54__li_sym_kind(DeclKind k, bool is_method)
+static int32_t __nc_f55__li_sym_kind(DeclKind k, bool is_method)
 {
 #line 55
     switch (k) {
@@ -34723,7 +35996,7 @@ void nc_lsp_build_doc_symbols(const LspDoc *__nc_up_0, const LspAnalysis *an, St
 #line 93
             (first = false);
 #line 94
-            int32_t sk = __nc_f54__li_sym_kind(d->kind, (d->owner_type != NULL));
+            int32_t sk = __nc_f55__li_sym_kind(d->kind, (d->owner_type != NULL));
 #line 95
             nc_sb_append(out, "{\"name\":");
 #line 96
@@ -34731,11 +36004,11 @@ void nc_lsp_build_doc_symbols(const LspDoc *__nc_up_0, const LspAnalysis *an, St
 #line 97
             nc_sb_printf(out, ",\"kind\":%d,\"range\":", sk);
 #line 98
-            __nc_f54__li_emit_range(out, d->loc);
+            __nc_f55__li_emit_range(out, d->loc);
 #line 99
             nc_sb_append(out, ",\"selectionRange\":");
 #line 100
-            __nc_f54__li_emit_range(out, d->loc);
+            __nc_f55__li_emit_range(out, d->loc);
 #line 101
             if (((d->field_count > 0) || (d->item_count > 0)))
             {
@@ -34769,11 +36042,11 @@ void nc_lsp_build_doc_symbols(const LspDoc *__nc_up_0, const LspAnalysis *an, St
 #line 112
                     nc_sb_append(out, ",\"kind\":8,\"range\":");
 #line 113
-                    __nc_f54__li_emit_range(out, floc);
+                    __nc_f55__li_emit_range(out, floc);
 #line 114
                     nc_sb_append(out, ",\"selectionRange\":");
 #line 115
-                    __nc_f54__li_emit_range(out, floc);
+                    __nc_f55__li_emit_range(out, floc);
 #line 116
                     nc_sb_append_c(out, '}');
                 }
@@ -34803,11 +36076,11 @@ void nc_lsp_build_doc_symbols(const LspDoc *__nc_up_0, const LspAnalysis *an, St
 #line 126
                     nc_sb_append(out, ",\"kind\":22,\"range\":");
 #line 127
-                    __nc_f54__li_emit_range(out, iloc);
+                    __nc_f55__li_emit_range(out, iloc);
 #line 128
                     nc_sb_append(out, ",\"selectionRange\":");
 #line 129
-                    __nc_f54__li_emit_range(out, iloc);
+                    __nc_f55__li_emit_range(out, iloc);
 #line 130
                     nc_sb_append_c(out, '}');
                 }
@@ -35000,7 +36273,7 @@ void nc_lsp_build_definition(const LspDoc *doc, const LspAnalysis *an, uint32_t 
 #line 228
         nc_sb_append(out, ",\"range\":");
 #line 229
-        __nc_f54__li_emit_range(out, tgt.loc);
+        __nc_f55__li_emit_range(out, tgt.loc);
 #line 230
         nc_sb_append_c(out, '}');
     }
@@ -35076,14 +36349,14 @@ void nc_lsp_build_formatting(const LspDoc *doc, StrBuf *out)
 }
 
 #line 17 "src/driver/../tools/lsp_resolve.nc"
-static bool __nc_f55__lr_is_id_ch(char c)
+static bool __nc_f56__lr_is_id_ch(char c)
 {
 #line 18
     return (((((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z'))) || ((c >= '0') && (c <= '9'))) || (c == '_'));
 }
 
 #line 22
-static bool __nc_f55__lr_find_line(const char *src, size_t len, uint32_t line0, size_t *ls, size_t *le)
+bool nc_lsp_find_line(const char *src, size_t len, uint32_t line0, size_t *ls, size_t *le)
 #line 23
 {
 #line 24
@@ -35149,7 +36422,7 @@ void nc_lsp_word_at(const char *src, size_t len, uint32_t line0, uint32_t col0, 
 #line 51
     size_t le = 0;
 #line 52
-    if ((!__nc_f55__lr_find_line(src, len, line0, (&ls), (&le))))
+    if ((!nc_lsp_find_line(src, len, line0, (&ls), (&le))))
     {
         return;
     }
@@ -35206,24 +36479,24 @@ void nc_lsp_word_at(const char *src, size_t len, uint32_t line0, uint32_t col0, 
         (c = (llen - 1));
     }
 #line 77
-    if ((((!__nc_f55__lr_is_id_ch(ln[c])) && (c > 0)) && __nc_f55__lr_is_id_ch(ln[(c - 1)])))
+    if ((((!__nc_f56__lr_is_id_ch(ln[c])) && (c > 0)) && __nc_f56__lr_is_id_ch(ln[(c - 1)])))
     {
         (c -= 1);
     }
 #line 78
-    if ((!__nc_f55__lr_is_id_ch(ln[c])))
+    if ((!__nc_f56__lr_is_id_ch(ln[c])))
     {
         return;
     }
 #line 80
     size_t ws = c;
 #line 81
-    while (((ws > 0) && __nc_f55__lr_is_id_ch(ln[(ws - 1)])))
+    while (((ws > 0) && __nc_f56__lr_is_id_ch(ln[(ws - 1)])))
     (ws -= 1);
 #line 82
     size_t we = (c + 1);
 #line 83
-    while (((we < llen) && __nc_f55__lr_is_id_ch(ln[we])))
+    while (((we < llen) && __nc_f56__lr_is_id_ch(ln[we])))
     (we += 1);
 #line 84
     nc_sb_append_n(word_out, (ln + ws), (we - ws));
@@ -35258,7 +36531,7 @@ void nc_lsp_word_at(const char *src, size_t len, uint32_t line0, uint32_t col0, 
 #line 97
         size_t re = p;
 #line 98
-        while (((p > 0) && __nc_f55__lr_is_id_ch(ln[(p - 1)])))
+        while (((p > 0) && __nc_f56__lr_is_id_ch(ln[(p - 1)])))
         (p -= 1);
 #line 99
         if ((re > p))
@@ -35269,7 +36542,7 @@ void nc_lsp_word_at(const char *src, size_t len, uint32_t line0, uint32_t col0, 
 }
 
 #line 103
-static bool __nc_f55__lr_loc_hit(SourceLoc loc, uint32_t line1, uint32_t col1)
+static bool __nc_f56__lr_loc_hit(SourceLoc loc, uint32_t line1, uint32_t col1)
 {
 #line 104
     if (((loc.line != line1) || (loc.col == 0)))
@@ -35283,7 +36556,7 @@ static bool __nc_f55__lr_loc_hit(SourceLoc loc, uint32_t line1, uint32_t col1)
 }
 
 #line 109
-static const char *__nc_f55__lr_type_name(const AstType *ty)
+const char *nc_lsp_type_name(const AstType *ty)
 {
 #line 110
     while (((ty != NULL) && ((ty->kind == TypeKind__TY_PTR) || (ty->kind == TypeKind__TY_RESULT))))
@@ -35302,7 +36575,7 @@ static const char *__nc_f55__lr_type_name(const AstType *ty)
 }
 
 #line 119
-static const AstDecl *__nc_f55__lr_find_type_decl(const LspAnalysis *an, const char *name)
+const AstDecl *nc_lsp_find_type_decl(const LspAnalysis *an, const char *name)
 #line 120
 {
 #line 121
@@ -35334,7 +36607,7 @@ static const AstDecl *__nc_f55__lr_find_type_decl(const LspAnalysis *an, const c
 }
 
 #line 137
-static bool __nc_f55__lr_find_member(const LspAnalysis *an, const char *owner, const char *member, LspTarget *out)
+static bool __nc_f56__lr_find_member(const LspAnalysis *an, const char *owner, const char *member, LspTarget *out)
 #line 138
 {
 #line 139
@@ -35343,7 +36616,7 @@ static bool __nc_f55__lr_find_member(const LspAnalysis *an, const char *owner, c
         return false;
     }
 #line 140
-    const AstDecl *td = __nc_f55__lr_find_type_decl(an, owner);
+    const AstDecl *td = nc_lsp_find_type_decl(an, owner);
 #line 141
     if (td != NULL)
     {
@@ -35430,7 +36703,7 @@ static bool __nc_f55__lr_find_member(const LspAnalysis *an, const char *owner, c
 }
 
 #line 189
-static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint32_t line1, uint32_t col1, LspTarget *out)
+static bool __nc_f56__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint32_t line1, uint32_t col1, LspTarget *out)
 #line 190
 {
 #line 191
@@ -35439,7 +36712,7 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
         return false;
     }
 #line 192
-    if (((e->resolved_decl != NULL) && __nc_f55__lr_loc_hit(e->loc, line1, col1)))
+    if (((e->resolved_decl != NULL) && __nc_f56__lr_loc_hit(e->loc, line1, col1)))
     {
 #line 193
         (out->kind = 1);
@@ -35455,29 +36728,29 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
         return true;
     }
 #line 200
-    if (((((e->kind == ExprKind__EX_MEMBER) && (e->text != NULL)) && (e->a != NULL)) && __nc_f55__lr_loc_hit(e->loc, line1, col1)))
+    if (((((e->kind == ExprKind__EX_MEMBER) && (e->text != NULL)) && (e->a != NULL)) && __nc_f56__lr_loc_hit(e->loc, line1, col1)))
 #line 201
     {
 #line 202
-        const char *own = __nc_f55__lr_type_name(e->a->ty);
+        const char *own = nc_lsp_type_name(e->a->ty);
 #line 203
-        if (((own != NULL) && __nc_f55__lr_find_member(an, own, e->text, out)))
+        if (((own != NULL) && __nc_f56__lr_find_member(an, own, e->text, out)))
         {
             return true;
         }
     }
 #line 205
-    if (__nc_f55__lr_scan_expr(an, e->a, line1, col1, out))
+    if (__nc_f56__lr_scan_expr(an, e->a, line1, col1, out))
     {
         return true;
     }
 #line 206
-    if (__nc_f55__lr_scan_expr(an, e->b, line1, col1, out))
+    if (__nc_f56__lr_scan_expr(an, e->b, line1, col1, out))
     {
         return true;
     }
 #line 207
-    if (__nc_f55__lr_scan_expr(an, e->c, line1, col1, out))
+    if (__nc_f56__lr_scan_expr(an, e->c, line1, col1, out))
     {
         return true;
     }
@@ -35485,7 +36758,7 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
     for (size_t i = 0; (i < e->arg_count); (++i))
     {
 #line 209
-        if (__nc_f55__lr_scan_expr(an, e->args[i], line1, col1, out))
+        if (__nc_f56__lr_scan_expr(an, e->args[i], line1, col1, out))
         {
             return true;
         }
@@ -35494,12 +36767,12 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
     for (size_t i = 0; (i < e->init_count); (++i))
     {
 #line 212
-        if (__nc_f55__lr_scan_expr(an, e->inits[i].value, line1, col1, out))
+        if (__nc_f56__lr_scan_expr(an, e->inits[i].value, line1, col1, out))
         {
             return true;
         }
 #line 213
-        if (__nc_f55__lr_scan_expr(an, e->inits[i].index_expr, line1, col1, out))
+        if (__nc_f56__lr_scan_expr(an, e->inits[i].index_expr, line1, col1, out))
         {
 #line 214
             return true;
@@ -35509,7 +36782,7 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
     for (size_t i = 0; (i < e->part_count); (++i))
     {
 #line 218
-        if (__nc_f55__lr_scan_expr(an, e->parts[i].expr, line1, col1, out))
+        if (__nc_f56__lr_scan_expr(an, e->parts[i].expr, line1, col1, out))
         {
             return true;
         }
@@ -35518,14 +36791,14 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
     for (size_t i = 0; (i < e->arm_count); (++i))
     {
 #line 221
-        if (__nc_f55__lr_scan_expr(an, e->arms[i].body_expr, line1, col1, out))
+        if (__nc_f56__lr_scan_expr(an, e->arms[i].body_expr, line1, col1, out))
         {
 #line 222
             return true;
         }
     }
 #line 225
-    if (__nc_f55__lr_scan_expr(an, e->catch_clause.fallback_expr, line1, col1, out))
+    if (__nc_f56__lr_scan_expr(an, e->catch_clause.fallback_expr, line1, col1, out))
     {
 #line 226
         return true;
@@ -35535,7 +36808,7 @@ static bool __nc_f55__lr_scan_expr(const LspAnalysis *an, const AstExpr *e, uint
 }
 
 #line 231
-static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uint32_t line1, uint32_t col1, const char *want_var, LspTarget *var_out, LspTarget *hit_out)
+static bool __nc_f56__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uint32_t line1, uint32_t col1, const char *want_var, LspTarget *var_out, LspTarget *hit_out)
 #line 233
 {
 #line 234
@@ -35573,40 +36846,40 @@ static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uin
     if (hit_out != NULL)
     {
 #line 252
-        if (__nc_f55__lr_scan_expr(an, st->expr, line1, col1, hit_out))
+        if (__nc_f56__lr_scan_expr(an, st->expr, line1, col1, hit_out))
         {
             return true;
         }
 #line 253
-        if (__nc_f55__lr_scan_expr(an, st->init_expr, line1, col1, hit_out))
+        if (__nc_f56__lr_scan_expr(an, st->init_expr, line1, col1, hit_out))
         {
             return true;
         }
 #line 254
-        if (__nc_f55__lr_scan_expr(an, st->cond_expr, line1, col1, hit_out))
+        if (__nc_f56__lr_scan_expr(an, st->cond_expr, line1, col1, hit_out))
         {
             return true;
         }
 #line 255
-        if (__nc_f55__lr_scan_expr(an, st->step_expr, line1, col1, hit_out))
+        if (__nc_f56__lr_scan_expr(an, st->step_expr, line1, col1, hit_out))
         {
             return true;
         }
     }
 #line 257
-    if (__nc_f55__lr_scan_stmt(an, st->init_stmt, line1, col1, want_var, var_out, hit_out))
+    if (__nc_f56__lr_scan_stmt(an, st->init_stmt, line1, col1, want_var, var_out, hit_out))
     {
 #line 258
         return true;
     }
 #line 259
-    if (__nc_f55__lr_scan_stmt(an, st->then_stmt, line1, col1, want_var, var_out, hit_out))
+    if (__nc_f56__lr_scan_stmt(an, st->then_stmt, line1, col1, want_var, var_out, hit_out))
     {
 #line 260
         return true;
     }
 #line 261
-    if (__nc_f55__lr_scan_stmt(an, st->else_stmt, line1, col1, want_var, var_out, hit_out))
+    if (__nc_f56__lr_scan_stmt(an, st->else_stmt, line1, col1, want_var, var_out, hit_out))
     {
 #line 262
         return true;
@@ -35615,7 +36888,7 @@ static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uin
     for (size_t i = 0; (i < st->stmt_count); (++i))
     {
 #line 264
-        if (__nc_f55__lr_scan_stmt(an, st->stmts[i], line1, col1, want_var, var_out, hit_out))
+        if (__nc_f56__lr_scan_stmt(an, st->stmts[i], line1, col1, want_var, var_out, hit_out))
         {
 #line 265
             return true;
@@ -35628,7 +36901,7 @@ static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uin
         for (size_t j = 0; (j < st->cases[i].stmt_count); (++j))
         {
 #line 269
-            if (__nc_f55__lr_scan_stmt(an, st->cases[i].stmts[j], line1, col1, want_var, var_out, hit_out))
+            if (__nc_f56__lr_scan_stmt(an, st->cases[i].stmts[j], line1, col1, want_var, var_out, hit_out))
             {
 #line 270
                 return true;
@@ -35639,7 +36912,7 @@ static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uin
     for (size_t i = 0; (i < st->arm_count); (++i))
     {
 #line 274
-        if (__nc_f55__lr_scan_stmt(an, st->arms[i].body_stmt, line1, col1, want_var, var_out, hit_out))
+        if (__nc_f56__lr_scan_stmt(an, st->arms[i].body_stmt, line1, col1, want_var, var_out, hit_out))
         {
 #line 275
             return true;
@@ -35650,7 +36923,7 @@ static bool __nc_f55__lr_scan_stmt(const LspAnalysis *an, const AstStmt *st, uin
 }
 
 #line 280
-static bool __nc_f55__lr_find_local(const AstDecl *fn_decl, uint32_t line1, const char *name, LspTarget *out)
+bool nc_lsp_find_local(const AstDecl *fn_decl, uint32_t line1, const char *name, LspTarget *out)
 #line 281
 {
 #line 282
@@ -35682,7 +36955,7 @@ static bool __nc_f55__lr_find_local(const AstDecl *fn_decl, uint32_t line1, cons
 #line 294
     memset((&found), 0, sizeof(LspTarget));
 #line 295
-    __nc_f55__lr_scan_stmt(NULL, fn_decl->body, line1, 0, name, (&found), NULL);
+    __nc_f56__lr_scan_stmt(NULL, fn_decl->body, line1, 0, name, (&found), NULL);
 #line 296
     if (found.kind != 0)
     {
@@ -35696,250 +36969,385 @@ static bool __nc_f55__lr_find_local(const AstDecl *fn_decl, uint32_t line1, cons
 }
 
 #line 303
-bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *inc_buf, LspTarget *out)
-#line 304
+const AstDecl *nc_lsp_find_enclosing(const LspAnalysis *an, uint32_t line1)
 {
+#line 304
+    if (((an == NULL) || (an->unit.file_count == 0)))
+    {
+        return NULL;
+    }
 #line 305
-    memset(out, 0, sizeof(LspTarget));
-#line 306
-    StrBuf word = {0};
-#line 307
-    StrBuf recv = {0};
-#line 308
-    bool after_dot = false;
-#line 309
-    nc_sb_init((&word));
-#line 310
-    nc_sb_init((&recv));
-#line 311
-    nc_lsp_word_at(doc->text, doc->len, line0, col0, (&word), (&recv), (&after_dot), inc_buf);
-#line 313
-    if ((inc_buf->len > 0))
-    {
-#line 314
-        StrBuf res = {0};
-#line 315
-        nc_sb_init((&res));
-#line 316
-        bool ok = nc_loader_resolve_path((&an->unit), doc->path, nc_sb_cstr(inc_buf), (&res));
-#line 318
-        if (ok)
-        {
-#line 319
-            nc_sb_clear(inc_buf);
-#line 320
-            nc_sb_append(inc_buf, nc_sb_cstr((&res)));
-#line 321
-            (out->kind = 5);
-#line 322
-            (out->inc_path = nc_sb_cstr(inc_buf));
-        }
-#line 324
-        nc_sb_free((&res));
-#line 325
-        nc_sb_free((&word));
-#line 326
-        nc_sb_free((&recv));
-#line 327
-        return ok;
-    }
-#line 329
-    if (((word.len == 0) || (an->unit.file_count == 0)))
-    {
-#line 330
-        nc_sb_free((&word));
-#line 331
-        nc_sb_free((&recv));
-#line 332
-        return false;
-    }
-#line 334
-    const char *ws = nc_sb_cstr((&word));
-#line 335
-    const char *rs = nc_sb_cstr((&recv));
-#line 336
-    uint32_t line1 = (line0 + 1);
-#line 337
-    uint32_t col1 = (col0 + 1);
-#line 339
     const AstFile *af = (&an->unit.files[an->entry_slot]);
-#line 340
+#line 306
     const AstDecl *encl = NULL;
-#line 341
+#line 307
     for (size_t i = 0; (i < af->decl_count); (++i))
     {
-#line 342
+#line 308
         const AstDecl *d = af->decls[i];
-#line 343
+#line 309
         if ((((d->kind == DeclKind__DK_FUNC) || (d->kind == DeclKind__DK_TEST)) && (d->loc.line <= line1)))
-#line 344
+#line 310
         {
-#line 345
+#line 311
             if (((encl == NULL) || (d->loc.line >= encl->loc.line)))
             {
                 (encl = d);
             }
         }
     }
+#line 314
+    return encl;
+}
+
+#line 324
+static void __nc_f56__lr_local_push(LspLocalList *ll, const char *nm, const AstType *ty)
+#line 325
+{
+#line 326
+    if ((((nm == NULL) || (nm[0] == '\0')) || ((nm[0] == '_') && (nm[1] == '\0'))))
+    {
+        return;
+    }
+#line 327
+    if (ll->count == ll->cap)
+    {
+#line 328
+        size_t nc = (ll->cap ? (ll->cap * 2) : 32);
+#line 329
+        const char * *nn = (const char * *)(realloc((void *)(ll->names), (nc * sizeof(const char *))));
+#line 331
+        const AstType * *nt = (const AstType * *)(realloc((void *)(ll->tys), (nc * sizeof(const AstType *))));
+#line 333
+        if (((nn == NULL) || (nt == NULL)))
+        {
+            return;
+        }
+#line 334
+        (ll->names = nn);
+#line 335
+        (ll->tys = nt);
+#line 336
+        (ll->cap = nc);
+    }
+#line 338
+    (ll->names[ll->count] = nm);
+#line 339
+    (ll->tys[ll->count] = ty);
+#line 340
+    (ll->count += 1);
+}
+
+#line 343
+static void __nc_f56__lr_collect_stmt(const AstStmt *st, uint32_t line1, LspLocalList *ll)
+{
+#line 344
+    if (st == NULL)
+    {
+        return;
+    }
+#line 345
+    if (((st->loc.line <= line1) && (((st->kind == StmtKind__ST_VAR) || (st->kind == StmtKind__ST_FOR_RANGE)) || (st->kind == StmtKind__ST_FOR_SLICE))))
+#line 347
+    {
+#line 348
+        __nc_f56__lr_local_push(ll, st->name, st->var_type);
 #line 349
+        if (st->kind == StmtKind__ST_FOR_SLICE)
+        {
+#line 350
+            __nc_f56__lr_local_push(ll, st->name2, st->var_type2);
+        }
+    }
+#line 353
+    __nc_f56__lr_collect_stmt(st->init_stmt, line1, ll);
+#line 354
+    __nc_f56__lr_collect_stmt(st->then_stmt, line1, ll);
+#line 355
+    __nc_f56__lr_collect_stmt(st->else_stmt, line1, ll);
+#line 356
+    for (size_t i = 0; (i < st->stmt_count); (++i))
+    {
+#line 357
+        __nc_f56__lr_collect_stmt(st->stmts[i], line1, ll);
+    }
+#line 359
+    for (size_t i = 0; (i < st->case_count); (++i))
+    {
+#line 360
+        for (size_t j = 0; (j < st->cases[i].stmt_count); (++j))
+        {
+#line 361
+            __nc_f56__lr_collect_stmt(st->cases[i].stmts[j], line1, ll);
+        }
+    }
+#line 364
+    for (size_t i = 0; (i < st->arm_count); (++i))
+    {
+#line 365
+        __nc_f56__lr_collect_stmt(st->arms[i].body_stmt, line1, ll);
+    }
+}
+
+#line 369
+void nc_lsp_collect_locals(const AstDecl *fn_decl, uint32_t line1, LspLocalList *ll)
+#line 370
+{
+#line 371
+    memset(ll, 0, sizeof(LspLocalList));
+#line 372
+    if (fn_decl == NULL)
+    {
+        return;
+    }
+#line 373
+    for (size_t i = 0; (i < fn_decl->param_count); (++i))
+    {
+#line 374
+        __nc_f56__lr_local_push(ll, fn_decl->params[i].name, fn_decl->params[i].ty);
+    }
+#line 376
+    __nc_f56__lr_collect_stmt(fn_decl->body, line1, ll);
+}
+
+#line 379
+void nc_lsp_locals_free(LspLocalList *ll)
+{
+#line 380
+    free((void *)(ll->names));
+#line 381
+    free((void *)(ll->tys));
+#line 382
+    memset(ll, 0, sizeof(LspLocalList));
+}
+
+#line 385
+bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an, uint32_t line0, uint32_t col0, StrBuf *inc_buf, LspTarget *out)
+#line 386
+{
+#line 387
+    memset(out, 0, sizeof(LspTarget));
+#line 388
+    StrBuf word = {0};
+#line 389
+    StrBuf recv = {0};
+#line 390
+    bool after_dot = false;
+#line 391
+    nc_sb_init((&word));
+#line 392
+    nc_sb_init((&recv));
+#line 393
+    nc_lsp_word_at(doc->text, doc->len, line0, col0, (&word), (&recv), (&after_dot), inc_buf);
+#line 395
+    if ((inc_buf->len > 0))
+    {
+#line 396
+        StrBuf res = {0};
+#line 397
+        nc_sb_init((&res));
+#line 398
+        bool ok = nc_loader_resolve_path((&an->unit), doc->path, nc_sb_cstr(inc_buf), (&res));
+#line 400
+        if (ok)
+        {
+#line 401
+            nc_sb_clear(inc_buf);
+#line 402
+            nc_sb_append(inc_buf, nc_sb_cstr((&res)));
+#line 403
+            (out->kind = 5);
+#line 404
+            (out->inc_path = nc_sb_cstr(inc_buf));
+        }
+#line 406
+        nc_sb_free((&res));
+#line 407
+        nc_sb_free((&word));
+#line 408
+        nc_sb_free((&recv));
+#line 409
+        return ok;
+    }
+#line 411
+    if (((word.len == 0) || (an->unit.file_count == 0)))
+    {
+#line 412
+        nc_sb_free((&word));
+#line 413
+        nc_sb_free((&recv));
+#line 414
+        return false;
+    }
+#line 416
+    const char *ws = nc_sb_cstr((&word));
+#line 417
+    const char *rs = nc_sb_cstr((&recv));
+#line 418
+    uint32_t line1 = (line0 + 1);
+#line 419
+    uint32_t col1 = (col0 + 1);
+#line 421
+    const AstDecl *encl = nc_lsp_find_enclosing(an, line1);
+#line 423
     if (encl != NULL)
     {
-#line 350
+#line 424
         LspTarget unused_var = {0};
-#line 351
+#line 425
         memset((&unused_var), 0, sizeof(LspTarget));
-#line 352
-        if (__nc_f55__lr_scan_stmt(an, encl->body, line1, col1, NULL, (&unused_var), out))
-#line 353
+#line 426
+        if (__nc_f56__lr_scan_stmt(an, encl->body, line1, col1, NULL, (&unused_var), out))
+#line 427
         {
-#line 354
+#line 428
             nc_sb_free((&word));
-#line 355
+#line 429
             nc_sb_free((&recv));
-#line 356
+#line 430
             return true;
         }
-#line 358
+#line 432
         if ((after_dot && (recv.len > 0)))
         {
-#line 359
+#line 433
             const char *own = NULL;
-#line 360
+#line 434
             if (((strcmp(rs, "self") == 0) && (encl->owner_type != NULL)))
             {
-#line 361
+#line 435
                 (own = encl->owner_type);
             }
             else
-#line 362
+#line 436
             {
-#line 363
+#line 437
                 LspTarget lv = {0};
-#line 364
-                if (__nc_f55__lr_find_local(encl, line1, rs, (&lv)))
+#line 438
+                if (nc_lsp_find_local(encl, line1, rs, (&lv)))
                 {
-#line 365
-                    (own = __nc_f55__lr_type_name(lv.ty));
+#line 439
+                    (own = nc_lsp_type_name(lv.ty));
                 }
             }
-#line 368
-            if (((own != NULL) && __nc_f55__lr_find_member(an, own, ws, out)))
+#line 442
+            if (((own != NULL) && __nc_f56__lr_find_member(an, own, ws, out)))
             {
-#line 369
+#line 443
                 nc_sb_free((&word));
-#line 370
+#line 444
                 nc_sb_free((&recv));
-#line 371
+#line 445
                 return true;
             }
         }
         else
-#line 373
-        if (((!after_dot) && __nc_f55__lr_find_local(encl, line1, ws, out)))
+#line 447
+        if (((!after_dot) && nc_lsp_find_local(encl, line1, ws, out)))
         {
-#line 374
+#line 448
             nc_sb_free((&word));
-#line 375
+#line 449
             nc_sb_free((&recv));
-#line 376
+#line 450
             return true;
         }
     }
-#line 380
+#line 454
     if ((after_dot && (recv.len > 0)))
     {
-#line 381
-        if (__nc_f55__lr_find_member(an, rs, ws, out))
+#line 455
+        if (__nc_f56__lr_find_member(an, rs, ws, out))
         {
-#line 382
+#line 456
             nc_sb_free((&word));
-#line 383
+#line 457
             nc_sb_free((&recv));
-#line 384
+#line 458
             return true;
         }
     }
-#line 388
+#line 462
     const AstDecl *fallback_method = NULL;
-#line 389
+#line 463
     for (size_t fi = 0; (fi < an->unit.file_count); (++fi))
     {
-#line 390
+#line 464
         const AstFile *f = (&an->unit.files[fi]);
-#line 391
+#line 465
         for (size_t i = 0; (i < f->decl_count); (++i))
         {
-#line 392
+#line 466
             const AstDecl *d = f->decls[i];
-#line 393
+#line 467
             if (((d->name == NULL) || (strcmp(d->name, ws) != 0)))
             {
                 continue;
             }
-#line 394
+#line 468
             if (((d->kind == DeclKind__DK_FUNC) && (d->owner_type != NULL)))
             {
-#line 395
+#line 469
                 if (fallback_method == NULL)
                 {
                     (fallback_method = d);
                 }
-#line 396
+#line 470
                 continue;
             }
-#line 398
+#line 472
             if (((((((((d->kind == DeclKind__DK_FUNC) || (d->kind == DeclKind__DK_VAR)) || (d->kind == DeclKind__DK_STRUCT)) || (d->kind == DeclKind__DK_UNION)) || (d->kind == DeclKind__DK_TAGGED_UNION)) || (d->kind == DeclKind__DK_ENUM)) || (d->kind == DeclKind__DK_ERROR)) || (d->kind == DeclKind__DK_TYPEDEF)))
-#line 401
+#line 475
             {
-#line 402
+#line 476
                 (out->kind = 1);
-#line 403
+#line 477
                 (out->decl = d);
-#line 404
+#line 478
                 (out->name = d->name);
-#line 405
+#line 479
                 (out->owner = d->owner_type);
-#line 406
+#line 480
                 (out->loc = d->loc);
-#line 407
+#line 481
                 nc_sb_free((&word));
-#line 408
+#line 482
                 nc_sb_free((&recv));
-#line 409
+#line 483
                 return true;
             }
         }
     }
-#line 413
+#line 487
     if ((after_dot && (fallback_method != NULL)))
     {
-#line 414
+#line 488
         (out->kind = 1);
-#line 415
+#line 489
         (out->decl = fallback_method);
-#line 416
+#line 490
         (out->name = fallback_method->name);
-#line 417
+#line 491
         (out->owner = fallback_method->owner_type);
-#line 418
+#line 492
         (out->loc = fallback_method->loc);
-#line 419
+#line 493
         nc_sb_free((&word));
-#line 420
+#line 494
         nc_sb_free((&recv));
-#line 421
+#line 495
         return true;
     }
-#line 423
+#line 497
     nc_sb_free((&word));
-#line 424
+#line 498
     nc_sb_free((&recv));
-#line 425
+#line 499
     return false;
 }
 
 #line 33 "src/driver/../tools/lsp_state.nc"
-static char *__nc_f56__ls_strdup_n(const char *s, size_t n)
+static char *__nc_f57__ls_strdup_n(const char *s, size_t n)
 {
 #line 34
     char *copy = (char *)(malloc((n + 1)));
@@ -36027,7 +37435,7 @@ LspDoc *nc_lsp_doc_upsert(LspState *st, const char *uri, const char *text, size_
     if (existing != NULL)
     {
 #line 73
-        char *nt = __nc_f56__ls_strdup_n(text, len);
+        char *nt = __nc_f57__ls_strdup_n(text, len);
 #line 74
         if (nt == NULL)
         {
@@ -36068,11 +37476,11 @@ LspDoc *nc_lsp_doc_upsert(LspState *st, const char *uri, const char *text, size_
 #line 90
     LspDoc *d = (&st->docs[st->doc_count]);
 #line 91
-    (d->uri = __nc_f56__ls_strdup_n(uri, strlen(uri)));
+    (d->uri = __nc_f57__ls_strdup_n(uri, strlen(uri)));
 #line 92
-    (d->path = __nc_f56__ls_strdup_n(nc_sb_cstr((&pb)), pb.len));
+    (d->path = __nc_f57__ls_strdup_n(nc_sb_cstr((&pb)), pb.len));
 #line 93
-    (d->text = __nc_f56__ls_strdup_n(text, len));
+    (d->text = __nc_f57__ls_strdup_n(text, len));
 #line 94
     (d->len = len);
 #line 95
@@ -36198,6 +37606,165 @@ void nc_lsp_analysis_free(LspAnalysis *an)
     memset(an, 0, sizeof(LspAnalysis));
 }
 
+#line 164
+static char *__nc_f57__ls_blank_line_copy(const char *src, size_t len, uint32_t line0)
+{
+#line 165
+    char *copy = __nc_f57__ls_strdup_n(src, len);
+#line 166
+    if (copy == NULL)
+    {
+        return NULL;
+    }
+#line 167
+    uint32_t cur = 0;
+#line 168
+    size_t i = 0;
+#line 169
+    while (((cur < line0) && (i < len)))
+    {
+#line 170
+        if (copy[i] == '\r')
+        {
+#line 171
+            if ((((i + 1) < len) && (copy[(i + 1)] == '\n')))
+            {
+                (i += 1);
+            }
+#line 172
+            (cur += 1);
+        }
+        else
+#line 173
+        if (copy[i] == '\n')
+        {
+#line 174
+            (cur += 1);
+        }
+#line 176
+        (i += 1);
+    }
+#line 178
+    if (cur == line0)
+    {
+#line 179
+        while ((((i < len) && (copy[i] != '\n')) && (copy[i] != '\r')))
+        {
+#line 180
+            if (((copy[i] != '{') && (copy[i] != '}')))
+            {
+                (copy[i] = ' ');
+            }
+#line 181
+            (i += 1);
+        }
+    }
+#line 184
+    return copy;
+}
+
+#line 187
+void nc_lsp_analyze_for_completion(const LspState *st, const LspDoc *doc, uint32_t line0, LspAnalysis *an)
+#line 188
+{
+#line 189
+    nc_lsp_analyze(st, doc, an);
+#line 190
+    if (an->loaded)
+    {
+        return;
+    }
+#line 191
+    nc_lsp_analysis_free(an);
+#line 193
+    char *clean = __nc_f57__ls_blank_line_copy(doc->text, doc->len, line0);
+#line 194
+    if (clean == NULL)
+    {
+#line 195
+        nc_lsp_analyze(st, doc, an);
+#line 196
+        return;
+    }
+#line 198
+    memset(an, 0, sizeof(LspAnalysis));
+#line 199
+    nc_arena_init((&an->arena), 0);
+#line 200
+    nc_intern_init((&an->intern), (&an->arena));
+#line 201
+    nc_diag_init((&an->diag), stderr);
+#line 202
+    (an->diag.capture = true);
+#line 203
+    (an->diag.silent = true);
+#line 204
+    nc_loader_init((&an->unit));
+#line 205
+    nc_std_usage_init((&an->usage));
+#line 207
+    for (size_t i = 0; (i < st->doc_count); (++i))
+    {
+#line 208
+        const LspDoc *od = (&st->docs[i]);
+#line 209
+        if (od == doc)
+        {
+#line 210
+            nc_loader_add_vfile((&an->unit), (&an->arena), od->path, clean, doc->len);
+        }
+        else
+#line 212
+        {
+#line 213
+            nc_loader_add_vfile((&an->unit), (&an->arena), od->path, od->text, od->len);
+        }
+    }
+#line 218
+    (an->loaded = nc_loader_load_file((&an->unit), (&an->arena), (&an->intern), (&an->diag), (&an->usage), doc->path));
+#line 220
+    if ((an->unit.file_count > 0))
+    {
+#line 221
+        StrBuf norm = {0};
+#line 222
+        nc_sb_init((&norm));
+#line 223
+        nc_lsp_norm_path(doc->path, (&norm));
+#line 224
+        const char *nps = nc_sb_cstr((&norm));
+#line 225
+        (an->entry_slot = (an->unit.file_count - 1));
+#line 226
+        (an->entry_fid = an->unit.files[an->entry_slot].file_id);
+#line 227
+        for (size_t i = 0; (i < an->unit.file_count); (++i))
+        {
+#line 228
+            if (((an->unit.norm_paths[i] != NULL) && (strcmp(an->unit.norm_paths[i], nps) == 0)))
+#line 229
+            {
+#line 230
+                (an->entry_slot = i);
+#line 231
+                (an->entry_fid = an->unit.files[i].file_id);
+#line 232
+                break;
+            }
+        }
+#line 235
+        nc_sb_free((&norm));
+    }
+#line 237
+    if (an->loaded)
+    {
+#line 238
+        (an->checked = nc_sema_check_unit((&an->sema), (&an->arena), (&an->intern), (&an->diag), (&an->usage), (&an->unit)));
+    }
+#line 241
+    free(clean);
+}
+
 #line 12 "src/driver/../tools/lsp_json.nc"
 void nc_lsp_json_escape(StrBuf *out, const char *s, size_t len)
 {
@@ -36275,7 +37842,7 @@ void nc_lsp_json_str(StrBuf *out, const char *s)
 }
 
 #line 44
-static size_t __nc_f57__lj_ws(const char *s, size_t len, size_t pos)
+static size_t __nc_f58__lj_ws(const char *s, size_t len, size_t pos)
 {
 #line 45
     while ((pos < len))
@@ -36298,7 +37865,7 @@ static size_t __nc_f57__lj_ws(const char *s, size_t len, size_t pos)
 }
 
 #line 53
-static size_t __nc_f57__lj_skip_str(const char *s, size_t len, size_t pos)
+static size_t __nc_f58__lj_skip_str(const char *s, size_t len, size_t pos)
 {
 #line 54
     if (((pos >= len) || (s[pos] != '"')))
@@ -36332,7 +37899,7 @@ static size_t __nc_f57__lj_skip_str(const char *s, size_t len, size_t pos)
 size_t nc_lsp_json_skip(const char *s, size_t len, size_t pos)
 {
 #line 65
-    (pos = __nc_f57__lj_ws(s, len, pos));
+    (pos = __nc_f58__lj_ws(s, len, pos));
 #line 66
     if ((pos >= len))
     {
@@ -36343,7 +37910,7 @@ size_t nc_lsp_json_skip(const char *s, size_t len, size_t pos)
 #line 68
     if (c == '"')
     {
-        return __nc_f57__lj_skip_str(s, len, pos);
+        return __nc_f58__lj_skip_str(s, len, pos);
     }
 #line 69
     if (((c == '{') || (c == '[')))
@@ -36362,7 +37929,7 @@ size_t nc_lsp_json_skip(const char *s, size_t len, size_t pos)
 #line 75
             if (s[pos] == '"')
             {
-                (pos = __nc_f57__lj_skip_str(s, len, pos));
+                (pos = __nc_f58__lj_skip_str(s, len, pos));
                 continue;
             }
 #line 76
@@ -36405,7 +37972,7 @@ bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char 
 #line 92
 {
 #line 93
-    size_t pos = __nc_f57__lj_ws(s, len, obj_pos);
+    size_t pos = __nc_f58__lj_ws(s, len, obj_pos);
 #line 94
     if (((pos >= len) || (s[pos] != '{')))
     {
@@ -36419,7 +37986,7 @@ bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char 
     while ((pos < len))
     {
 #line 98
-        (pos = __nc_f57__lj_ws(s, len, pos));
+        (pos = __nc_f58__lj_ws(s, len, pos));
 #line 99
         if (((pos >= len) || (s[pos] == '}')))
         {
@@ -36439,7 +38006,7 @@ bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char 
 #line 102
         size_t ks = (pos + 1);
 #line 103
-        size_t ke = __nc_f57__lj_skip_str(s, len, pos);
+        size_t ke = __nc_f58__lj_skip_str(s, len, pos);
 #line 104
         if (((ke == pos) || (ke > len)))
         {
@@ -36450,14 +38017,14 @@ bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char 
 #line 106
         bool match = ((kactual == klen) && (memcmp((s + ks), key, klen) == 0));
 #line 107
-        (pos = __nc_f57__lj_ws(s, len, ke));
+        (pos = __nc_f58__lj_ws(s, len, ke));
 #line 108
         if (((pos >= len) || (s[pos] != ':')))
         {
             return false;
         }
 #line 109
-        (pos = __nc_f57__lj_ws(s, len, (pos + 1)));
+        (pos = __nc_f58__lj_ws(s, len, (pos + 1)));
 #line 110
         size_t end = nc_lsp_json_skip(s, len, pos);
 #line 111
@@ -36484,7 +38051,7 @@ bool nc_lsp_json_find_key(const char *s, size_t len, size_t obj_pos, const char 
 }
 
 #line 121
-static int32_t __nc_f57__lj_hex(char c)
+static int32_t __nc_f58__lj_hex(char c)
 {
 #line 122
     if (((c >= '0') && (c <= '9')))
@@ -36506,7 +38073,7 @@ static int32_t __nc_f57__lj_hex(char c)
 }
 
 #line 128
-static void __nc_f57__lj_append_utf8(StrBuf *out, uint32_t cp)
+static void __nc_f58__lj_append_utf8(StrBuf *out, uint32_t cp)
 {
 #line 129
     if ((cp <= 0x7F))
@@ -36625,20 +38192,20 @@ bool nc_lsp_json_unquote(const char *s, size_t start, size_t end, StrBuf *out)
                 if (((i + 4) <= lim))
                 {
 #line 172
-                    int32_t h0 = __nc_f57__lj_hex(s[i]);
+                    int32_t h0 = __nc_f58__lj_hex(s[i]);
 #line 173
-                    int32_t h1 = __nc_f57__lj_hex(s[(i + 1)]);
+                    int32_t h1 = __nc_f58__lj_hex(s[(i + 1)]);
 #line 174
-                    int32_t h2 = __nc_f57__lj_hex(s[(i + 2)]);
+                    int32_t h2 = __nc_f58__lj_hex(s[(i + 2)]);
 #line 175
-                    int32_t h3 = __nc_f57__lj_hex(s[(i + 3)]);
+                    int32_t h3 = __nc_f58__lj_hex(s[(i + 3)]);
 #line 176
                     if (((((h0 >= 0) && (h1 >= 0)) && (h2 >= 0)) && (h3 >= 0)))
                     {
 #line 177
                         uint32_t cp = (uint32_t)(((((h0 << 12) | (h1 << 8)) | (h2 << 4)) | h3));
 #line 179
-                        __nc_f57__lj_append_utf8(out, cp);
+                        __nc_f58__lj_append_utf8(out, cp);
 #line 180
                         (i += 4);
 #line 181
@@ -36732,14 +38299,14 @@ bool nc_lsp_json_array_first(const char *s, size_t start, size_t end, size_t *es
 #line 220
 {
 #line 221
-    size_t pos = __nc_f57__lj_ws(s, end, start);
+    size_t pos = __nc_f58__lj_ws(s, end, start);
 #line 222
     if (((pos >= end) || (s[pos] != '[')))
     {
         return false;
     }
 #line 223
-    (pos = __nc_f57__lj_ws(s, end, (pos + 1)));
+    (pos = __nc_f58__lj_ws(s, end, (pos + 1)));
 #line 224
     if (((pos >= end) || (s[pos] == ']')))
     {
@@ -36767,7 +38334,7 @@ bool nc_lsp_json_array_first(const char *s, size_t start, size_t end, size_t *es
 }
 
 #line 232
-static bool __nc_f57__lj_is_alpha(char c)
+static bool __nc_f58__lj_is_alpha(char c)
 {
 #line 233
     return (((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')));
@@ -36869,7 +38436,7 @@ void nc_lsp_uri_to_path(const char *uri, StrBuf *out)
 #line 272
         (p += 7);
 #line 273
-        if ((((p[0] == '/') && __nc_f57__lj_is_alpha(p[1])) && (p[2] == ':')))
+        if ((((p[0] == '/') && __nc_f58__lj_is_alpha(p[1])) && (p[2] == ':')))
         {
 #line 274
             (p += 1);
@@ -36882,9 +38449,9 @@ void nc_lsp_uri_to_path(const char *uri, StrBuf *out)
         if ((((p[0] == '%') && (p[1] != '\0')) && (p[2] != '\0')))
         {
 #line 279
-            int32_t hi = __nc_f57__lj_hex(p[1]);
+            int32_t hi = __nc_f58__lj_hex(p[1]);
 #line 280
-            int32_t lo = __nc_f57__lj_hex(p[2]);
+            int32_t lo = __nc_f58__lj_hex(p[2]);
 #line 281
             if (((hi >= 0) && (lo >= 0)))
             {
@@ -36915,7 +38482,7 @@ void nc_lsp_path_to_uri(const char *path, StrBuf *out)
 #line 296
     nc_sb_init((&norm));
 #line 297
-    bool is_abs = ((path[0] == '/') || (__nc_f57__lj_is_alpha(path[0]) && (path[1] == ':')));
+    bool is_abs = ((path[0] == '/') || (__nc_f58__lj_is_alpha(path[0]) && (path[1] == ':')));
 #line 299
     if (is_abs)
     {

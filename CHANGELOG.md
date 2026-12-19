@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.0
+- Added basic autocomplete and Swift-like function/method snippet completion to `neoc lsp` (`textDocument/completion`): locals, globals, types, built-ins, keywords, `obj.`/`ptr->` fields & methods (including `str`, slices, maps, and primitive methods), `Enum.` / tagged-union payload constructors, and `include <neo::...>` modules. Selecting a function/method inserts typed argument placeholders (e.g. `add(${1:i32 a}, ${2:i32 b})`) ready to Tab through.
+
 ## 1.3.0
 - Added Tier 1 `neoc lsp` Language Server (JSON-RPC over stdio): live diagnostics, hover signatures with `///`/`@tag` Markdown docs, go-to-definition (locals, fields, methods, enums, cross-file, `include <...>`), document outline (`documentSymbol`), and formatting (`neoc fmt` + `.ncfmt`).
 

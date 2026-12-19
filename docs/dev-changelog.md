@@ -5,6 +5,10 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.0
+- Added `nc_lsp_analyze_for_completion` (single-line brace-preserving fallback overlay for mid-typing `p.`/`ptr->` recovery) in `src/tools/lsp_state.nc`, exported `nc_lsp_find_line`/`nc_lsp_type_name`/`nc_lsp_find_type_decl`/`nc_lsp_find_local`/`nc_lsp_find_enclosing`/`nc_lsp_collect_locals` in `src/tools/lsp_resolve.nc`, and added `src/tools/lsp_complete.nc`.
+- Wired `completionProvider` (`triggerCharacters: [".", ">", "<", ":"]`) and `textDocument/completion` in `src/tools/lsp.nc`, bumped `NC_CLI_VERSION` to `1.4.0`, and extended both unit and Phase 4.3 E2E tests in `tests/run_tests.sh`.
+
 ## 1.3.0
 - Added diagnostic capture/silent mode (`DiagItem`, `capture`, `silent`) in `src/diag.nc`, in-memory `VirtualFile` overlays and `nc_loader_resolve_path` in `src/loader/{c_ingest,loader}.nc`, and exported `nc_doc_fmt_type`, `nc_doc_fmt_decl_sig`, and `nc_doc_emit_block` from `src/tools/doc_gen.nc`.
 - Added Tier 1 LSP implementation split across `src/tools/{lsp_json,lsp_state,lsp_resolve,lsp_intel,lsp}.nc` (wired via `CMD_LSP` in `src/cli.nc`, `src/main.nc`, and `src/driver/driver.nc`).

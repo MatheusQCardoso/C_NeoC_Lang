@@ -6,7 +6,7 @@
 #endif
 
 include "../cli"
-include "lsp_intel"
+include "lsp_complete"
 
 static bool lp_read_msg(FILE *fp, StrBuf *body) {
     nc_sb_clear(body)
@@ -161,7 +161,9 @@ bool nc_lsp_handle_message(LspState *st, const char *msg, usize len,
                          "\"hoverProvider\":true,"
                          "\"definitionProvider\":true,"
                          "\"documentSymbolProvider\":true,"
-                         "\"documentFormattingProvider\":true},"
+                         "\"documentFormattingProvider\":true,"
+                         "\"completionProvider\":{\"triggerCharacters\":"
+                         "[\".\",\">\",\"<\",\":\"]}},"
                          "\"serverInfo\":{\"name\":\"neoc lsp\","
                          "\"version\":\"%s\"}}",
                          NC_CLI_VERSION)
@@ -235,6 +237,30 @@ bool nc_lsp_handle_message(LspState *st, const char *msg, usize len,
             lp_clear_diags(nc_sb_cstr(&uri), out)
         }
         nc_sb_free(&uri)
+    } else if (strcmp(m, "textDocument/completion") == 0 && has_id) {
+        StrBuf uri
+        StrBuf res
+        u32 ln = 0
+        u32 ch = 0
+        nc_sb_init(&uri)
+        nc_sb_init(&res)
+        if (has_params &&
+            lp_extract_uri_pos(msg, params_e, params_s, &uri, &ln, &ch)) {
+            const LspDoc *doc = nc_lsp_doc_find_const(st, nc_sb_cstr(&uri))
+            if (doc != nil) {
+                LspAnalysis an
+                nc_lsp_analyze_for_completion(st, doc, ln, &an)
+                nc_lsp_build_completion(doc, &an, ln, ch, &res)
+                nc_lsp_analysis_free(&an)
+            } else {
+                nc_sb_append(&res, "[]")
+            }
+        } else {
+            nc_sb_append(&res, "[]")
+        }
+        lp_send_result(out, nc_sb_cstr(&id), nc_sb_cstr(&res))
+        nc_sb_free(&uri)
+        nc_sb_free(&res)
     } else if (strcmp(m, "textDocument/hover") == 0 && has_id) {
         StrBuf uri
         StrBuf res
@@ -402,6 +428,43 @@ test "nc lsp protocol tier1" {
     )
     assert(nc_lsp_handle_message(&st, m_fmt, strlen(m_fmt), sink))
 
+    const char *m_cfn = (
+        "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":7,\"character\":26}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_cfn, strlen(m_cfn), sink))
+
+    const char *m_mem = (
+        "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"contentChanges\":[{\"text\":"
+        "\"struct Pt {\\n    i32 x\\n}\\n"
+        "i32 Pt.sum(i32 k) => self.x + k\\n"
+        "i32 main(void) {\\n    Pt p = Pt{ .x = 1 }\\n"
+        "    p.\\n    return 0\\n}\\n\"}]}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_mem, strlen(m_mem), sink))
+    const char *m_cmem = (
+        "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":6,\"character\":6}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_cmem, strlen(m_cmem), sink))
+
+    const char *m_inc = (
+        "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"contentChanges\":[{\"text\":\"include <neo::\\n\"}]}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_inc, strlen(m_inc), sink))
+    const char *m_cinc = (
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":0,\"character\":14}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_cinc, strlen(m_cinc), sink))
+
     const char *m_bad = (
         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
         "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
@@ -433,6 +496,12 @@ test "nc lsp protocol tier1" {
     usize got = fread(all, 1, (usize)sz, sink)
     all[got] = '\0'
     assert(strstr(all, "\"hoverProvider\":true") != nil)
+    assert(strstr(all, "\"completionProvider\":") != nil)
+    assert(strstr(all, "add($" "{1:i32 a}, $" "{2:i32 b})$0") != nil)
+    assert(strstr(all, "\"insertTextFormat\":2") != nil)
+    assert(strstr(all, "sum($" "{1:i32 k})$0") != nil)
+    assert(strstr(all, "\"label\":\"x\"") != nil)
+    assert(strstr(all, "\"label\":\"neo::list\"") != nil)
     assert(strstr(all, "Adds values.") != nil)
     assert(strstr(all, "| `a` | left |") != nil)
     assert(strstr(all, "\"line\":6") != nil)

@@ -19,8 +19,8 @@ static bool lr_is_id_ch(char c) {
            (c >= '0' && c <= '9') || c == '_'
 }
 
-static bool lr_find_line(const char *src, usize len, u32 line0,
-                         usize *ls, usize *le) {
+bool nc_lsp_find_line(const char *src, usize len, u32 line0,
+                      usize *ls, usize *le) {
     u32 cur = 0
     usize i = 0
     while (cur < line0 && i < len) {
@@ -49,7 +49,7 @@ void nc_lsp_word_at(const char *src, usize len, u32 line0, u32 col0,
     *after_dot = false
     usize ls = 0
     usize le = 0
-    if (!lr_find_line(src, len, line0, &ls, &le)) return
+    if (!nc_lsp_find_line(src, len, line0, &ls, &le)) return
     const char *ln = src + ls
     usize llen = le - ls
 
@@ -106,7 +106,7 @@ static bool lr_loc_hit(SourceLoc loc, u32 line1, u32 col1) {
     return col1 >= loc.col && col1 <= loc.col + el
 }
 
-static const char *lr_type_name(const AstType *ty) {
+const char *nc_lsp_type_name(const AstType *ty) {
     while (ty != nil && (ty->kind == .TY_PTR || ty->kind == .TY_RESULT)) {
         ty = ty->base
     }
@@ -116,8 +116,8 @@ static const char *lr_type_name(const AstType *ty) {
     return nil
 }
 
-static const AstDecl *lr_find_type_decl(const LspAnalysis *an,
-                                        const char *name) {
+const AstDecl *nc_lsp_find_type_decl(const LspAnalysis *an,
+                                     const char *name) {
     if (name == nil || name[0] == '\0') return nil
     for (usize fi = 0; fi < an->unit.file_count; ++fi) {
         const AstFile *af = &an->unit.files[fi]
@@ -137,7 +137,7 @@ static const AstDecl *lr_find_type_decl(const LspAnalysis *an,
 static bool lr_find_member(const LspAnalysis *an, const char *owner,
                            const char *member, LspTarget *out) {
     if (owner == nil || member == nil) return false
-    const AstDecl *td = lr_find_type_decl(an, owner)
+    const AstDecl *td = nc_lsp_find_type_decl(an, owner)
     if (td != nil) {
         for (usize i = 0; i < td->field_count; ++i) {
             if (td->fields[i].name != nil &&
@@ -199,7 +199,7 @@ static bool lr_scan_expr(const LspAnalysis *an, const AstExpr *e,
     }
     if (e->kind == .EX_MEMBER && e->text != nil &&
         e->a != nil && lr_loc_hit(e->loc, line1, col1)) {
-        const char *own = lr_type_name(e->a->ty)
+        const char *own = nc_lsp_type_name(e->a->ty)
         if (own != nil && lr_find_member(an, own, e->text, out)) return true
     }
     if (lr_scan_expr(an, e->a, line1, col1, out)) return true
@@ -277,8 +277,8 @@ static bool lr_scan_stmt(const LspAnalysis *an, const AstStmt *st,
     return false
 }
 
-static bool lr_find_local(const AstDecl *fn_decl, u32 line1,
-                          const char *name, LspTarget *out) {
+bool nc_lsp_find_local(const AstDecl *fn_decl, u32 line1,
+                       const char *name, LspTarget *out) {
     if (fn_decl == nil || name == nil) return false
     for (usize i = 0; i < fn_decl->param_count; ++i) {
         if (fn_decl->params[i].name != nil &&
@@ -298,6 +298,88 @@ static bool lr_find_local(const AstDecl *fn_decl, u32 line1,
         return true
     }
     return false
+}
+
+const AstDecl *nc_lsp_find_enclosing(const LspAnalysis *an, u32 line1) {
+    if (an == nil || an->unit.file_count == 0) return nil
+    const AstFile *af = &an->unit.files[an->entry_slot]
+    const AstDecl *encl = nil
+    for (usize i = 0; i < af->decl_count; ++i) {
+        const AstDecl *d = af->decls[i]
+        if ((d->kind == .DK_FUNC || d->kind == .DK_TEST) &&
+            d->loc.line <= line1) {
+            if (encl == nil || d->loc.line >= encl->loc.line) encl = d
+        }
+    }
+    return encl
+}
+
+struct LspLocalList {
+    const char **names
+    const AstType **tys
+    usize count
+    usize cap
+}
+
+static void lr_local_push(LspLocalList *ll, const char *nm,
+                          const AstType *ty) {
+    if (nm == nil || nm[0] == '\0' || (nm[0] == '_' && nm[1] == '\0')) return
+    if (ll->count == ll->cap) {
+        usize nc = ll->cap ? ll->cap * 2 : 32
+        const char **nn = (const char **)realloc(
+            (void *)ll->names, nc * sizeof(const char *))
+        const AstType **nt = (const AstType **)realloc(
+            (void *)ll->tys, nc * sizeof(const AstType *))
+        if (nn == nil || nt == nil) return
+        ll->names = nn
+        ll->tys = nt
+        ll->cap = nc
+    }
+    ll->names[ll->count] = nm
+    ll->tys[ll->count] = ty
+    ll->count += 1
+}
+
+static void lr_collect_stmt(const AstStmt *st, u32 line1, LspLocalList *ll) {
+    if (st == nil) return
+    if (st->loc.line <= line1 &&
+        (st->kind == .ST_VAR || st->kind == .ST_FOR_RANGE ||
+         st->kind == .ST_FOR_SLICE)) {
+        lr_local_push(ll, st->name, st->var_type)
+        if (st->kind == .ST_FOR_SLICE) {
+            lr_local_push(ll, st->name2, st->var_type2)
+        }
+    }
+    lr_collect_stmt(st->init_stmt, line1, ll)
+    lr_collect_stmt(st->then_stmt, line1, ll)
+    lr_collect_stmt(st->else_stmt, line1, ll)
+    for (usize i = 0; i < st->stmt_count; ++i) {
+        lr_collect_stmt(st->stmts[i], line1, ll)
+    }
+    for (usize i = 0; i < st->case_count; ++i) {
+        for (usize j = 0; j < st->cases[i].stmt_count; ++j) {
+            lr_collect_stmt(st->cases[i].stmts[j], line1, ll)
+        }
+    }
+    for (usize i = 0; i < st->arm_count; ++i) {
+        lr_collect_stmt(st->arms[i].body_stmt, line1, ll)
+    }
+}
+
+void nc_lsp_collect_locals(const AstDecl *fn_decl, u32 line1,
+                           LspLocalList *ll) {
+    memset(ll, 0, sizeof(LspLocalList))
+    if (fn_decl == nil) return
+    for (usize i = 0; i < fn_decl->param_count; ++i) {
+        lr_local_push(ll, fn_decl->params[i].name, fn_decl->params[i].ty)
+    }
+    lr_collect_stmt(fn_decl->body, line1, ll)
+}
+
+void nc_lsp_locals_free(LspLocalList *ll) {
+    free((void *)ll->names)
+    free((void *)ll->tys)
+    memset(ll, 0, sizeof(LspLocalList))
 }
 
 bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an,
@@ -336,15 +418,7 @@ bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an,
     u32 line1 = line0 + 1
     u32 col1 = col0 + 1
 
-    const AstFile *af = &an->unit.files[an->entry_slot]
-    const AstDecl *encl = nil
-    for (usize i = 0; i < af->decl_count; ++i) {
-        const AstDecl *d = af->decls[i]
-        if ((d->kind == .DK_FUNC || d->kind == .DK_TEST) &&
-            d->loc.line <= line1) {
-            if (encl == nil || d->loc.line >= encl->loc.line) encl = d
-        }
-    }
+    const AstDecl *encl = nc_lsp_find_enclosing(an, line1)
 
     if (encl != nil) {
         LspTarget unused_var
@@ -361,8 +435,8 @@ bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an,
                 own = encl->owner_type
             } else {
                 LspTarget lv
-                if (lr_find_local(encl, line1, rs, &lv)) {
-                    own = lr_type_name(lv.ty)
+                if (nc_lsp_find_local(encl, line1, rs, &lv)) {
+                    own = nc_lsp_type_name(lv.ty)
                 }
             }
             if (own != nil && lr_find_member(an, own, ws, out)) {
@@ -370,7 +444,7 @@ bool nc_lsp_resolve(const LspDoc *doc, const LspAnalysis *an,
                 nc_sb_free(&recv)
                 return true
             }
-        } else if (!after_dot && lr_find_local(encl, line1, ws, out)) {
+        } else if (!after_dot && nc_lsp_find_local(encl, line1, ws, out)) {
             nc_sb_free(&word)
             nc_sb_free(&recv)
             return true
