@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 1\.4\.0$"
+"$NEOC" --version | grep -q "^neoc 1\.4\.1$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -339,6 +339,8 @@ lsp_send() {
     lsp_send '{"jsonrpc":"2.0","id":7,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"position":{"line":6,"character":25}}}'
     lsp_send '{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"contentChanges":[{"text":"struct Box {\n    i32 v\n}\ni32 main(void) {\n    Box b = Box{ .v = 1 }\n    b.\n    return 0\n}\n"}]}}'
     lsp_send '{"jsonrpc":"2.0","id":8,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"position":{"line":5,"character":6}}}'
+    lsp_send '{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"contentChanges":[{"text":"include <neo::\n"}]}}'
+    lsp_send '{"jsonrpc":"2.0","id":9,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"position":{"line":0,"character":14}}}'
     lsp_send '{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///tmp/e2e_lsp.nc"},"contentChanges":[{"text":"i32 main(void) { fail EmptyError }\n"}]}}'
     lsp_send '{"jsonrpc":"2.0","id":6,"method":"shutdown"}'
     lsp_send '{"jsonrpc":"2.0","method":"exit"}'
@@ -348,6 +350,7 @@ grep -q '"completionProvider":' tests/tmp/lsp_e2e.out
 grep -q 'dbl(\${1:i32 x})\$0' tests/tmp/lsp_e2e.out
 grep -q '"insertTextFormat":2' tests/tmp/lsp_e2e.out
 grep -q '"label":"v"' tests/tmp/lsp_e2e.out
+grep -q '"textEdit":{"range":{"start":{"line":0,"character":9},"end":{"line":0,"character":14}},"newText":"neo::list"}' tests/tmp/lsp_e2e.out
 grep -q '"name":"Box"' tests/tmp/lsp_e2e.out
 grep -q 'Doubles x.' tests/tmp/lsp_e2e.out
 grep -q 'file:///tmp/e2e_lsp.nc' tests/tmp/lsp_e2e.out

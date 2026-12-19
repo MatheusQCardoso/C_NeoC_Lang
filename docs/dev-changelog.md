@@ -5,6 +5,10 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.1
+- Split `src/tools/lsp_complete.nc` (590 lines) by extracting `CompList`, snippet helpers, `str` methods, and built-in tables into `src/tools/lsp_complete_emit.nc`.
+- Emitted `filterText` + `textEdit` replacement range covering the full include path token for `include <...>`/`"..."` completions; asserted both `include <neo::` and `include <neo:` ranges in `src/tools/lsp.nc` and `tests/run_tests.sh`.
+
 ## 1.4.0
 - Added `nc_lsp_analyze_for_completion` (single-line brace-preserving fallback overlay for mid-typing `p.`/`ptr->` recovery) in `src/tools/lsp_state.nc`, exported `nc_lsp_find_line`/`nc_lsp_type_name`/`nc_lsp_find_type_decl`/`nc_lsp_find_local`/`nc_lsp_find_enclosing`/`nc_lsp_collect_locals` in `src/tools/lsp_resolve.nc`, and added `src/tools/lsp_complete.nc`.
 - Wired `completionProvider` (`triggerCharacters: [".", ">", "<", ":"]`) and `textDocument/completion` in `src/tools/lsp.nc`, bumped `NC_CLI_VERSION` to `1.4.0`, and extended both unit and Phase 4.3 E2E tests in `tests/run_tests.sh`.

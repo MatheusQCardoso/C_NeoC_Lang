@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.1
+- Fixed `include <neo::...>` / `include "..."` autocomplete duplicating prefixes (e.g., `include <neo:neo::cli>`): completions now emit an explicit LSP `textEdit` replacement range covering the full include path token.
+
 ## 1.4.0
 - Added basic autocomplete and Swift-like function/method snippet completion to `neoc lsp` (`textDocument/completion`): locals, globals, types, built-ins, keywords, `obj.`/`ptr->` fields & methods (including `str`, slices, maps, and primitive methods), `Enum.` / tagged-union payload constructors, and `include <neo::...>` modules. Selecting a function/method inserts typed argument placeholders (e.g. `add(${1:i32 a}, ${2:i32 b})`) ready to Tab through.
 

@@ -465,6 +465,19 @@ test "nc lsp protocol tier1" {
     )
     assert(nc_lsp_handle_message(&st, m_cinc, strlen(m_cinc), sink))
 
+    const char *m_inc2 = (
+        "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"contentChanges\":[{\"text\":\"include <neo:\\n\"}]}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_inc2, strlen(m_inc2), sink))
+    const char *m_cinc2 = (
+        "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":0,\"character\":13}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_cinc2, strlen(m_cinc2), sink))
+
     const char *m_bad = (
         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
         "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
@@ -502,6 +515,14 @@ test "nc lsp protocol tier1" {
     assert(strstr(all, "sum($" "{1:i32 k})$0") != nil)
     assert(strstr(all, "\"label\":\"x\"") != nil)
     assert(strstr(all, "\"label\":\"neo::list\"") != nil)
+    assert(strstr(all,
+                  "\"textEdit\":{\"range\":{\"start\":{\"line\":0,"
+                  "\"character\":9},\"end\":{\"line\":0,\"character\":14}},"
+                  "\"newText\":\"neo::list\"}") != nil)
+    assert(strstr(all,
+                  "\"textEdit\":{\"range\":{\"start\":{\"line\":0,"
+                  "\"character\":9},\"end\":{\"line\":0,\"character\":13}},"
+                  "\"newText\":\"neo::list\"}") != nil)
     assert(strstr(all, "Adds values.") != nil)
     assert(strstr(all, "| `a` | left |") != nil)
     assert(strstr(all, "\"line\":6") != nil)
