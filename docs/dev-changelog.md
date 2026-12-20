@@ -5,6 +5,11 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.2
+- Added `nc_s_type_uses_tparam` in `src/sema/sema_gen.nc` and skipped non-generic params and deferred `EX_ENUM_LIT`/`EX_COMPOUND`/tagged-ctor args during `nc_s_infer_type_args` (eliminating duplicate diagnostics on uninferred enum args).
+- Updated `nc_s_check_call` in `src/sema/sema_call.nc` to skip pre-checking when explicit `<T>` type args are given, pass concrete param types as `expected` (including named args), and defer `.Variant`/compound/`T`-dependent args to post-instantiation checking.
+- Added positive and negative regression tests (`p142_gen_enum.nc`, `p142_bad_enum.nc`) in `tests/run_tests.sh`.
+
 ## 1.4.1
 - Split `src/tools/lsp_complete.nc` (590 lines) by extracting `CompList`, snippet helpers, `str` methods, and built-in tables into `src/tools/lsp_complete_emit.nc`.
 - Emitted `filterText` + `textEdit` replacement range covering the full include path token for `include <...>`/`"..."` completions; asserted both `include <neo::` and `include <neo:` ranges in `src/tools/lsp.nc` and `tests/run_tests.sh`.

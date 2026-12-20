@@ -1137,7 +1137,7 @@ int32_t nc_driver_build(const CliOptions *opts);
 int32_t nc_driver_obj(const CliOptions *opts);
 int32_t nc_driver_run(const CliOptions *opts);
 int32_t nc_driver_test(const CliOptions *opts);
-const char *NC_CLI_VERSION = "1.4.1";
+const char *NC_CLI_VERSION = "1.4.2";
 const size_t NC_CLI_MAX_EXTRA = 256;
 static bool __nc_f2__nc_cli_push_extra(CliOptions *out, const char *arg, FILE *err);
 static bool __nc_f2__nc_cli_need_val(int32_t argc, int32_t *i, const char *flag, FILE *err);
@@ -1429,6 +1429,7 @@ static void __nc_f28__nc_mono_fn_put(Sema *s, AstDecl *d);
 AstDecl *nc_s_instantiate_struct(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n);
 AstType *nc_s_resolve_type(Sema *s, AstType *ty);
 static void __nc_f28__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const AstType *pty, AstType *aty, AstType * *bindings);
+bool nc_s_type_uses_tparam(const AstDecl *recipe, const AstType *ty);
 bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs);
 AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n, SourceLoc call_loc);
 static bool __nc_f29__nc_is_classic_c_prim(TypeKind k);
@@ -17436,226 +17437,314 @@ static void __nc_f28__nc_infer_from_pair(Sema *s, const AstDecl *recipe, const A
 }
 
 #line 369
-bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs)
-#line 371
+bool nc_s_type_uses_tparam(const AstDecl *recipe, const AstType *ty)
 {
-#line 372
-    size_t n = recipe->type_param_count;
+#line 370
+    if ((((recipe == NULL) || (ty == NULL)) || (recipe->type_param_count == 0)))
+    {
+#line 371
+        return false;
+    }
 #line 373
-    AstType * *binds = (AstType * *)(nc_arena_alloc_zero(s->arena, (n * sizeof(AstType *))));
+    if (ty->kind == TypeKind__TY_NAMED)
+    {
+#line 374
+        if (((ty->type_arg_count == 0) && (ty->name != NULL)))
+        {
 #line 375
+            for (size_t i = 0; (i < recipe->type_param_count); (++i))
+            {
+#line 376
+                if (strcmp(ty->name, recipe->type_params[i]) == 0)
+                {
+#line 377
+                    return true;
+                }
+            }
+#line 380
+            return false;
+        }
+#line 382
+        for (size_t i = 0; (i < ty->type_arg_count); (++i))
+        {
+#line 383
+            if (nc_s_type_uses_tparam(recipe, ty->type_args[i]))
+            {
+                return true;
+            }
+        }
+#line 385
+        return false;
+    }
+#line 387
+    if (((((ty->kind == TypeKind__TY_PTR) || (ty->kind == TypeKind__TY_SLICE)) || (ty->kind == TypeKind__TY_ARRAY)) || (ty->kind == TypeKind__TY_RESULT)))
+#line 388
+    {
+#line 389
+        return nc_s_type_uses_tparam(recipe, ty->base);
+    }
+#line 391
+    if (ty->kind == TypeKind__TY_MAP)
+    {
+#line 392
+        return (nc_s_type_uses_tparam(recipe, ty->base) || nc_s_type_uses_tparam(recipe, ty->val_ty));
+    }
+#line 395
+    if (ty->kind == TypeKind__TY_FN)
+    {
+#line 396
+        if (nc_s_type_uses_tparam(recipe, ty->base))
+        {
+            return true;
+        }
+#line 397
+        for (size_t i = 0; (i < ty->param_count); (++i))
+        {
+#line 398
+            if (nc_s_type_uses_tparam(recipe, ty->params[i]))
+            {
+                return true;
+            }
+        }
+    }
+#line 401
+    return false;
+}
+
+#line 404
+bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe, AstExpr *const  *args, size_t arg_count, AstType * * *out_targs)
+#line 406
+{
+#line 407
+    size_t n = recipe->type_param_count;
+#line 408
+    AstType * *binds = (AstType * *)(nc_arena_alloc_zero(s->arena, (n * sizeof(AstType *))));
+#line 410
     for (size_t i = 0; ((i < arg_count) && (i < recipe->param_count)); (++i))
     {
-#line 376
+#line 411
         AstType *pty = recipe->params[i].ty;
-#line 377
-        if ((((pty != NULL) && (pty->kind == TypeKind__TY_FN)) && (args[i]->kind == ExprKind__EX_IDENT)))
+#line 412
+        if (((pty == NULL) || (!nc_s_type_uses_tparam(recipe, pty))))
         {
-#line 378
+            continue;
+        }
+#line 413
+        if (((pty->kind == TypeKind__TY_FN) && (args[i]->kind == ExprKind__EX_IDENT)))
+        {
+#line 414
             Symbol *fs = nc_s_lookup(s, args[i]->text);
-#line 379
+#line 415
             if ((((fs != NULL) && (fs->kind == SymKind__SYM_FUNC)) && (fs->decl != NULL)))
             {
-#line 380
+#line 416
                 __nc_f28__nc_infer_from_pair(s, recipe, pty->base, fs->decl->ty, binds);
-#line 381
+#line 417
                 for (size_t k = 0; ((k < pty->param_count) && (k < fs->decl->param_count)); (++k))
                 {
-#line 383
+#line 419
                     __nc_f28__nc_infer_from_pair(s, recipe, pty->params[k], fs->decl->params[k].ty, binds);
                 }
-#line 386
+#line 422
                 continue;
             }
         }
-#line 389
+#line 425
         AstType *at = args[i]->ty;
-#line 390
+#line 426
         if (at == NULL)
         {
+#line 427
+            if ((((args[i]->kind == ExprKind__EX_ENUM_LIT) || (args[i]->kind == ExprKind__EX_COMPOUND)) || (((args[i]->kind == ExprKind__EX_CALL) && (args[i]->a != NULL)) && (args[i]->a->kind == ExprKind__EX_ENUM_LIT))))
+#line 430
+            {
+#line 431
+                continue;
+            }
+#line 433
             (at = nc_s_check_expr(s, args[i], NULL));
         }
-#line 391
+#line 435
         __nc_f28__nc_infer_from_pair(s, recipe, pty, at, binds);
     }
-#line 393
+#line 437
     for (size_t i = 0; (i < n); (++i))
     {
-#line 394
+#line 438
         if (binds[i] == NULL)
         {
             return false;
         }
     }
-#line 396
+#line 440
     ((*out_targs) = binds);
-#line 397
+#line 441
     return true;
 }
 
-#line 400
+#line 444
 AstDecl *nc_s_instantiate_fn(Sema *s, AstDecl *recipe, AstType *const  *targs, size_t n, SourceLoc call_loc)
-#line 402
+#line 446
 {
-#line 403
+#line 447
     const char *mname = __nc_f28__nc_mangle_generic(s->arena, recipe->name, targs, n);
-#line 404
+#line 448
     AstDecl *found = __nc_f28__nc_mono_fn_find(s, mname);
-#line 405
+#line 449
     if (found != NULL)
     {
         return found;
     }
-#line 406
+#line 450
     if (n != recipe->type_param_count)
     {
-#line 407
+#line 451
         nc_diag_errorf(s->diag, call_loc, "wrong number of type arguments for '%s'", recipe->name);
-#line 410
+#line 454
         return NULL;
     }
-#line 412
+#line 456
     AstDecl *inst = (AstDecl *)(nc_arena_alloc(s->arena, sizeof(AstDecl)));
-#line 413
+#line 457
     ((*inst) = (*recipe));
-#line 414
+#line 458
     (inst->c_name = mname);
-#line 415
+#line 459
     (inst->is_static = true);
-#line 416
+#line 460
     (inst->is_inline = true);
-#line 417
+#line 461
     (inst->type_params = NULL);
-#line 418
+#line 462
     (inst->type_param_count = 0);
-#line 419
+#line 463
     (inst->ty = nc_s_subst_type(s, recipe->ty, recipe->type_params, targs, n));
-#line 420
+#line 464
     nc_std_mark_type(s->usage, inst->ty);
-#line 421
+#line 465
     if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_RESULT)))
     {
-#line 422
+#line 466
         nc_std_req_result(s->usage, s->arena, inst->ty->base);
     }
     else
-#line 423
+#line 467
     if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_SLICE)))
     {
-#line 424
+#line 468
         nc_std_req_slice(s->usage, s->arena, inst->ty->base);
     }
     else
-#line 425
+#line 469
     if (((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_MAP)))
     {
-#line 426
+#line 470
         nc_std_req_map(s->usage, s->arena, inst->ty->base, inst->ty->val_ty);
     }
     else
-#line 427
+#line 471
     if (((((inst->ty != NULL) && (inst->ty->kind == TypeKind__TY_PTR)) && (inst->ty->base != NULL)) && (inst->ty->base->kind == TypeKind__TY_MAP)))
-#line 428
+#line 472
     {
-#line 429
+#line 473
         nc_std_req_map(s->usage, s->arena, inst->ty->base->base, inst->ty->base->val_ty);
     }
-#line 432
+#line 476
     if ((recipe->param_count > 0))
     {
-#line 433
+#line 477
         (inst->params = (Param *)(nc_arena_alloc(s->arena, (recipe->param_count * sizeof(Param)))));
-#line 435
+#line 479
         for (size_t i = 0; (i < recipe->param_count); (++i))
         {
-#line 436
+#line 480
             (inst->params[i] = recipe->params[i]);
-#line 437
+#line 481
             (inst->params[i].ty = nc_s_subst_type(s, recipe->params[i].ty, recipe->type_params, targs, n));
-#line 439
+#line 483
             (inst->params[i].def_val = nc_s_clone_expr(s, recipe->params[i].def_val, recipe->type_params, targs, n));
-#line 441
+#line 485
             nc_std_mark_type(s->usage, inst->params[i].ty);
-#line 442
+#line 486
             if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_SLICE)))
-#line 443
+#line 487
             {
-#line 444
+#line 488
                 nc_std_req_slice(s->usage, s->arena, inst->params[i].ty->base);
             }
             else
-#line 445
+#line 489
             if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_RESULT)))
-#line 446
+#line 490
             {
-#line 447
+#line 491
                 nc_std_req_result(s->usage, s->arena, inst->params[i].ty->base);
             }
             else
-#line 448
+#line 492
             if (((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_MAP)))
-#line 449
+#line 493
             {
-#line 450
+#line 494
                 nc_std_req_map(s->usage, s->arena, inst->params[i].ty->base, inst->params[i].ty->val_ty);
             }
             else
-#line 452
+#line 496
             if (((((inst->params[i].ty != NULL) && (inst->params[i].ty->kind == TypeKind__TY_PTR)) && (inst->params[i].ty->base != NULL)) && (inst->params[i].ty->base->kind == TypeKind__TY_MAP)))
-#line 455
+#line 499
             {
-#line 456
+#line 500
                 nc_std_req_map(s->usage, s->arena, inst->params[i].ty->base->base, inst->params[i].ty->base->val_ty);
             }
         }
     }
-#line 462
+#line 506
     (inst->body = nc_s_clone_stmt(s, recipe->body, recipe->type_params, targs, n));
-#line 464
+#line 508
     __nc_f28__nc_push_mono(s->arena, (&s->mono_funcs), (&s->mono_func_count), (&s->mono_func_cap), inst);
-#line 466
+#line 510
     __nc_f28__nc_mono_fn_put(s, inst);
-#line 468
+#line 512
     AstDecl *prev_fn = s->cur_fn;
-#line 469
+#line 513
     uint32_t prev_fid = s->cur_file_id;
-#line 470
+#line 514
     bool prev_mut = s->saw_self_mut;
-#line 471
+#line 515
     Scope *prev_sc = s->scope;
-#line 472
+#line 516
     size_t prev_base = s->local_base;
-#line 473
+#line 517
     (s->cur_fn = inst);
-#line 474
+#line 518
     (s->cur_file_id = inst->file_id);
-#line 475
+#line 519
     (s->saw_self_mut = false);
-#line 476
+#line 520
     (s->local_base = s->local_count);
-#line 477
+#line 521
     nc_s_push_scope(s);
-#line 478
+#line 522
     for (size_t i = 0; (i < inst->param_count); (++i))
     {
-#line 479
+#line 523
         nc_s_add_sym(s, s->scope, SymKind__SYM_VAR, inst->params[i].name, inst->params[i].ty, NULL);
     }
-#line 482
+#line 526
     nc_s_check_stmt(s, inst->body);
-#line 483
+#line 527
     nc_s_pop_scope(s);
-#line 484
+#line 528
     (s->local_base = prev_base);
-#line 485
+#line 529
     (s->scope = prev_sc);
-#line 486
+#line 530
     (s->saw_self_mut = prev_mut);
-#line 487
+#line 531
     (s->cur_file_id = prev_fid);
-#line 488
+#line 532
     (s->cur_fn = prev_fn);
-#line 489
+#line 533
     return inst;
 }
 
@@ -18588,210 +18677,250 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected)
 #line 197
         size_t tcount = e->type_arg_count;
 #line 198
-        for (size_t i = 0; (i < e->arg_count); (++i))
-        {
-#line 199
-            nc_s_check_expr(s, e->args[i], NULL);
-        }
-#line 201
         if ((tcount > 0))
         {
-#line 202
+#line 199
             for (size_t i = 0; (i < tcount); (++i))
             {
-#line 203
+#line 200
                 (targs[i] = nc_s_resolve_type(s, targs[i]));
             }
         }
         else
-#line 205
+#line 202
         {
-#line 206
-            if ((!nc_s_infer_type_args(s, fdecl, e->args, e->arg_count, (&targs))))
-#line 207
+#line 203
+            for (size_t i = 0; (i < e->arg_count); (++i))
             {
+#line 204
+                AstType *ep = NULL;
+#line 205
+                const char *an = ((e->arg_names != NULL) ? e->arg_names[i] : NULL);
+#line 206
+                if (an != NULL)
+                {
+#line 207
+                    for (size_t j = 0; (j < fdecl->param_count); (++j))
+                    {
 #line 208
+                        if (((fdecl->params[j].name != NULL) && (strcmp(fdecl->params[j].name, an) == 0)))
+#line 209
+                        {
+#line 210
+                            (ep = fdecl->params[j].ty);
+#line 211
+                            break;
+                        }
+                    }
+                }
+                else
+#line 214
+                if ((i < fdecl->param_count))
+                {
+#line 215
+                    (ep = fdecl->params[i].ty);
+                }
+#line 217
+                if (((ep != NULL) && (!nc_s_type_uses_tparam(fdecl, ep))))
+                {
+#line 218
+                    nc_s_check_expr(s, e->args[i], ep);
+                }
+                else
+#line 219
+                if ((((e->args[i]->kind != ExprKind__EX_ENUM_LIT) && (e->args[i]->kind != ExprKind__EX_COMPOUND)) && (!(((e->args[i]->kind == ExprKind__EX_CALL) && (e->args[i]->a != NULL)) && (e->args[i]->a->kind == ExprKind__EX_ENUM_LIT)))))
+#line 223
+                {
+#line 224
+                    nc_s_check_expr(s, e->args[i], NULL);
+                }
+            }
+#line 227
+            if ((!nc_s_infer_type_args(s, fdecl, e->args, e->arg_count, (&targs))))
+#line 228
+            {
+#line 229
                 nc_diag_error_hintf(s->diag, e->loc, "specify explicit type arguments as fn<T>(...)", "cannot infer type argument for '%s'", fdecl->name);
-#line 212
+#line 233
                 (s->in_interp_call = prev_ic);
-#line 213
+#line 234
                 return res;
             }
-#line 215
+#line 236
             (tcount = fdecl->type_param_count);
         }
-#line 217
+#line 238
         AstDecl *inst = nc_s_instantiate_fn(s, fdecl, targs, tcount, e->loc);
-#line 218
+#line 239
         if (inst == NULL)
         {
-#line 219
+#line 240
             (s->in_interp_call = prev_ic);
-#line 220
+#line 241
             return res;
         }
-#line 222
+#line 243
         (e->resolved_fn = inst->c_name);
-#line 223
+#line 244
         (res = inst->ty);
-#line 224
+#line 245
         (fdecl = inst);
     }
-#line 226
+#line 247
     (e->resolved_decl = fdecl);
-#line 227
+#line 248
     if ((((fdecl != NULL) && (fdecl->param_count > 0)) && fdecl->params[(fdecl->param_count - 1)].is_variadic))
-#line 228
+#line 249
     {
-#line 229
+#line 250
         size_t vi = (fdecl->param_count - 1);
-#line 230
+#line 251
         for (size_t i = 0; ((i < vi) && (i < e->arg_count)); (++i))
         {
-#line 231
+#line 252
             nc_s_check_expr(s, e->args[i], fdecl->params[i].ty);
         }
-#line 233
+#line 254
         AstType *elem = fdecl->params[vi].ty->base;
-#line 234
+#line 255
         for (size_t i = vi; (i < e->arg_count); (++i))
         {
-#line 235
+#line 256
             nc_s_check_expr(s, e->args[i], elem);
         }
-#line 237
+#line 258
         (e->has_variadic_pack = true);
-#line 238
+#line 259
         (e->variadic_start = vi);
-#line 239
+#line 260
         (e->variadic_elem = elem);
-#line 240
+#line 261
         (s->in_interp_call = prev_ic);
-#line 241
+#line 262
         return res;
     }
-#line 243
+#line 264
     if ((((fdecl != NULL) && (!fdecl->is_c_varargs)) && ((e->arg_names != NULL) || (e->arg_count < fdecl->param_count))))
-#line 244
+#line 265
     {
-#line 245
+#line 266
         size_t pc = fdecl->param_count;
-#line 246
+#line 267
         AstExpr * *reord = (AstExpr * *)(nc_arena_alloc_zero(s->arena, (pc * sizeof(AstExpr *))));
-#line 248
+#line 269
         size_t pos = 0;
-#line 249
+#line 270
         for (size_t i = 0; (i < e->arg_count); (++i))
         {
-#line 250
+#line 271
             const char *an = ((e->arg_names != NULL) ? e->arg_names[i] : NULL);
-#line 251
+#line 272
             if (an != NULL)
             {
-#line 252
+#line 273
                 bool found = false;
-#line 253
+#line 274
                 for (size_t j = 0; (j < pc); (++j))
                 {
-#line 254
+#line 275
                     if (((fdecl->params[j].name != NULL) && (strcmp(fdecl->params[j].name, an) == 0)))
-#line 255
+#line 276
                     {
-#line 256
+#line 277
                         (reord[j] = e->args[i]);
-#line 257
+#line 278
                         (found = true);
-#line 258
+#line 279
                         break;
                     }
                 }
-#line 261
+#line 282
                 if ((!found))
                 {
-#line 262
+#line 283
                     nc_diag_errorf(s->diag, e->loc, "unknown named argument '%s'", an);
                 }
             }
             else
-#line 265
+#line 286
             if ((pos < pc))
             {
-#line 266
+#line 287
                 (reord[pos] = e->args[i]);
-#line 267
+#line 288
                 (pos += 1);
             }
         }
-#line 270
+#line 291
         for (size_t j = 0; (j < pc); (++j))
         {
-#line 271
+#line 292
             if (reord[j] == NULL)
             {
-#line 272
+#line 293
                 if (fdecl->params[j].def_val != NULL)
                 {
-#line 273
+#line 294
                     (reord[j] = fdecl->params[j].def_val);
                 }
                 else
-#line 274
+#line 295
                 {
-#line 275
+#line 296
                     const char *pn = "?";
-#line 276
+#line 297
                     if (fdecl->params[j].name != NULL)
                     {
-#line 277
+#line 298
                         (pn = fdecl->params[j].name);
                     }
-#line 279
+#line 300
                     nc_diag_errorf(s->diag, e->loc, "missing argument for parameter '%s'", pn);
                 }
             }
-#line 283
+#line 304
             if (reord[j] != NULL)
             {
-#line 284
+#line 305
                 nc_s_check_expr(s, reord[j], fdecl->params[j].ty);
             }
         }
-#line 287
+#line 308
         (e->args = reord);
-#line 288
+#line 309
         (e->arg_count = pc);
-#line 289
+#line 310
         (e->arg_names = NULL);
-#line 290
+#line 311
         (s->in_interp_call = prev_ic);
-#line 291
+#line 312
         return res;
     }
-#line 293
+#line 314
     for (size_t i = 0; (i < e->arg_count); (++i))
     {
-#line 294
+#line 315
         AstType *ep = NULL;
-#line 295
+#line 316
         if (((fdecl != NULL) && (i < fdecl->param_count)))
         {
             (ep = fdecl->params[i].ty);
         }
-#line 296
+#line 317
         AstType *at = nc_s_check_expr(s, e->args[i], ep);
-#line 297
+#line 318
         bool is_va = ((((fdecl != NULL) && fdecl->is_c_varargs) && (i >= fdecl->param_count)) || ((((fdecl == NULL) && (e->a != NULL)) && (e->a->kind == ExprKind__EX_IDENT)) && __nc_f30__nc_is_c_printf_api(e->a->text)));
-#line 302
+#line 323
         if ((((is_va && (at != NULL)) && (at->kind == TypeKind__TY_STR)) && (!__nc_f30__nc_is_c_str_lit_expr(e->args[i]))))
-#line 303
+#line 324
         {
-#line 304
+#line 325
             nc_diag_error_hint(s->diag, e->args[i]->loc, "use println(\"${s}\") or pass (i32)s.len + s.ptr as %.*s", "cannot pass 'str' directly to C variadic function");
         }
     }
-#line 310
+#line 331
     (s->in_interp_call = prev_ic);
-#line 311
+#line 332
     return res;
 }
 

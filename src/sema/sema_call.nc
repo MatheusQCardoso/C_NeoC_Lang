@@ -195,14 +195,35 @@ AstType *nc_s_check_call(Sema *s, AstExpr *e, AstType *expected) {
     if (fdecl != nil && fdecl->type_param_count > 0) {
         AstType **targs = e->type_args
         usize tcount = e->type_arg_count
-        for (usize i = 0; i < e->arg_count; ++i) {
-            nc_s_check_expr(s, e->args[i], nil)
-        }
         if (tcount > 0) {
             for (usize i = 0; i < tcount; ++i) {
                 targs[i] = nc_s_resolve_type(s, targs[i])
             }
         } else {
+            for (usize i = 0; i < e->arg_count; ++i) {
+                AstType *ep = nil
+                const char *an = (e->arg_names != nil) ? e->arg_names[i] : nil
+                if (an != nil) {
+                    for (usize j = 0; j < fdecl->param_count; ++j) {
+                        if (fdecl->params[j].name != nil &&
+                            strcmp(fdecl->params[j].name, an) == 0) {
+                            ep = fdecl->params[j].ty
+                            break
+                        }
+                    }
+                } else if (i < fdecl->param_count) {
+                    ep = fdecl->params[i].ty
+                }
+                if (ep != nil && !nc_s_type_uses_tparam(fdecl, ep)) {
+                    nc_s_check_expr(s, e->args[i], ep)
+                } else if (e->args[i]->kind != .EX_ENUM_LIT &&
+                           e->args[i]->kind != .EX_COMPOUND &&
+                           !(e->args[i]->kind == .EX_CALL &&
+                             e->args[i]->a != nil &&
+                             e->args[i]->a->kind == .EX_ENUM_LIT)) {
+                    nc_s_check_expr(s, e->args[i], nil)
+                }
+            }
             if (!nc_s_infer_type_args(s, fdecl, e->args, e->arg_count,
                                       &targs)) {
                 nc_diag_error_hintf(

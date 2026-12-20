@@ -84,7 +84,7 @@ fi
 
 # CLI smoke tests
 "$NEOC" help | grep -q "NeoC compiler (neoc)"
-"$NEOC" --version | grep -q "^neoc 1\.4\.1$"
+"$NEOC" --version | grep -q "^neoc 1\.4\.2$"
 if "$NEOC" tests/tmp/does_not_exist.nc 2>/dev/null; then
     echo "FAIL: expected non-zero exit for missing file" >&2
     exit 1
@@ -289,6 +289,49 @@ i32 main() {
 }
 EOF
 "$NEOC" tests/tmp/p050_check.nc | grep -q "^p050: OK$"
+
+# Phase 1.4.2: .Variant inference in generic calls (concrete, explicit, sibling)
+cat > tests/tmp/p142_gen_enum.nc << 'EOF'
+enum Operation {
+    ADD, SUB, MLT, DIV
+}
+
+T operate<T>(T a, T b, Operation op) => switch (op) {
+    .ADD => a + b
+    .SUB => a - b
+    .MLT => a * b
+    .DIV => a / b
+}
+
+T id_op<T>(T v) => v
+bool pair_eq<T>(T a, T b) => a == b
+
+i32 main(void) {
+    assert(operate(3, 5, .ADD) == 8)
+    assert(operate(9, 4, .SUB) == 5)
+    assert(operate(2.5, 4.0, .MLT) == 10.0)
+    assert(operate(10, 2, .DIV) == 5)
+    assert(id_op<Operation>(.SUB) == Operation.SUB)
+    assert(pair_eq(Operation.ADD, .ADD))
+    println("p142_gen_enum: ${operate(3, 5, .ADD)}")
+    return 0
+}
+EOF
+"$NEOC" tests/tmp/p142_gen_enum.nc | grep -q "^p142_gen_enum: 8$"
+
+cat > tests/tmp/p142_bad_enum.nc << 'EOF'
+enum Operation { ADD, SUB }
+T id_op<T>(T v) => v
+i32 main(void) {
+    const Operation op = id_op(.ADD)
+    return (i32)op
+}
+EOF
+if "$NEOC" build tests/tmp/p142_bad_enum.nc -o tests/tmp/p142_bad 2> tests/tmp/p142_bad.err; then
+    echo "FAIL: expected compile error for uninferred id_op(.ADD)" >&2
+    exit 1
+fi
+grep -q "cannot infer type argument for 'id_op'" tests/tmp/p142_bad.err
 
 "$NEOC" neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
 

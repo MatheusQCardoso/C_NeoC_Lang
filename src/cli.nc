@@ -1,6 +1,6 @@
 /* NeoC self-hosted CLI parser */
 
-const char *NC_CLI_VERSION = "1.4.1"
+const char *NC_CLI_VERSION = "1.4.2"
 const usize NC_CLI_MAX_EXTRA = 256
 
 enum CliCmd : u8 {

@@ -366,6 +366,41 @@ static void nc_infer_from_pair(Sema *s, const AstDecl *recipe,
     }
 }
 
+bool nc_s_type_uses_tparam(const AstDecl *recipe, const AstType *ty) {
+    if (recipe == nil || ty == nil || recipe->type_param_count == 0) {
+        return false
+    }
+    if (ty->kind == .TY_NAMED) {
+        if (ty->type_arg_count == 0 && ty->name != nil) {
+            for (usize i = 0; i < recipe->type_param_count; ++i) {
+                if (strcmp(ty->name, recipe->type_params[i]) == 0) {
+                    return true
+                }
+            }
+            return false
+        }
+        for (usize i = 0; i < ty->type_arg_count; ++i) {
+            if (nc_s_type_uses_tparam(recipe, ty->type_args[i])) return true
+        }
+        return false
+    }
+    if (ty->kind == .TY_PTR || ty->kind == .TY_SLICE ||
+        ty->kind == .TY_ARRAY || ty->kind == .TY_RESULT) {
+        return nc_s_type_uses_tparam(recipe, ty->base)
+    }
+    if (ty->kind == .TY_MAP) {
+        return nc_s_type_uses_tparam(recipe, ty->base) ||
+               nc_s_type_uses_tparam(recipe, ty->val_ty)
+    }
+    if (ty->kind == .TY_FN) {
+        if (nc_s_type_uses_tparam(recipe, ty->base)) return true
+        for (usize i = 0; i < ty->param_count; ++i) {
+            if (nc_s_type_uses_tparam(recipe, ty->params[i])) return true
+        }
+    }
+    return false
+}
+
 bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe,
                           AstExpr *const *args, usize arg_count,
                           AstType ***out_targs) {
@@ -374,7 +409,8 @@ bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe,
         s->arena, n * sizeof(AstType *))
     for (usize i = 0; i < arg_count && i < recipe->param_count; ++i) {
         AstType *pty = recipe->params[i].ty
-        if (pty != nil && pty->kind == .TY_FN && args[i]->kind == .EX_IDENT) {
+        if (pty == nil || !nc_s_type_uses_tparam(recipe, pty)) continue
+        if (pty->kind == .TY_FN && args[i]->kind == .EX_IDENT) {
             Symbol *fs = nc_s_lookup(s, args[i]->text)
             if (fs != nil && fs->kind == .SYM_FUNC && fs->decl != nil) {
                 nc_infer_from_pair(s, recipe, pty->base, fs->decl->ty, binds)
@@ -387,7 +423,15 @@ bool nc_s_infer_type_args(Sema *s, const AstDecl *recipe,
             }
         }
         AstType *at = args[i]->ty
-        if (at == nil) at = nc_s_check_expr(s, args[i], nil)
+        if (at == nil) {
+            if (args[i]->kind == .EX_ENUM_LIT ||
+                args[i]->kind == .EX_COMPOUND ||
+                (args[i]->kind == .EX_CALL && args[i]->a != nil &&
+                 args[i]->a->kind == .EX_ENUM_LIT)) {
+                continue
+            }
+            at = nc_s_check_expr(s, args[i], nil)
+        }
         nc_infer_from_pair(s, recipe, pty, at, binds)
     }
     for (usize i = 0; i < n; ++i) {
