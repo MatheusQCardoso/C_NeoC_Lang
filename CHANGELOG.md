@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.3
+- Added contextual bare-`.` autocomplete in `neoc lsp`: suggests enum/tagged-union variants (with payload snippets) and struct literal fields directly inside calls (e.g. `operate(3, 5, .|)` and `"${operate(3, 5, .|)}"`), `switch (expr) { .| }`, assignments/comparisons (`Operation x = .|`, `op == .|`), `return .|` / `=> .|`, `fail .|`, and `Pt{ .| }`.
+
 ## 1.4.2
 - Fixed `.Variant` enum shorthands (and context-dependent literals) in generic calls: concrete parameter types like `Operation` in `operate<T>(T a, T b, Operation op)` now propagate to arguments (`operate(3, 5, .ADD)`), explicit type args (`id_op<Operation>(.SUB)`) and sibling-inferred args (`pair_eq(Operation.ADD, .ADD)`) work cleanly, and duplicate diagnostics are eliminated.
 

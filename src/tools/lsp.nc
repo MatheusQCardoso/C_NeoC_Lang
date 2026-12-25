@@ -478,6 +478,30 @@ test "nc lsp protocol tier1" {
     )
     assert(nc_lsp_handle_message(&st, m_cinc2, strlen(m_cinc2), sink))
 
+    const char *m_op = (
+        "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"contentChanges\":[{\"text\":"
+        "\"enum Operation {\\n    ADD, SUB, MLT, DIV\\n}\\n"
+        "T operate<T>(T a, T b, Operation op) => a\\n"
+        "i32 main(void) {\\n"
+        "    println(\\\"$" "{operate(3, 5, .)}\\\")\\n"
+        "    Operation x = .\\n    return 0\\n}\\n\"}]}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_op, strlen(m_op), sink))
+    const char *m_cop = (
+        "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":5,\"character\":30}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_cop, strlen(m_cop), sink))
+    const char *m_ceq = (
+        "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"textDocument/completion\","
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
+        "\"position\":{\"line\":6,\"character\":19}}}"
+    )
+    assert(nc_lsp_handle_message(&st, m_ceq, strlen(m_ceq), sink))
+
     const char *m_bad = (
         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
         "\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/t_lsp.nc\"},"
@@ -523,6 +547,10 @@ test "nc lsp protocol tier1" {
                   "\"textEdit\":{\"range\":{\"start\":{\"line\":0,"
                   "\"character\":9},\"end\":{\"line\":0,\"character\":13}},"
                   "\"newText\":\"neo::list\"}") != nil)
+    assert(strstr(all, "\"label\":\"ADD\"") != nil)
+    assert(strstr(all, "\"label\":\"MLT\"") != nil)
+    assert(strstr(all, "\"label\":\"SUB\"") != nil)
+    assert(strstr(all, "\"label\":\"DIV\"") != nil)
     assert(strstr(all, "Adds values.") != nil)
     assert(strstr(all, "| `a` | left |") != nil)
     assert(strstr(all, "\"line\":6") != nil)

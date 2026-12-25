@@ -5,6 +5,11 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.3
+- Added `src/tools/lsp_complete_ctx.nc` (`nc_lsp_infer_dot_target`) for contextual bare-`.` completion across call args (including named args and explicit `<T>` args), struct literals, assignments/equality, `return`/`=>`, `fail`, and enclosing `switch` blocks.
+- Updated `ls_blank_line_copy` in `src/tools/lsp_state.nc` to ignore `{`/`}` inside string/char literals when sanitizing incomplete lines (preventing unclosed `"${...` recovery failures).
+- Wired `nc_lsp_infer_dot_target` in `src/tools/lsp_complete.nc`, added contextual `.ADD`/`.MLT` assertions in `src/tools/lsp.nc` and `tests/run_tests.sh`, and bumped `NC_CLI_VERSION` to `1.4.3`.
+
 ## 1.4.2
 - Added `nc_s_type_uses_tparam` in `src/sema/sema_gen.nc` and skipped non-generic params and deferred `EX_ENUM_LIT`/`EX_COMPOUND`/tagged-ctor args during `nc_s_infer_type_args` (eliminating duplicate diagnostics on uninferred enum args).
 - Updated `nc_s_check_call` in `src/sema/sema_call.nc` to skip pre-checking when explicit `<T>` type args are given, pass concrete param types as `expected` (including named args), and defer `.Variant`/compound/`T`-dependent args to post-instantiation checking.

@@ -176,8 +176,33 @@ static char *ls_blank_line_copy(const char *src, usize len, u32 line0) {
         i += 1
     }
     if (cur == line0) {
+        bool in_str = false
+        bool in_chr = false
         while (i < len && copy[i] != '\n' && copy[i] != '\r') {
-            if (copy[i] != '{' && copy[i] != '}') copy[i] = ' '
+            char ch = copy[i]
+            if (in_str || in_chr) {
+                if (ch == '\\' && i + 1 < len &&
+                    copy[i + 1] != '\n' && copy[i + 1] != '\r') {
+                    copy[i] = ' '
+                    copy[i + 1] = ' '
+                    i += 2
+                    continue
+                }
+                if (in_str && ch == '"') in_str = false
+                else if (in_chr && ch == '\'') in_chr = false
+                copy[i] = ' '
+                i += 1
+                continue
+            }
+            if (ch == '"') {
+                in_str = true
+                copy[i] = ' '
+            } else if (ch == '\'') {
+                in_chr = true
+                copy[i] = ' '
+            } else if (ch != '{' && ch != '}') {
+                copy[i] = ' '
+            }
             i += 1
         }
     }

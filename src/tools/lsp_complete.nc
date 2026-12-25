@@ -1,11 +1,12 @@
 /* Basic autocomplete and Swift-like snippet completion for neoc lsp */
 
-include "lsp_complete_emit"
+include "lsp_complete_ctx"
 
 struct CompCtx {
     StrBuf prefix
     StrBuf recv
     bool after_dot
+    usize dot_pos
     bool is_inc
     bool is_angle
     bool has_open_paren
@@ -109,6 +110,7 @@ static void lc_ctx_at(const LspDoc *doc, u32 line0, u32 col0, CompCtx *ctx) {
     nc_sb_init(&ctx->prefix)
     nc_sb_init(&ctx->recv)
     ctx->after_dot = false
+    ctx->dot_pos = 0
     ctx->is_inc = false
     ctx->is_angle = false
     ctx->has_open_paren = false
@@ -158,9 +160,11 @@ static void lc_ctx_at(const LspDoc *doc, u32 line0, u32 col0, CompCtx *ctx) {
     while (p > 0 && (ln[p - 1] == ' ' || ln[p - 1] == '\t')) p -= 1
     if (p > 0 && ln[p - 1] == '.') {
         ctx->after_dot = true
+        ctx->dot_pos = p - 1
         p -= 1
     } else if (p >= 2 && ln[p - 2] == '-' && ln[p - 1] == '>') {
         ctx->after_dot = true
+        ctx->dot_pos = p - 2
         p -= 2
     }
     if (ctx->after_dot) {
@@ -284,10 +288,67 @@ static const AstType *lc_find_global_var_ty(const LspAnalysis *an,
     return nil
 }
 
-static void lc_complete_member(CompList *cl, const LspAnalysis *an,
-                               CompCtx *ctx, u32 line1) {
+static void lc_emit_enum_only(CompList *cl, const AstDecl *td,
+                              bool has_paren) {
+    if (td == nil) return
+    StrBuf snip
+    nc_sb_init(&snip)
+    for (usize i = 0; i < td->item_count; ++i) {
+        lc_build_enum_snippet(&td->items[i], has_paren, &snip)
+        bool is_sn = !has_paren && (td->items[i].payload_count > 0 ||
+                                    td->items[i].payload_ty != nil)
+        lc_emit_item(cl, td->items[i].name, 20, td->name,
+                     nc_sb_cstr(&snip), is_sn, nil)
+    }
+    nc_sb_free(&snip)
+}
+
+static void lc_complete_member(CompList *cl, const LspDoc *doc,
+                               const LspAnalysis *an, CompCtx *ctx,
+                               u32 line0) {
+    u32 line1 = line0 + 1
     const char *rs = nc_sb_cstr(&ctx->recv)
-    if (rs[0] == '\0') return
+    if (rs[0] == '\0') {
+        StrBuf owner
+        bool is_fields = false
+        bool is_fail = false
+        nc_sb_init(&owner)
+        if (nc_lsp_infer_dot_target(doc, an, line0, ctx->dot_pos, &owner,
+                                    &is_fields, &is_fail)) {
+            if (is_fail) {
+                for (usize fi = 0; fi < an->unit.file_count; ++fi) {
+                    const AstFile *af = &an->unit.files[fi]
+                    for (usize i = 0; i < af->decl_count; ++i) {
+                        if (af->decls[i]->kind == .DK_ERROR) {
+                            lc_emit_enum_only(cl, af->decls[i],
+                                              ctx->has_open_paren)
+                        }
+                    }
+                }
+            } else if (is_fields) {
+                const AstDecl *td =
+                    nc_lsp_find_type_decl(an, nc_sb_cstr(&owner))
+                StrBuf tmp
+                nc_sb_init(&tmp)
+                if (td != nil) {
+                    for (usize i = 0; i < td->field_count; ++i) {
+                        nc_sb_clear(&tmp)
+                        nc_doc_fmt_type(&tmp, td->fields[i].ty)
+                        lc_emit_item(cl, td->fields[i].name, 5,
+                                     nc_sb_cstr(&tmp), td->fields[i].name,
+                                     false, nil)
+                    }
+                }
+                nc_sb_free(&tmp)
+            } else {
+                const AstDecl *td =
+                    nc_lsp_find_type_decl(an, nc_sb_cstr(&owner))
+                lc_emit_enum_only(cl, td, ctx->has_open_paren)
+            }
+        }
+        nc_sb_free(&owner)
+        return
+    }
     if (nc_lsp_find_type_decl(an, rs) != nil) {
         lc_emit_type_members(cl, an, rs, ctx->has_open_paren)
         return
@@ -353,7 +414,7 @@ void nc_lsp_build_completion(const LspDoc *doc, const LspAnalysis *an,
     if (ctx.is_inc) {
         lc_complete_include(&cl, doc, &ctx)
     } else if (ctx.after_dot) {
-        lc_complete_member(&cl, an, &ctx, line0 + 1)
+        lc_complete_member(&cl, doc, an, &ctx, line0)
     } else {
         u32 line1 = line0 + 1
         const AstDecl *encl = nc_lsp_find_enclosing(an, line1)
