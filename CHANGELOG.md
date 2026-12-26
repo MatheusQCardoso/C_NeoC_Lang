@@ -5,6 +5,9 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.4
+- Removed obsolete ideation files (`neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`) and cleaned up their references.
+
 ## 1.4.3
 - Added contextual bare-`.` autocomplete in `neoc lsp`: suggests enum/tagged-union variants (with payload snippets) and struct literal fields directly inside calls (e.g. `operate(3, 5, .|)` and `"${operate(3, 5, .|)}"`), `switch (expr) { .| }`, assignments/comparisons (`Operation x = .|`, `op == .|`), `return .|` / `=> .|`, `fail .|`, and `Pt{ .| }`.
 

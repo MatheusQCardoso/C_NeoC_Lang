@@ -5,6 +5,9 @@ For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.4
+- Removed `neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`, and stale `tests/tmp/`; cleaned references in `Makefile`, `tests/run_tests.sh`, `README.md`, `SPEC.md`, and `PLAN.md`.
+
 ## 1.4.3
 - Added `src/tools/lsp_complete_ctx.nc` (`nc_lsp_infer_dot_target`) for contextual bare-`.` completion across call args (including named args and explicit `<T>` args), struct literals, assignments/equality, `return`/`=>`, `fail`, and enclosing `switch` blocks.
 - Updated `ls_blank_line_copy` in `src/tools/lsp_state.nc` to ignore `{`/`}` inside string/char literals when sanitizing incomplete lines (preventing unclosed `"${...` recovery failures).

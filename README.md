@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **NeoC v1.4.0** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc`, `neoc fmt`, `neoc lsp` (Tier 1 + autocomplete & Swift-like snippets), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
+> Status: **NeoC v1.4.4** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc`, `neoc fmt`, `neoc lsp` (Tier 1 + autocomplete & Swift-like snippets), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
 
 ## Highlights
 
@@ -40,7 +40,6 @@ neoc help                                         # print usage and flags
 - [Built-ins & Standard Library](docs/builtins-and-stdlib.md) — built-ins, built-in type methods, on-demand C11 STD table, and `neo::*` overview
 - [Standard Library Reference](docs/stdlib/README.md) — dedicated API docs for all 30 `neo::*` modules
 - [Changelog](CHANGELOG.md) — user-facing release notes
-- [neoc_ideation.nc](neoc_ideation.nc) — Full NeoC language showcase
 
 ### Compiler Development & Specification
 - [SPEC.md](SPEC.md) — Frozen v1.0 language specification & exact C11 lowering contract

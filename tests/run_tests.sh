@@ -253,7 +253,7 @@ test -f tests/tmp/each_out/math_helper.c
 $CC -std=c11 -fwrapv tests/tmp/each_out/*.c -o tests/tmp/each_bin
 ./tests/tmp/each_bin | grep -q "^core_features: OK$"
 
-# Phase 3.1: pure-NeoC stdlib/neo and verbatim neoc_ideation.nc
+# Phase 3.1: pure-NeoC stdlib/neo
 "$NEOC" test stdlib/neo/ > tests/tmp/neo_std.out 2>&1
 if grep -q "warning:" tests/tmp/neo_std.out; then
     echo "FAIL: stdlib/neo produced compiler warnings:" >&2
@@ -332,12 +332,6 @@ if "$NEOC" build tests/tmp/p142_bad_enum.nc -o tests/tmp/p142_bad 2> tests/tmp/p
     exit 1
 fi
 grep -q "cannot infer type argument for 'id_op'" tests/tmp/p142_bad.err
-
-"$NEOC" neoc_ideation.nc | grep -q "^NeoC result (64-bit): 1327$"
-
-"$NEOC" test neoc_ideation.nc > tests/tmp/ideation_test.out
-grep -q "\[PASS\] neoc_ideation.nc :: divmod basic" tests/tmp/ideation_test.out
-grep -q "\[PASS\] neoc_ideation.nc :: parse_i64 valid and error" tests/tmp/ideation_test.out
 
 # Phase 3.2: self-hosted NeoC compiler modules
 "$NEOC" test src/ > tests/tmp/src_nc_test.out

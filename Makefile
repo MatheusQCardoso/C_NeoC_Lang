@@ -37,8 +37,6 @@ test-san: check-lines $(TARGET)
 	./$(BUILD)/neoc_san gen src/main.nc -o $(BUILD)/neoc_san_stage2.c
 	./$(BUILD)/neoc_san test stdlib/neo/ -fsanitize=address,undefined -fno-omit-frame-pointer
 	./$(BUILD)/neoc_san test src/ -fsanitize=address,undefined -fno-omit-frame-pointer
-	./$(BUILD)/neoc_san build neoc_ideation.nc -o $(BUILD)/ideation_san -fsanitize=address,undefined -fno-omit-frame-pointer
-	./$(BUILD)/ideation_san
 	./$(BUILD)/neoc_san build tests/m3/extensive_suite.nc -o $(BUILD)/ext_san -fsanitize=address,undefined -fno-omit-frame-pointer
 	./$(BUILD)/ext_san
 	./$(BUILD)/neoc_san build tests/m3/owned_string.nc -o $(BUILD)/own_san -fsanitize=address,undefined -fno-omit-frame-pointer
