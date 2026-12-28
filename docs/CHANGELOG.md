@@ -1,9 +1,12 @@
 # Changelog
 
 User-facing release notes for **NeoC** (`.nc`, CLI: `neoc`).
-For internal compiler architecture, optimizations, and self-hosting development notes, see [`docs/dev-changelog.md`](docs/dev-changelog.md).
+For internal compiler architecture, optimizations, and self-hosting development notes, see [`docs/dev-changelog.md`](dev-changelog.md).
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
+
+## 1.4.5
+- Moved documentation files (`CHANGELOG.md`, `PLAN.md`, `SPEC.md`) into `docs/`, updated documentation links and `docs/getting-started.md`, and removed `examples/`.
 
 ## 1.4.4
 - Removed obsolete ideation files (`neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`) and cleaned up their references.
@@ -32,24 +35,24 @@ All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 ## 1.0.0
 - First complete release of **NeoC** (`neoc 1.0.0`):
   - Self-hosted ISO C11/C23 superset compiler with strictly on-demand STD `#include` emission, `neoc` (`run`/`build`/`obj`/`gen`/`gen --each`/`test`), and `make install`.
-  - 30-module pure-NeoC standard library (`stdlib/neo/`) with inline `///` docstrings and dedicated per-library docs under [`docs/stdlib/`](docs/stdlib/README.md).
+  - 30-module pure-NeoC standard library (`stdlib/neo/`) with inline `///` docstrings and dedicated per-library docs under [`docs/stdlib/`](stdlib/README.md).
   - Verified with zero compiler warnings, full test suite, ASan/UBSan hardening (`make test-san`), and cross-compiler CI (GCC & Clang).
 
 ## 0.54.0
-- Fixed uninitialized `str` buffer allocations in [`neo::cli`](docs/stdlib/cli.md), [`neo::list`](docs/stdlib/list.md), [`neo::collections`](docs/stdlib/collections.md), and [`neo::sort`](docs/stdlib/sort.md) caught under AddressSanitizer.
+- Fixed uninitialized `str` buffer allocations in [`neo::cli`](stdlib/cli.md), [`neo::list`](stdlib/list.md), [`neo::collections`](stdlib/collections.md), and [`neo::sort`](stdlib/sort.md) caught under AddressSanitizer.
 - Added `make test-san` (ASan + UBSan + `-Wall -Wextra -Werror`) and GitHub Actions CI matrix (Linux GCC, Linux Clang, macOS Clang).
 
 ## 0.53.0
-- Added dedicated per-library documentation for all 30 standard library modules under [`docs/stdlib/`](docs/stdlib/README.md).
-- Separated user-facing release notes (`CHANGELOG.md`) from internal compiler development history ([`docs/dev-changelog.md`](docs/dev-changelog.md)).
-- Updated [`README.md`](README.md), [`docs/getting-started.md`](docs/getting-started.md), [`docs/language-guide.md`](docs/language-guide.md), and [`docs/builtins-and-stdlib.md`](docs/builtins-and-stdlib.md) to reflect current NeoC features, `neoc obj`, `make install`, and `stdlib/neo/`.
+- Added dedicated per-library documentation for all 30 standard library modules under [`docs/stdlib/`](stdlib/README.md).
+- Separated user-facing release notes (`CHANGELOG.md`) from internal compiler development history ([`docs/dev-changelog.md`](dev-changelog.md)).
+- Updated [`README.md`](../README.md), [`docs/getting-started.md`](getting-started.md), [`docs/language-guide.md`](language-guide.md), and [`docs/builtins-and-stdlib.md`](builtins-and-stdlib.md) to reflect current NeoC features, `neoc obj`, `make install`, and `stdlib/neo/`.
 
 ## 0.52.0
 - Added `///` docstrings to every public function and method across all 30 `stdlib/neo/` modules.
 
 ## 0.51.0
 - Added functional `map`, `filter`, `reduce`, `any`, `all`, and `for_each` methods to `List<T>` (`neo::list`).
-- Added [`neo::iter`](docs/stdlib/iter.md) with generic `map`/`filter`/`reduce`, zero-allocation `*_into` helpers, predicates, and `map<K, V>` transforms (`map_values`, `map_filter`, `map_reduce`, `map_keys`, `map_vals`).
+- Added [`neo::iter`](stdlib/iter.md) with generic `map`/`filter`/`reduce`, zero-allocation `*_into` helpers, predicates, and `map<K, V>` transforms (`map_values`, `map_filter`, `map_reduce`, `map_keys`, `map_vals`).
 - Allowed `map` and `any` as contextual method/member names after `.` and `->`.
 
 ## 0.50.0
@@ -59,34 +62,34 @@ All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 - Made returning conditional expressions (`cond ? self.s : ""`) on owned `str` fields safe without aliasing into caller-freed temporaries.
 
 ## 0.49.0
-- Added [`neo::csv`](docs/stdlib/csv.md) (RFC 4180 parser & formatter with quoted/multiline fields).
-- Added [`neo::json`](docs/stdlib/json.md) (RFC 8259 parser & serializer with escapes and `\uXXXX` surrogate pairs).
-- Added [`neo::regex`](docs/stdlib/regex.md) (linear-time Thompson NFA regex engine).
+- Added [`neo::csv`](stdlib/csv.md) (RFC 4180 parser & formatter with quoted/multiline fields).
+- Added [`neo::json`](stdlib/json.md) (RFC 8259 parser & serializer with escapes and `\uXXXX` surrogate pairs).
+- Added [`neo::regex`](stdlib/regex.md) (linear-time Thompson NFA regex engine).
 
 ## 0.48.0
-- Added [`neo::process`](docs/stdlib/process.md) (shell-free process spawn, run, wait, kill, and stdout capture on POSIX).
-- Added [`neo::console`](docs/stdlib/console.md) (TTY detection, ANSI color/style helpers, screen clear, and line prompt).
-- Added [`neo::cli`](docs/stdlib/cli.md) (declarative `--flag`, `--k=v`, `--k v`, `-k v`, `--`, and positional parser).
+- Added [`neo::process`](stdlib/process.md) (shell-free process spawn, run, wait, kill, and stdout capture on POSIX).
+- Added [`neo::console`](stdlib/console.md) (TTY detection, ANSI color/style helpers, screen clear, and line prompt).
+- Added [`neo::cli`](stdlib/cli.md) (declarative `--flag`, `--k=v`, `--k v`, `-k v`, `--`, and positional parser).
 
 ## 0.47.0
-- Expanded [`neo::math`](docs/stdlib/math.md) with additional constants (`MATH_E`, `MATH_SQRT2`, `MATH_DEG2RAD`, `MATH_RAD2DEG`), scalar/integer helpers (`gcd`, `lcm`, `pow2`), and full `Complex` arithmetic.
-- Added [`neo::random`](docs/stdlib/random.md) (`xoshiro256**` PRNG, OS seeding, ranges, byte fill, Fisher-Yates shuffle).
-- Added [`neo::uuid`](docs/stdlib/uuid.md) (UUID v4 and time-ordered RFC 9562 UUID v7).
-- Added [`neo::hash`](docs/stdlib/hash.md) (FNV-1a, DJB2, CRC-32, SHA-256, HMAC-SHA256, constant-time compare).
-- Added [`neo::encoding`](docs/stdlib/encoding.md) (hex, Base64, Base64URL, URL percent-encoding).
-- Added [`neo::collections`](docs/stdlib/collections.md) (`Stack<T>`, circular ring-buffer `Queue<T>`, `Set<T>`).
+- Expanded [`neo::math`](stdlib/math.md) with additional constants (`MATH_E`, `MATH_SQRT2`, `MATH_DEG2RAD`, `MATH_RAD2DEG`), scalar/integer helpers (`gcd`, `lcm`, `pow2`), and full `Complex` arithmetic.
+- Added [`neo::random`](stdlib/random.md) (`xoshiro256**` PRNG, OS seeding, ranges, byte fill, Fisher-Yates shuffle).
+- Added [`neo::uuid`](stdlib/uuid.md) (UUID v4 and time-ordered RFC 9562 UUID v7).
+- Added [`neo::hash`](stdlib/hash.md) (FNV-1a, DJB2, CRC-32, SHA-256, HMAC-SHA256, constant-time compare).
+- Added [`neo::encoding`](stdlib/encoding.md) (hex, Base64, Base64URL, URL percent-encoding).
+- Added [`neo::collections`](stdlib/collections.md) (`Stack<T>`, circular ring-buffer `Queue<T>`, `Set<T>`).
 
 ## 0.46.0
 - Added `neoc obj <file.nc> [-o <out.o>] [cc flags...]` to compile a NeoC file directly into a C-compatible object file.
 
 ## 0.45.0
-- Added [`neo::datetime`](docs/stdlib/datetime.md) (civil/Unix conversion, calendar math, ISO-8601 parse/format with timezone offsets).
-- Added [`neo::net`](docs/stdlib/net.md) (portable POSIX/Win32 TCP and UDP sockets).
-- Added [`neo::http`](docs/stdlib/http.md) (HTTP/1.1 URL/request/response parser with chunked decoding, builders, client, and server helpers).
+- Added [`neo::datetime`](stdlib/datetime.md) (civil/Unix conversion, calendar math, ISO-8601 parse/format with timezone offsets).
+- Added [`neo::net`](stdlib/net.md) (portable POSIX/Win32 TCP and UDP sockets).
+- Added [`neo::http`](stdlib/http.md) (HTTP/1.1 URL/request/response parser with chunked decoding, builders, client, and server helpers).
 
 ## 0.44.0
-- Added [`neo::mem`](docs/stdlib/mem.md), [`neo::env`](docs/stdlib/env.md), [`neo::path`](docs/stdlib/path.md), [`neo::os`](docs/stdlib/os.md), [`neo::io`](docs/stdlib/io.md), and [`neo::sort`](docs/stdlib/sort.md).
-- Expanded [`neo::fs`](docs/stdlib/fs.md) with `FsError`, `read_all`, `read_line`, `fs_exists`, `fs_is_dir`, `fs_file_size`, `fs_read_file`, `fs_write_file`, `fs_append_file`, `fs_remove`, `fs_rename`, and `fs_mkdir`.
+- Added [`neo::mem`](stdlib/mem.md), [`neo::env`](stdlib/env.md), [`neo::path`](stdlib/path.md), [`neo::os`](stdlib/os.md), [`neo::io`](stdlib/io.md), and [`neo::sort`](stdlib/sort.md).
+- Expanded [`neo::fs`](stdlib/fs.md) with `FsError`, `read_all`, `read_line`, `fs_exists`, `fs_is_dir`, `fs_file_size`, `fs_read_file`, `fs_write_file`, `fs_append_file`, `fs_remove`, `fs_rename`, and `fs_mkdir`.
 
 ## 0.43.0
 - Promoted the self-hosted NeoC compiler to the default compiler (`make` builds `build/neoc` directly with any C11 compiler) and added `make install`.
@@ -109,7 +112,7 @@ All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 - Added owned-`str` lifecycle management inside `map<K, V>` and `O(N log N)` `.sort_by()` (`0.24.0`).
 - Added native C `switch` jump-table lowering and branch-prediction hints (`0.25.0`).
 - Fixed decimal float exponent/suffix lexing (`1e-9`, `3.14f`) and `getenv` interop (`0.38.0`).
-- *Entries `0.26.0`–`0.37.0` and `0.39.0`–`0.40.0` are internal compiler optimizations and self-hosting milestones; see [`docs/dev-changelog.md`](docs/dev-changelog.md).*
+- *Entries `0.26.0`–`0.37.0` and `0.39.0`–`0.40.0` are internal compiler optimizations and self-hosting milestones; see [`docs/dev-changelog.md`](dev-changelog.md).*
 
 ## 0.22.0
 - Added `switch` on `str`/`wstr`, zero-copy `str`/`wstr` slicing (`s[lo..<hi]`, `s[lo...hi]`), runtime slice bounds checks, and `str += expr`.

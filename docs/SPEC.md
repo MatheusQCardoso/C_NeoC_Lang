@@ -2,7 +2,7 @@
 
 > **Status:** Frozen v1.0 (ready for Milestone 1).
 > **Language / extension / CLI:** **NeoC** (`.nc`, CLI: `neoc`).
-> **Language guide:** [docs/language-guide.md](docs/language-guide.md).
+> **Language guide:** [language-guide.md](language-guide.md).
 > **Implementation strategy:** Front-end compiler written in **C11**, lowering to clean **ISO C11**, compiled by the system C compiler (`cc`/`clang`/`gcc`).
 
 ---

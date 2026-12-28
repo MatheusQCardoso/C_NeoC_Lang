@@ -46,6 +46,7 @@ See the [Standard Library Reference](stdlib/README.md) for all 30 bundled module
 | `neoc test [<file.nc> \| <dir/>] [-f <substr>] [--exact]` | Discovers and runs `test "..."` blocks with live `[PASS]`/`[FAIL]` output and elapsed timing. |
 | `neoc doc <file.nc \| dir/> [-o <out.md \| dir/>]` | Generates Markdown API docs from `///` / `//!` comments and `@tag` metadata (`@param`/`@parameter`, `@return`/`@returns`, `@error`/`@errors`, `@note`, `@warning`, `@deprecated`, `@since`, `@see`, `@example`). |
 | `neoc fmt <file.nc \| dir/> [--check] [--stdout] [--config <path>]` | Formats `.nc` files to canonical NeoC style (optional `.ncfmt` config auto-discovered in parent dirs). |
+| `neoc lsp` | Starts the JSON-RPC Language Server over stdio (diagnostics, hover, go-to-def, outline, formatting, autocomplete & Swift-like snippets). |
 | `neoc --version` | Prints the compiler version. |
 | `neoc help` (`-h`, `--help`) | Prints usage and flags. |
 
@@ -169,7 +170,7 @@ Slice indexing (`s[i]`) is bounds-checked by default and aborts with source loca
 - Go to definition (locals, struct fields/methods, enums, cross-file, `include <...>`)
 - Document outline (`textDocument/documentSymbol`)
 - Document formatting (`textDocument/formatting` via `neoc fmt` + `.ncfmt`)
-- Basic autocomplete & Swift-like function/method snippet completion (parameter tab-stop placeholders, `obj.`/`ptr->` members, `Enum.` variants, `include <neo::...>`)
+- Basic autocomplete & Swift-like function/method snippet completion (parameter tab-stop placeholders, contextual bare-`.` enum/field completion, `obj.`/`ptr->` members, `Enum.` variants, `include <neo::...>`)
 
 Any LSP-capable editor (Neovim, Zed, Helix, Emacs) can launch `neoc lsp` directly for `.nc` files.
 
@@ -178,7 +179,7 @@ Any LSP-capable editor (Neovim, Zed, Helix, Emacs) can launch `neoc lsp` directl
 Syntax highlighting, snippets, language configuration, the `.nc` file icon, and the built-in `neoc lsp` client live in `superc_vscode`:
 
 ```sh
-ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.3.0
+ln -s /path/to/superc_vscode ~/.vscode/extensions/neoc-vscode-0.3.1
 ```
 
 Configure `neoc.lsp.path` if `neoc` is not on your `PATH`, then run **Developer: Reload Window** in VSCode.
@@ -187,4 +188,4 @@ Configure `neoc.lsp.path` if `neoc` is not on your `PATH`, then run **Developer:
 
 - [Language Guide](language-guide.md) — every NeoC syntax and language feature with examples
 - [Built-ins & Standard Library](builtins-and-stdlib.md) — built-in functions, methods, on-demand C STD mapping, and `stdlib/neo/`
-- [SPEC.md](../SPEC.md) — frozen v1.0 language contract and exact C11 lowering rules
+- [SPEC.md](SPEC.md) — frozen v1.0 language contract and exact C11 lowering rules

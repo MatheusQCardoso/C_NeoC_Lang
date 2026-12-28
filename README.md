@@ -6,7 +6,7 @@
 
 **NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
 
-> Status: **NeoC v1.4.4** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc`, `neoc fmt`, `neoc lsp` (Tier 1 + autocomplete & Swift-like snippets), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
+> Status: **NeoC v1.4.5** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc`, `neoc fmt`, `neoc lsp` (Tier 1 + autocomplete, contextual `.` completion & Swift-like snippets), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
 
 ## Highlights
 
@@ -39,11 +39,11 @@ neoc help                                         # print usage and flags
 - [Language Guide](docs/language-guide.md) — complete feature tour with runnable examples
 - [Built-ins & Standard Library](docs/builtins-and-stdlib.md) — built-ins, built-in type methods, on-demand C11 STD table, and `neo::*` overview
 - [Standard Library Reference](docs/stdlib/README.md) — dedicated API docs for all 30 `neo::*` modules
-- [Changelog](CHANGELOG.md) — user-facing release notes
+- [Changelog](docs/CHANGELOG.md) — user-facing release notes
 
 ### Compiler Development & Specification
-- [SPEC.md](SPEC.md) — Frozen v1.0 language specification & exact C11 lowering contract
-- [PLAN.md](PLAN.md) — Phased implementation roadmap (Milestones 1–3)
+- [SPEC.md](docs/SPEC.md) — Frozen v1.0 language specification & exact C11 lowering contract
+- [PLAN.md](docs/PLAN.md) — Phased implementation roadmap (Milestones 1–3)
 - [Dev Changelog](docs/dev-changelog.md) — internal compiler architecture, optimizations, and self-hosting history
 
 ## Development Rules & Tooling

@@ -1,9 +1,12 @@
 # Compiler Development Changelog
 
 Internal compiler architecture, optimization, self-hosting, and tooling history for **NeoC** (`.nc`, CLI: `neoc`).
-For user-facing release notes, see [`CHANGELOG.md`](../CHANGELOG.md).
+For user-facing release notes, see [`CHANGELOG.md`](CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
+
+## 1.4.5
+- Moved `CHANGELOG.md`, `PLAN.md`, and `SPEC.md` into `docs/` (keeping `README.md` at repo root), updated internal markdown cross-links and `docs/getting-started.md`, and deleted `examples/`.
 
 ## 1.4.4
 - Removed `neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`, and stale `tests/tmp/`; cleaned references in `Makefile`, `tests/run_tests.sh`, `README.md`, `SPEC.md`, and `PLAN.md`.
