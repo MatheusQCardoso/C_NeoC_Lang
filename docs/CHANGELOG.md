@@ -5,8 +5,11 @@ For internal compiler architecture, optimizations, and self-hosting development 
 
 All releases follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.6
+- Updated documentation across `README.md` and `docs/` and fixed stale links.
+
 ## 1.4.5
-- Moved documentation files (`CHANGELOG.md`, `PLAN.md`, `SPEC.md`) into `docs/`, updated documentation links and `docs/getting-started.md`, and removed `examples/`.
+- Moved documentation files (`CHANGELOG.md`, `SPEC.md`) into `docs/`, updated documentation links and `docs/getting-started.md`, and removed `examples/`.
 
 ## 1.4.4
 - Removed obsolete ideation files (`neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`) and cleaned up their references.

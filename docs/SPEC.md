@@ -1,9 +1,9 @@
 # NeoC Language Specification & C11 Lowering Contract
 
-> **Status:** Frozen v1.0 (ready for Milestone 1).
-> **Language / extension / CLI:** **NeoC** (`.nc`, CLI: `neoc`).
+> **Status:** v1.0 baseline (with post-1.0 tooling notes in §9).
+> **Language / extension / CLI:** NeoC (`.nc`, CLI: `neoc`).
 > **Language guide:** [language-guide.md](language-guide.md).
-> **Implementation strategy:** Front-end compiler written in **C11**, lowering to clean **ISO C11**, compiled by the system C compiler (`cc`/`clang`/`gcc`).
+> **Implementation:** Self-hosted compiler in `src/`, lowering to plain ISO C11 and compiled with the system C compiler (`cc`/`clang`/`gcc`).
 
 ---
 
@@ -75,7 +75,7 @@
 | Binary / hex integer | `0b1010_0101_u8`, `0xFF_80_00_u32` | Optional `_u8`, `_i32`, etc. width suffix |
 | Hex float | `0x1.8p1` | Passed straight through to C11 |
 | Raw string | `r"C:\Users\dev\a.txt"` | Backslashes treated literally; never interpolates `${...}` |
-| Interpolated string | `"value=${x}"`, `L"wide=${w}"` | `\$` escapes literal `$`; compile-time formatted in `println`/`eprintln`/`wprintln`/`fmt_buf`/`wfmt_buf` |
+| Interpolated string | `"value=${x}"`, `L"wide=${w}"` | Compile-time formatted in `println`/`eprintln`/`wprintln`/`fmt_buf`/`wfmt_buf` |
 | Multiline string | `"""..."""` | Common leading indentation trimmed at lex time |
 | Wide char / wide string | `L'Ω'`, `L"wide"` | Native `wchar` / `wstr` literals (null-terminated) |
 
@@ -179,7 +179,7 @@ typedef struct { const wchar_t *ptr; size_t len; } nc_wstr;
   - Inside `fmt_buf(buf, "...")` / `wfmt_buf(wbuf, L"...")`: writes into the caller-provided buffer and truncates safely like `snprintf` (`cap = 0`, zero heap allocation).
   - Standalone `"${expr}"` allocates an exact-sized owned `str` (`cap = len + 1`) via `nc_str_fmt`, which auto-frees cleanly on scope exit or statement end.
   - Standalone wide `L"${expr}"` remains disallowed (use `wfmt_buf` or `wprintln`).
-  - Raw strings (`r"..."`) never interpolate; `\$` escapes a literal `$`.
+  - Raw strings (`r"..."`) never interpolate.
 - **UTF-8 indexing:** `str.len` is O(1) UTF-8 byte length and `s[i]` yields a `u8` byte (character-level indexing uses native `wstr` / `wchar`).
 
 ### 4.5 Pointers, `nil` & `??` (No Optionals)
@@ -550,53 +550,22 @@ Built-in on-demand STD stays focused on C STD headers plus minimal NeoC primitiv
 
 ---
 
-## 9. Compiler Architecture, Bootstrap & Milestones
+## 9. Compiler Architecture & Bootstrap
 
-### 9.1 Host Language: C11 (Incremental Self-Hosting)
+### 9.1 Self-Hosted Compiler
 
-The bootstrap compiler (`neoc`) is written in **clean ISO C11** built with `cc` + `make` (zero external dependencies). Because NeoC is a strict C superset, **self-hosting requires zero rewrite**: once Milestone 2 is stable, individual compiler `.c` files can be renamed to `.nc` and upgraded one file at a time.
+The compiler (`neoc`) is self-hosted under `src/` and bootstrapped from `bootstrap/neoc_seed.c` with `cc` and `make` (no external dependencies). I kept the original C11 implementation archived in `src_c/`.
 
-### 9.2 Pipeline & Proposed Layout
+### 9.2 Pipeline & Layout
 
-> See [PLAN.md](PLAN.md) for the phased roadmap (every `.c`/`.h` file under `src/` is capped at **600 lines** and **80 characters per line**, splitting oversized files into `src/<module>/` subdirectories, enforced by `scripts/check_lines.sh`).
+Source files under `src/` stay `<= 600` lines and `<= 80` characters per line (`scripts/check_lines.sh`).
 
 ```text
 source (.nc)
-  -> lexer      (tokens, \r\n normalization, optional `;` NEWLINEs, shebang, literals)
-  -> parser     (full AST; handles C + NeoC syntax + first-class `include`)
-  -> sema       (symbol table, types, implicit self, .Variant, STD & generic usage)
-  -> lower      (desugars defer, switch, ReturnType!, slices, variadics, generics)
-  -> c_emit     (clean C11 + #line directives + strictly on-demand #include <...>)
-  -> driver     (CLI: run / build / gen / gen --each / help; invokes `cc`)
+  -> lexer      (tokens, \r\n normalization, optional `;`, shebang, literals)
+  -> parser     (C + NeoC AST, first-class `include`)
+  -> loader     (recursive NeoC loading + C header type ingestion)
+  -> sema       (types, implicit self, .Variant, generics, STD usage)
+  -> emit       (C11 + #line directives + on-demand #include <...>)
+  -> driver     (run / build / obj / gen / gen --each / test / doc / fmt / lsp)
 ```
-
-```text
-neoc/
-  SPEC.md
-  Makefile
-  src/
-    main.c        # CLI driver (`neoc`, `build`, `gen`, `help`) & `cc` invocation
-    arena.c/.h    # Fast compiler-internal arena allocator
-    str.c/.h      # Length-prefixed string view & interning
-    lexer.c/.h    # Tokenizer (Unix/Win32 newlines, shebang, literals)
-    ast.h         # AST node & type definitions
-    parser.c/.h   # Recursive-descent parser (with Pratt expressions)
-    sema.c/.h     # Type checking, implicit self, .Variant, STD tracker
-    lower.c/.h    # Desugaring & lazy generic monomorphization
-    c_emit.c/.h   # C11 code emitter with #line support
-    std_map.c/.h  # On-demand STD symbol -> C header registry
-  tests/
-    run_tests.sh  # Compile-and-run golden tests
-```
-
-### 9.3 Milestones
-
-- **Milestone 1 — End-to-End Vertical Slice:**
-  - CLI (`neoc <file.nc>`, `neoc build`, `neoc gen`, `neoc test [-f] [--exact]`, `neoc help`), `#!` shebang, optional semicolons (`\n`/`\r\n`/`;`), first-class `include "file.nc"`, primitives + implicit C numeric conversions, `(Type)expr` + `as` + `bitcast<T>` casts, zero-init / `= uninit`, explicit declarations, `nil` / `??`, `T[]` + implicit `T[N]` coercion, `str` / `wstr` (`L"..."`), string interpolation (`"${expr}"` / `L"${expr}"`), string-literal C coercion, `println`/`eprintln`/`fmt_buf`/`wprintln`/`wfmt_buf`/`to_utf8`/`to_wstr`, `malloc<T>`/`calloc<T>`/`free`, first-class `fn<...>` function/method pointers (no closures), structs with implicit-`self` methods (`.` vs `->`), enums + `.Variant`, classic & pattern `switch` (with runtime trap on unmatched expression `switch`), typed `for` loops, `guard (...) else { ... }`, `defer { ... }` / `defer stmt`, `ReturnType!` + `EmptyError` + `fail`/`?`/`catch`/`catch {}` + auto-trap on unhandled error, `embed("path")`, `todo()`, `test "..." { ... }` runner (streaming pretty-print with seconds), all 4 `main` forms, on-demand STD `#include` tracking, `#line` directives, and `cc` invocation.
-  - **Exit criterion:** Compile and run a real multi-file `.nc` program end-to-end with zero `.h` files and zero STD includes; verify the emitted C11 only includes referenced headers.
-- **Milestone 2 — Power Features, Full C Superset & `--each`:**
-  - Unconstrained lazy on-demand generics (`static inline` monomorphization), `tagged union`, default & designated named args, typed slice variadics (`Type... name`), `comptime` functions / `comptime switch (T)` / lean `typeinfo(T)` / `nameof`, `map<K, V>` (with implicit clone & auto-free for local values), `neoc gen --each`, and external C header ingestion (`cc -E` / declaration importer).
-  - **Exit criterion:** Compile [neoc_ideation.nc](file:///Users/matheusquirino/Documents/Workspace/superc/neoc_ideation.nc) and existing C11 test programs verbatim.
-- **Milestone 3 — Incremental Self-Hosting & Bundled `<neo::...>` Libraries:**
-  - Port compiler source files incrementally from `.c` to `.nc` and verify bootstrap fixpoint (`stage1` compiles `stage2`, `stage2` compiles `stage3`, identical output).
-  - Build bundled pure-NeoC libraries under `stdlib/neo/` (`include <neo::arena>`, `<neo::list>`, `<neo::time>`, `<neo::fs>`, `<neo::thread>`, `<neo::sync>`, `<neo::math>`, `<neo::vec>`, `<neo::simd>`).

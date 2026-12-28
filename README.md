@@ -4,60 +4,51 @@
 
 # NeoC
 
-**NeoC** (`.nc`, CLI: `neoc`) is a modern, zero-GC, strict **ISO C11/C23 superset** with on-demand standard library resolution, clean ergonomics, and direct C ABI compatibility.
+NeoC (`.nc`, CLI: `neoc`) is a C11/C23 superset I built that compiles down to plain C11. There is no garbage collector, no separate runtime library to link, and the generated C file only includes the standard headers your code actually uses.
 
-> Status: **NeoC v1.4.5** — self-hosted `.nc` compiler (`src/`), 30-module documented stdlib (`stdlib/neo/`), `neoc doc`, `neoc fmt`, `neoc lsp` (Tier 1 + autocomplete, contextual `.` completion & Swift-like snippets), verified with ASan/UBSan and 3-stage bootstrap fixpoint. Original C11 compiler archived in `src_c/`.
+Current version: **1.4.6**. The compiler is self-hosted in `src/` and bootstrapped from `bootstrap/neoc_seed.c`; the original C11 compiler is still sitting in `src_c/` for reference and unit tests.
 
-## Highlights
+## What NeoC adds
 
-- **Strict C11/C23 superset:** Existing C code and headers remain valid with identical ABI and zero runtime overhead (`va_arg`, `alignas`, `_Atomic`, `double complex`, C string literal concat/init).
-- **Zero unused STD includes:** C standard library headers are tracked and emitted strictly on demand into the generated C11 output.
-- **Headerless `include` statements:** `include "utils"`, `include "utils.nc"`, or `include <neo::list>` for NeoC files (automatic include-once); `.h`/`.c` for C interop.
-- **Explicit static typing & optional semicolons:** C-style `Type name = value` everywhere (no `let`/`var`/`auto`), with `\n`, `\r\n`, or `;` as statement terminators.
-- **Practical safety & ergonomics:** `T[]` slices with full `T[N]`/`T[]` → `const T[]` coercion, unified `str` / native `wstr` (`L"..."`), `nil` + `??`, `_` discard placeholder, `ReturnType!` + `EmptyError` + `catch {}` / `catch { ... }`, `guard (...) else { ... }`, `defer { ... }`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` vs `->`, including primitive methods and contextual `.map`/`.any`), `fn<...>` pointers, lazy generics with `map<K,V>`/`fn<...>` inference, `malloc<T>`/`calloc<T>`, `map<K, V>`, `embed("path")`, `todo()`, and built-in `test "..." { ... }`.
-- **30-module bundled standard library (`neo::*`):** Data structures, functional `map`/`filter`/`reduce`, filesystem & I/O, process spawning, CLI parsing, CSV/JSON/Regex, networking/HTTP, datetime, crypto hashes, encoding, UUID, PRNG, math, SIMD, and threads/mutexes — all with inline `///` docstrings and dedicated docs.
+- Existing C11/C23 code, headers, ABI, and linkage keep working as they are (`va_arg`, `alignas`, `_Atomic`, `double complex`, C string literal concat/init).
+- Generated C11 only emits `#include <...>` headers and runtime helpers that are actually referenced.
+- NeoC files don't need `.h` files. `include "utils"`, `include "utils.nc"`, or `include <neo::list>` pull in a `.nc` file once; `.h` and `.c` includes stay straight C interop.
+- Types are always explicit (`Type name = value`), and semicolons are optional on single-statement lines (`\n`, `\r\n`, or `;`).
+- Language additions: bounds-checked `T[]` slices, a unified `str` type plus native `wstr`, `nil` with `??`, `_` discards, `ReturnType!` errors with `catch`/`guard`/`defer`, pattern `switch`, `.Variant` inference, implicit-`self` methods (`.` on values, `->` on pointers), `fn<...>` function pointers, lazy `<T>` generics, `map<K, V>`, `malloc<T>`/`calloc<T>`, `embed()`, `todo()`, and built-in `test` blocks.
+- 30 pure-NeoC modules under `stdlib/neo/` covering data structures, `map`/`filter`/`reduce`, filesystem and I/O, process spawning, CLI parsing, CSV/JSON/regex, TCP/UDP/HTTP, datetime, hashing, encoding, UUIDs, PRNG, math, SIMD, and threads.
 
-## CLI Commands
+## CLI
 
 ```sh
-neoc <file.nc> [program args...]                  # build into temp dir and run
-neoc build <file.nc> [-o <output>] [cc flags...]  # generate C11 and compile via cc
-neoc obj <file.nc> [-o <out.o>] [cc flags...]     # generate C11 and compile to .o (-c)
-neoc gen <file.nc> [-o <out.c>]                   # emit single self-contained C11 file
-neoc gen --each <file.nc> [-o <out_dir>]          # emit one .c per .nc
-neoc test [<file.nc> | <dir/>] [-f <s>] [--exact] # run tests with live elapsed timing
-neoc doc <file.nc | dir/> [-o <out.md | dir/>]    # generate Markdown API docs
-neoc fmt <file.nc | dir/> [--check] [--stdout]    # format .nc files (optional .ncfmt)
-neoc lsp                                          # start LSP server (stdio)
-neoc help                                         # print usage and flags
+neoc <file.nc> [args...]                   # build into temp dir and run
+neoc build <file.nc> [-o <out>] [cc...]    # compile to executable
+neoc obj <file.nc> [-o <out.o>] [cc...]    # compile to object file (-c)
+neoc gen <file.nc> [-o <out.c>]            # emit single C11 file
+neoc gen --each <file.nc> [-o <dir>]       # emit one .c per .nc
+neoc test [file|dir] [-f <s>] [--exact]    # run test blocks
+neoc doc <file|dir> [-o <out.md|dir>]      # generate Markdown API docs
+neoc fmt <file|dir> [--check] [--stdout]   # format .nc files (.ncfmt optional)
+neoc lsp                                   # start LSP server on stdio
+neoc help                                  # show usage
 ```
 
-## Documentation
+## Docs
 
-### User Documentation
-- [Getting Started](docs/getting-started.md) — building, installation, CLI commands, `neoc obj`, shebang scripts, C interop, and VSCode setup
-- [Language Guide](docs/language-guide.md) — complete feature tour with runnable examples
-- [Built-ins & Standard Library](docs/builtins-and-stdlib.md) — built-ins, built-in type methods, on-demand C11 STD table, and `neo::*` overview
-- [Standard Library Reference](docs/stdlib/README.md) — dedicated API docs for all 30 `neo::*` modules
-- [Changelog](docs/CHANGELOG.md) — user-facing release notes
+- [Getting Started](docs/getting-started.md): building, installing, CLI usage, C interop, `neoc doc`/`fmt`/`lsp`
+- [Language Guide](docs/language-guide.md): syntax and features with examples
+- [Built-ins & Standard Library](docs/builtins-and-stdlib.md): built-ins, type methods, on-demand C headers
+- [Standard Library Reference](docs/stdlib/README.md): API docs for all 30 `neo::*` modules
+- [Changelog](docs/CHANGELOG.md): release notes
+- [Language Spec](docs/SPEC.md): v1.0 contract and C11 lowering rules
+- [Dev Changelog](docs/dev-changelog.md): internal compiler notes
 
-### Compiler Development & Specification
-- [SPEC.md](docs/SPEC.md) — Frozen v1.0 language specification & exact C11 lowering contract
-- [PLAN.md](docs/PLAN.md) — Phased implementation roadmap (Milestones 1–3)
-- [Dev Changelog](docs/dev-changelog.md) — internal compiler architecture, optimizations, and self-hosting history
+## Building
 
-## Development Rules & Tooling
-
-- Every `.nc` file under `src/` (and legacy `.c`/`.h` under `src_c/`) is capped at **600 lines** (split into `src/<module>/` subdirectories when larger) and **80 characters per line**. Verified via `make check-lines`.
-- Commits follow `x.y.z - message/description` (`x = 0` until v1.0.0; `y` per feature/phase; `z` per retroactive patch/bugfix).
-- Build & check:
-  ```sh
-  make               # build self-hosted build/neoc from bootstrap/neoc_seed.c + src/
-  make check-lines   # enforce <= 600 lines/file and <= 80 chars/line
-  make test          # run line-limit checks + full test suite on build/neoc
-  make bootstrap     # verify stage2.c == stage3.c fixpoint + full stage2 suite
-  make update-seed   # refresh bootstrap/neoc_seed.c from current build/neoc
-  make install       # install neoc + stdlib/neo/ to PREFIX (default /usr/local)
-  make test-san      # run ASan/UBSan + -Werror audit on compiler, stdlib, and suites
-  make test-c        # build & run unit tests for archived C11 compiler (src_c/)
-  ```
+```sh
+make               # build build/neoc from bootstrap/neoc_seed.c + src/
+make check-lines   # enforce <= 600 lines/file and <= 80 chars/line under src/
+make test          # run line checks and test suite
+make bootstrap     # verify stage2.c == stage3.c fixpoint and rerun tests
+make update-seed   # refresh bootstrap/neoc_seed.c from build/neoc
+make test-c        # build and test archived C11 compiler in src_c/
+```

@@ -5,11 +5,14 @@ For user-facing release notes, see [`CHANGELOG.md`](CHANGELOG.md).
 
 All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
+## 1.4.6
+- Updated documentation across `README.md` and `docs/` and fixed stale links in `docs/SPEC.md`.
+
 ## 1.4.5
-- Moved `CHANGELOG.md`, `PLAN.md`, and `SPEC.md` into `docs/` (keeping `README.md` at repo root), updated internal markdown cross-links and `docs/getting-started.md`, and deleted `examples/`.
+- Moved `CHANGELOG.md` and `SPEC.md` into `docs/` (keeping `README.md` at repo root), updated internal markdown cross-links and `docs/getting-started.md`, and deleted `examples/`.
 
 ## 1.4.4
-- Removed `neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`, and stale `tests/tmp/`; cleaned references in `Makefile`, `tests/run_tests.sh`, `README.md`, `SPEC.md`, and `PLAN.md`.
+- Removed `neoc_ideation.nc`, `super_c_ideation.c`, `super_c_playground.c`, and stale `tests/tmp/`; cleaned references in `Makefile`, `tests/run_tests.sh`, `README.md`, and `SPEC.md`.
 
 ## 1.4.3
 - Added `src/tools/lsp_complete_ctx.nc` (`nc_lsp_infer_dot_target`) for contextual bare-`.` completion across call args (including named args and explicit `<T>` args), struct literals, assignments/equality, `return`/`=>`, `fail`, and enclosing `switch` blocks.
@@ -44,7 +47,7 @@ All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
 
 ## 1.0.0
 - Tagged **NeoC 1.0.0** release after completing Milestones 1–3, full self-hosting fixpoint (`seed == stage2 == stage3`), `stdlib/neo/` `30/30` (0 warnings, docstrings + `docs/stdlib/`), ASan/UBSan hardening (`make test-san`), and `.github/workflows/ci.yml`.
-- Updated `src/cli.nc`, `tests/run_tests.sh`, `README.md`, `PLAN.md`, `CHANGELOG.md`, and `bootstrap/neoc_seed.c`.
+- Updated `src/cli.nc`, `tests/run_tests.sh`, `README.md`, `CHANGELOG.md`, and `bootstrap/neoc_seed.c`.
 
 ## 0.54.0
 - Fixed uninitialized `malloc<T>` -> `calloc<T>` in `stdlib/neo/{cli,list,collections,sort}.nc` caught by ASan (`nc_str_assign` reading garbage `cap` on newly grown slots); added `Stack<str>`, `Queue<str>`, and `sort_merge<str>` test coverage.
@@ -452,10 +455,10 @@ All commits follow `x.y.z - message/description` (`0.y.z` while pre-1.0.0).
   - `tests/unit/test_foundation.c` and `tests/run_tests.sh`: unit tests and CLI smoke tests.
 
 ## 0.0.1
-- Updated `src/` style limits to **600 lines max per file** and **80 characters max per line** across `PLAN.md`, `README.md`, `SPEC.md`, and `scripts/check_lines.sh` (added per-line column enforcement with CRLF stripping).
+- Updated `src/` style limits to **600 lines max per file** and **80 characters max per line** across `README.md`, `SPEC.md`, and `scripts/check_lines.sh` (added per-line column enforcement with CRLF stripping).
 
 ## 0.0.0
 - Initialized git repository on `main`.
 - Finalized and froze NeoC v1.0 language specification & C11 lowering contract (`SPEC.md`).
 - Finalized full language visualization (`neoc_ideation.nc`) and electric-purple brand assets (`assets/neoc_logo.png`, `assets/neoc_file_icon.png`).
-- Added phased implementation roadmap (`PLAN.md`), project overview (`README.md`), `.gitignore`, subdir-aware C11 `Makefile`, and 300-line enforcement script (`scripts/check_lines.sh`).
+- Added project overview (`README.md`), `.gitignore`, subdir-aware C11 `Makefile`, and 300-line enforcement script (`scripts/check_lines.sh`).

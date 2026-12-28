@@ -1,18 +1,16 @@
 # NeoC Standard Library (`neo::*`)
 
-All 30 bundled standard library modules live under `stdlib/neo/` and are imported with:
+These 30 modules live under `stdlib/neo/` and are imported with:
 
 ```nc
 include <neo::name>
 ```
 
-Modules are resolved automatically in this order:
+Search order:
 1. `$NEOC_HOME/stdlib/`
 2. `<neoc_exe_dir>/../share/neoc/stdlib/`
 3. `<neoc_exe_dir>/../stdlib/`
 4. `./stdlib/`
-
-Every public function and method in `stdlib/neo/*.nc` also carries inline `///` docstrings.
 
 ## Memory & Collections
 

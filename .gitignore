@@ -6,3 +6,5 @@ build/
 *.gen.c
 tests/tmp/
 .DS_Store
+PLAN.md
+docs/PLAN.md
